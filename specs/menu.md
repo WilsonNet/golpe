@@ -118,8 +118,15 @@ each page prints its own picture beside the form, decoration only: Host the
 selected fighter's plate, Join the whole cast overlapped in a line, How to play
 a cropped bust of the fighter. Options, Graphics and Sound are tools and print
 none; the sheet takes the width. The
-shared `gd-` controls keep their layout from `HUD_CSS` — the Esc menu still uses
-them unchanged — and the menu's look is scoped under `.gm-page`.
+shared `gd-` controls keep their layout from `HUD_CSS`, and the menu's look is
+scoped under `.gm-page` and `.gm-skin`. The **Esc menu** wears the same bill
+(`.gm-skin` on its veil): a stock sheet with grain and registration marks over a
+Midnight veil, Resume as the one Sunflower slab and every other choice an
+undercard line; its sub-views inherit the menu's controls. The **training
+panel** and the **map maker** read the same tokens (`src/ui/riso.ts`): stock
+panels ruled in Midnight, Archivo, paper typing wells, Sunflower selection,
+Coral for Test and for warnings. The in-match HUD, the tutorial card and the
+Tab scoreboard keep their own gold language.
 
 The first-time card is a Sunflower flyer pasted over the bill, a degree off
 square.

@@ -17,15 +17,16 @@ import {
 	SCREEN_W,
 } from "../../game/simulation/Arena";
 import { JUMP_HEIGHT_PX } from "../../game/simulation/Physics";
+import { STOCK_DEEP } from "../riso";
 import { cssColor, drawPropArt, platformArt } from "./art2d";
 import {
 	boundsOf,
 	type EditorMap,
 	GRID,
 	mapHeight,
-	SCREEN_H,
 	mapWidth,
 	propRect,
+	SCREEN_H,
 	type Selection,
 } from "./model";
 
@@ -88,8 +89,8 @@ export function drawScene(
 	const { zoom } = view;
 	ctx.save();
 	ctx.imageSmoothingEnabled = false;
-	// Outside the map: the workbench, not the world.
-	ctx.fillStyle = "#0c0f14";
+	// Outside the map: the workbench, not the world — the bill's deeper stock.
+	ctx.fillStyle = STOCK_DEEP;
 	ctx.fillRect(0, 0, view.width, view.height);
 	ctx.setTransform(
 		ctx.getTransform().a * zoom,

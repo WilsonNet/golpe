@@ -30,13 +30,9 @@ import { GraphicsSettings } from "./GraphicsSettings";
 import { HeroSelect } from "./HeroSelect";
 import { HUD_CSS } from "./hudStyles";
 import { MoveList } from "./MoveList";
+import { MENU_CSS } from "./menuStyles";
 import { SoundMixer } from "./SoundMixer";
-import {
-	copyText,
-	useLocalHero,
-	useMatch,
-	useRoomId,
-} from "./useMatch";
+import { copyText, useLocalHero, useMatch, useRoomId } from "./useMatch";
 
 type View =
 	| "menu"
@@ -195,8 +191,9 @@ export function PauseMenu({
 	if (!open) return null;
 
 	return (
-		<div className="gd-veil gd-menu-veil">
+		<div className="gd-veil gd-menu-veil gm-skin">
 			<style>{HUD_CSS}</style>
+			<style>{MENU_CSS}</style>
 			<div
 				ref={cardRef}
 				className="gd-card gd-menu-card"
@@ -220,10 +217,7 @@ export function PauseMenu({
 						tutorial={tutorial}
 					/>
 				) : view === "moves" ? (
-					<MoveList
-						hero={liveHero}
-						onClose={() => setView("menu")}
-					/>
+					<MoveList hero={liveHero} onClose={() => setView("menu")} />
 				) : view === "sound" ? (
 					<>
 						<h2 className="gd-title">Sound</h2>

@@ -19,6 +19,7 @@ import type {
 	DummyBehaviour,
 	TrainingConfigPatch,
 } from "../game/training/types";
+import { FONT_FACES, GRAIN, RISO_VARS } from "./riso";
 
 const STORAGE_KEY = "golpe.training.panel";
 
@@ -92,45 +93,91 @@ const TOGGLES = [
 	{ key: "disableRoundReset", label: "No round reset" },
 ] as const;
 
+/**
+ * The panel is a sheet of the menu's riso bill pinned to the corner of the
+ * practice room: sea-teal stock with its grain, Midnight rules and type in
+ * Archivo, typing wells in unprinted paper, the live recording in Coral. It is
+ * a tool, so it stays small and dense — the bill's voice, not its volume.
+ */
 const CSS = `
+${FONT_FACES}
 .gt-panel {
+${RISO_VARS}
 	position: absolute; top: 8px; left: 8px; z-index: 20;
 	width: 300px; max-height: calc(100% - 16px); overflow-y: auto;
-	background: rgba(12, 14, 22, 0.92); color: #e8e8f0;
-	font-family: ui-monospace, monospace; font-size: 12px; line-height: 1.5;
-	border: 1px solid #3a3f55; border-radius: 6px;
+	box-sizing: border-box;
+	color: var(--gm-ink);
+	background-color: var(--gm-stock);
+	background-image: ${GRAIN};
+	background-size: 220px 220px;
+	font-family: var(--gm-wide); font-size: 13px; line-height: 1.45;
+	font-variant-numeric: tabular-nums;
+	border: 2px solid var(--gm-ink); border-radius: 0;
+	box-shadow: 0 14px 40px rgba(19, 34, 58, 0.45);
+	scrollbar-color: var(--gm-ink) var(--gm-stock-deep);
+	-webkit-font-smoothing: antialiased;
 }
 .gt-head {
 	display: flex; align-items: center; justify-content: space-between;
-	width: 100%; padding: 6px 10px; cursor: pointer;
-	background: rgba(255,255,255,0.05); color: inherit;
-	border: 0; border-radius: 6px 6px 0 0; font: inherit;
-	font-weight: bold; letter-spacing: 0.5px; text-align: left;
+	width: 100%; padding: 10px 12px 8px; cursor: pointer;
+	background: var(--gm-sun); color: var(--gm-ink);
+	border: 0; border-bottom: 2px solid var(--gm-ink); border-radius: 0;
+	font-family: var(--gm-wide); font-size: 17px; font-weight: 900;
+	font-stretch: 125%; letter-spacing: -0.01em; text-transform: uppercase;
+	text-align: left;
 }
-.gt-body { padding: 8px 10px 12px; display: grid; gap: 10px; }
-.gt-section { display: grid; gap: 4px; }
-.gt-legend { color: #8a90ad; text-transform: uppercase; font-size: 10px; letter-spacing: 1px; }
+.gt-head:hover { background: var(--gm-ink); color: var(--gm-sun); }
+.gt-head:focus-visible { outline: 3px solid var(--gm-ink); outline-offset: 2px; }
+.gt-body { padding: 10px 12px 14px; display: grid; gap: 12px; }
+.gt-section { display: grid; gap: 5px; }
+.gt-legend {
+	padding-bottom: 3px; border-bottom: 2px solid var(--gm-ink);
+	color: var(--gm-ink); text-transform: uppercase;
+	font-size: 11px; font-weight: 800; font-stretch: 75%; letter-spacing: 0.12em;
+}
 .gt-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.gt-row label { color: #b9bed4; }
+.gt-row label { color: var(--gm-ink); font-weight: 560; }
 .gt-panel select, .gt-panel input[type="number"] {
-	background: #1b1f2e; color: #e8e8f0; border: 1px solid #3a3f55;
-	border-radius: 3px; padding: 2px 4px; font: inherit; width: 96px;
+	background: var(--gm-paper); color: var(--gm-ink);
+	border: 0; border-bottom: 2px solid var(--gm-ink); border-radius: 0;
+	padding: 3px 6px; font: inherit; font-weight: 600; width: 96px;
 }
-.gt-panel select { width: 100%; }
-.gt-buttons { display: flex; flex-wrap: wrap; gap: 4px; }
-.gt-panel button {
-	background: #262b3d; color: #e8e8f0; border: 1px solid #3a3f55;
-	border-radius: 3px; padding: 3px 8px; font: inherit; cursor: pointer;
+.gt-panel select { width: 100%; cursor: pointer; }
+.gt-panel select:focus-visible, .gt-panel input[type="number"]:focus-visible {
+	outline: 2px solid var(--gm-ink); outline-offset: 1px;
 }
-.gt-panel button:hover { background: #333a52; }
-.gt-panel button.gt-live { background: #6b2530; border-color: #a33; }
-.gt-hint { color: #7b8099; font-size: 10px; }
-.gt-readout { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; }
-.gt-readout dt { color: #8a90ad; }
-.gt-readout dd { margin: 0; }
-.gt-warn { color: #ffb454; }
-.gt-ok { color: #8fd694; }
-.gt-frame { border-top: 1px solid #2a2f42; padding-top: 6px; }
+.gt-panel input[type="checkbox"] {
+	appearance: none; -webkit-appearance: none;
+	width: 16px; height: 16px; margin: 0; cursor: pointer;
+	border: 2px solid var(--gm-ink); border-radius: 0; background: none;
+	display: grid; place-content: center;
+}
+.gt-panel input[type="checkbox"]:checked { background: var(--gm-sun); }
+.gt-panel input[type="checkbox"]:checked::after {
+	content: ""; width: 7px; height: 4px; margin-top: -2px;
+	border-left: 2px solid var(--gm-ink); border-bottom: 2px solid var(--gm-ink);
+	transform: rotate(-45deg);
+}
+.gt-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.gt-panel button:not(.gt-head) {
+	background: none; color: var(--gm-ink);
+	border: 2px solid var(--gm-ink); border-radius: 0;
+	padding: 4px 10px; cursor: pointer;
+	font-family: var(--gm-wide); font-size: 12px; font-weight: 800;
+	font-stretch: 80%; letter-spacing: 0.08em; text-transform: uppercase;
+	transition: background-color 0.15s, color 0.15s;
+}
+.gt-panel button:not(.gt-head):hover { background: var(--gm-ink); color: var(--gm-stock); }
+.gt-panel button.gt-live,
+.gt-panel button.gt-live:hover { background: var(--gm-coral); color: var(--gm-ink); }
+.gt-hint { color: var(--gm-ink-soft); font-size: 12px; }
+.gt-readout { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0; }
+.gt-readout dt { color: var(--gm-ink-soft); font-weight: 700; font-stretch: 80%; }
+.gt-readout dd { margin: 0; font-weight: 600; }
+.gt-warn { color: var(--gm-ink); background: var(--gm-coral); padding: 0 4px; }
+.gt-ok { color: var(--gm-ink); }
+.gt-head .gt-ok, .gt-head .gt-warn { background: none; padding: 0; }
+.gt-frame { border-top: 2px solid var(--gm-ink); padding-top: 6px; }
 `;
 
 interface PanelPrefs {

@@ -25,70 +25,23 @@
  *
  * The sub-views (host, join, how to play, options, graphics, sound) print on
  * the same sheet. The shared `gd-` primitives keep their layout from
- * `HUD_CSS` — the Esc menu still uses them as they are — and every override
- * here is scoped under `.gm-page`, two classes deep, so it wins without
- * depending on which `<style>` element came last.
+ * `HUD_CSS`, and every override here is scoped under
+ * `:is(.gm-page, .gm-skin)`, two classes deep, so it wins without depending on
+ * which `<style>` element came last. `.gm-page` is the root menu; `.gm-skin`
+ * is the Esc menu's veil, which injects this sheet too and so prints its card
+ * and every sub-view (Sound, Graphics, Controls, Heroes, Room) on the same
+ * bill. The tokens live in `riso.ts`, shared with the training panel and the
+ * map maker.
  */
 
-/** The four inks and the stock, by name. Every colour on the page is one of these. */
-/**
- * Lighter than the Waterfront's deepest water on purpose: Midnight body text
- * on #2E9DAE measures ~4.9:1 and the softer secondary ink falls under 4.5:1;
- * on this stock both clear it (~6.4:1 and ~4.8:1).
- */
-const STOCK = "#43b3c1";
-const STOCK_DEEP = "#2f9aa9";
-/**
- * The unprinted sheet: reversed-out text on Midnight, the wells a player types
- * into, and hover tints. Never a printed surface of its own.
- */
-const PAPER = "#e3f3f1";
-const SUN = "#ffc21a";
-const CORAL = "#ff5b4f";
-const INK = "#13223a";
-const INK_SOFT = "#1d3850";
-
-/**
- * Paper grain: fractal noise tinted Midnight, tiled over the whole sheet with
- * multiply. It is what makes flat ink read as printed rather than rendered.
- */
-const GRAIN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .07 0 0 0 0 .13 0 0 0 0 .23 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`;
-
-const FONT_FACES = `
-@font-face {
-	font-family: "Archivo";
-	font-style: normal;
-	font-weight: 100 900;
-	font-stretch: 62% 125%;
-	font-display: swap;
-	src: url("assets/fonts/archivo-latin-ext.woff2") format("woff2");
-	unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-	font-family: "Archivo";
-	font-style: normal;
-	font-weight: 100 900;
-	font-stretch: 62% 125%;
-	font-display: swap;
-	src: url("assets/fonts/archivo-latin.woff2") format("woff2");
-	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-`;
+import { FONT_FACES, GRAIN, RISO_VARS } from "./riso";
 
 export const MENU_CSS = `
 ${FONT_FACES}
 
 /* ---- the sheet ---- */
-.gd-menu-page.gm-page {
-	--gm-stock: ${STOCK};
-	--gm-stock-deep: ${STOCK_DEEP};
-	--gm-paper: ${PAPER};
-	--gm-sun: ${SUN};
-	--gm-coral: ${CORAL};
-	--gm-ink: ${INK};
-	--gm-ink-soft: ${INK_SOFT};
-	--gm-ease: cubic-bezier(0.16, 1, 0.3, 1);
-	--gm-wide: "Archivo", ui-sans-serif, system-ui, sans-serif;
+.gd-menu-page:is(.gm-page, .gm-skin) {
+${RISO_VARS}
 	position: fixed;
 	inset: 0;
 	z-index: 50;
@@ -111,11 +64,11 @@ ${FONT_FACES}
 	scrollbar-color: var(--gm-ink) var(--gm-stock-deep);
 	-webkit-font-smoothing: antialiased;
 }
-.gm-page ::selection {
+:is(.gm-page, .gm-skin) ::selection {
 	background: var(--gm-sun);
 	color: var(--gm-ink);
 }
-.gm-page *:focus-visible {
+:is(.gm-page, .gm-skin) *:focus-visible {
 	outline: 3px solid var(--gm-ink);
 	outline-offset: 3px;
 }
@@ -132,7 +85,7 @@ ${FONT_FACES}
 
 /* The bill. Not a card: it has no box of its own — the registration marks at
    its corners are its frame, the way a printed sheet is framed by its trim. */
-.gm-page .gd-card.gm-bill {
+:is(.gm-page, .gm-skin) .gd-card.gm-bill {
 	position: relative;
 	z-index: 1;
 	box-sizing: border-box;
@@ -215,19 +168,19 @@ ${FONT_FACES}
 }
 
 /* ---- the masthead ---- */
-.gm-page .gd-menu-head {
+:is(.gm-page, .gm-skin) .gd-menu-head {
 	position: static;
 	display: flex;
 	flex-direction: column;
 	align-items: flex-start;
 	gap: 14px;
 }
-.gm-page .gd-logo-title {
+:is(.gm-page, .gm-skin) .gd-logo-title {
 	margin: 0;
 	font-size: clamp(76px, 10.4vw, 158px);
 	line-height: 1;
 }
-.gm-page .gd-menu-head .gd-sub {
+:is(.gm-page, .gm-skin) .gd-menu-head .gd-sub {
 	margin: 0;
 	max-width: 34ch;
 	font-size: clamp(17px, 1.5vw, 21px);
@@ -255,7 +208,7 @@ ${FONT_FACES}
 
 /* The repository mark sits in the sheet's bottom corner, beside the footer's
    status line — the small print where a printer's credit would go. */
-.gm-page .gd-repo {
+:is(.gm-page, .gm-skin) .gd-repo {
 	position: absolute;
 	right: 52px;
 	bottom: 22px;
@@ -274,25 +227,25 @@ ${FONT_FACES}
 	letter-spacing: 0.04em;
 	transition: background-color 0.2s, color 0.2s;
 }
-.gm-page .gd-repo:hover {
+:is(.gm-page, .gm-skin) .gd-repo:hover {
 	background: var(--gm-ink);
 	color: var(--gm-stock);
 }
-.gm-page .gd-repo svg {
+:is(.gm-page, .gm-skin) .gd-repo svg {
 	fill: currentColor;
 	color: inherit;
 }
-.gm-page .gd-repo-star:not(:has(.gd-repo-count)) {
+:is(.gm-page, .gm-skin) .gd-repo-star:not(:has(.gd-repo-count)) {
 	display: none;
 }
-.gm-page .gd-repo-star,
-.gm-page .gd-repo-count {
+:is(.gm-page, .gm-skin) .gd-repo-star,
+:is(.gm-page, .gm-skin) .gd-repo-count {
 	color: inherit;
 	opacity: 1;
 }
 
 /* ---- the home sheet: bill left, fighter right ---- */
-.gm-page .gm-bill.gd-card-home {
+:is(.gm-page, .gm-skin) .gm-bill.gd-card-home {
 	display: grid;
 	grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
 	grid-template-rows: auto 1fr auto;
@@ -303,15 +256,15 @@ ${FONT_FACES}
 	column-gap: clamp(32px, 4.5vw, 72px);
 	row-gap: 18px;
 }
-.gm-page .gd-card-home .gd-home {
+:is(.gm-page, .gm-skin) .gd-card-home .gd-home {
 	display: contents;
 }
-.gm-page .gd-card-home .gd-menu-head { grid-area: head; }
-.gm-page .gd-card-home .gd-home-main { grid-area: main; }
-.gm-page .gd-card-home .gd-home-fighter { grid-area: fighter; }
-.gm-page .gd-card-home .gd-server { grid-area: foot; }
+:is(.gm-page, .gm-skin) .gd-card-home .gd-menu-head { grid-area: head; }
+:is(.gm-page, .gm-skin) .gd-card-home .gd-home-main { grid-area: main; }
+:is(.gm-page, .gm-skin) .gd-card-home .gd-home-fighter { grid-area: fighter; }
+:is(.gm-page, .gm-skin) .gd-card-home .gd-server { grid-area: foot; }
 
-.gm-page .gd-home-main {
+:is(.gm-page, .gm-skin) .gd-home-main {
 	display: flex;
 	flex-direction: column;
 	gap: 22px;
@@ -322,12 +275,12 @@ ${FONT_FACES}
    The only Sunflower slab on the sheet, and the only thing at this weight: the
    eye lands on it before it reads anything else. A coral halftone tone rides
    its far corner — the print's own shading, not a gradient. */
-.gm-page .gd-play-item {
+:is(.gm-page, .gm-skin) .gd-play-item {
 	font-family: var(--gm-wide);
 	color: var(--gm-ink);
 	text-decoration: none;
 }
-.gm-page .gd-play-item-primary {
+:is(.gm-page, .gm-skin) .gd-play-item-primary {
 	position: relative;
 	isolation: isolate;
 	display: flex;
@@ -344,7 +297,7 @@ ${FONT_FACES}
 	overflow: hidden;
 	transition: transform 0.25s var(--gm-ease);
 }
-.gm-page .gd-play-item-primary::before {
+:is(.gm-page, .gm-skin) .gd-play-item-primary::before {
 	content: "";
 	position: absolute;
 	inset: 0;
@@ -361,14 +314,14 @@ ${FONT_FACES}
 	mask-position: 100% 0;
 	transition: -webkit-mask-position 0.5s var(--gm-ease), mask-position 0.5s var(--gm-ease);
 }
-.gm-page .gd-play-item-primary:hover::before {
+:is(.gm-page, .gm-skin) .gd-play-item-primary:hover::before {
 	-webkit-mask-position: 60% 0;
 	mask-position: 60% 0;
 }
-.gm-page .gd-play-item-primary:active {
+:is(.gm-page, .gm-skin) .gd-play-item-primary:active {
 	transform: translateY(2px);
 }
-.gm-page .gd-play-item-primary strong {
+:is(.gm-page, .gm-skin) .gd-play-item-primary strong {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -381,7 +334,7 @@ ${FONT_FACES}
 	text-transform: uppercase;
 	color: var(--gm-ink);
 }
-.gm-page .gd-play-item-primary > span:not(.gm-live) {
+:is(.gm-page, .gm-skin) .gd-play-item-primary > span:not(.gm-live) {
 	font-size: 17px;
 	font-weight: 560;
 	line-height: 1.35;
@@ -390,16 +343,16 @@ ${FONT_FACES}
 	max-width: 52ch;
 	text-wrap: pretty;
 }
-.gm-page .gd-play-item-primary .gm-arrow {
+:is(.gm-page, .gm-skin) .gd-play-item-primary .gm-arrow {
 	width: 0.82em;
 	height: 0.82em;
 	stroke-width: 2.6;
 	transition: transform 0.35s var(--gm-ease);
 }
-.gm-page .gd-play-item-primary:hover .gm-arrow {
+:is(.gm-page, .gm-skin) .gd-play-item-primary:hover .gm-arrow {
 	transform: translateX(8px);
 }
-.gm-page .gd-play-item-primary[aria-busy="true"] {
+:is(.gm-page, .gm-skin) .gd-play-item-primary[aria-busy="true"] {
 	cursor: progress;
 }
 /* Live presence: a coral dot that breathes while somebody is actually in a
@@ -437,11 +390,11 @@ ${FONT_FACES}
 	grid-template-columns: max-content minmax(0, 1fr) auto;
 	border-bottom: 2px solid var(--gm-ink);
 }
-.gm-page .gm-undercard .gd-play-item-compact {
+:is(.gm-page, .gm-skin) .gm-undercard .gd-play-item-compact {
 	grid-column: 1 / -1;
 	grid-template-columns: subgrid;
 }
-.gm-page .gd-play-item-compact {
+:is(.gm-page, .gm-skin) .gd-play-item-compact {
 	position: relative;
 	isolation: isolate;
 	display: grid;
@@ -458,7 +411,7 @@ ${FONT_FACES}
 	text-align: left;
 	cursor: pointer;
 }
-.gm-page .gd-play-item-compact::before {
+:is(.gm-page, .gm-skin) .gd-play-item-compact::before {
 	content: "";
 	position: absolute;
 	inset: 0;
@@ -467,11 +420,11 @@ ${FONT_FACES}
 	clip-path: inset(0 100% 0 0);
 	transition: clip-path 0.35s var(--gm-ease);
 }
-.gm-page .gd-play-item-compact:hover::before,
-.gm-page .gd-play-item-compact:focus-visible::before {
+:is(.gm-page, .gm-skin) .gd-play-item-compact:hover::before,
+:is(.gm-page, .gm-skin) .gd-play-item-compact:focus-visible::before {
 	clip-path: inset(0 0 0 0);
 }
-.gm-page .gd-play-item-compact strong {
+:is(.gm-page, .gm-skin) .gd-play-item-compact strong {
 	font-size: clamp(24px, 2.2vw, 30px);
 	font-weight: 820;
 	font-stretch: 70%;
@@ -480,29 +433,29 @@ ${FONT_FACES}
 	text-transform: uppercase;
 	white-space: nowrap;
 }
-.gm-page .gd-play-item-compact > span {
+:is(.gm-page, .gm-skin) .gd-play-item-compact > span {
 	font-size: 15px;
 	font-weight: 500;
 	line-height: 1.35;
 	color: var(--gm-ink-soft);
 	opacity: 1;
 }
-.gm-page .gd-play-item-compact .gm-arrow {
+:is(.gm-page, .gm-skin) .gd-play-item-compact .gm-arrow {
 	width: 22px;
 	height: 22px;
 	transition: transform 0.35s var(--gm-ease);
 }
-.gm-page .gd-play-item-compact:hover .gm-arrow {
+:is(.gm-page, .gm-skin) .gd-play-item-compact:hover .gm-arrow {
 	transform: translateX(5px);
 }
 
 /* ---- the small print ---- */
-.gm-page .gd-more {
+:is(.gm-page, .gm-skin) .gd-more {
 	margin: 0;
 	padding: 0;
 	border: 0;
 }
-.gm-page .gd-more-toggle {
+:is(.gm-page, .gm-skin) .gd-more-toggle {
 	display: inline-flex;
 	align-items: center;
 	gap: 8px;
@@ -520,7 +473,7 @@ ${FONT_FACES}
 	cursor: pointer;
 	opacity: 1;
 }
-.gm-page .gd-more-toggle:hover {
+:is(.gm-page, .gm-skin) .gd-more-toggle:hover {
 	text-decoration-color: var(--gm-coral);
 	color: var(--gm-ink);
 }
@@ -533,7 +486,7 @@ ${FONT_FACES}
 .gm-chevron-open {
 	transform: rotate(90deg);
 }
-.gm-page .gd-more-body {
+:is(.gm-page, .gm-skin) .gd-more-body {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: 4px 22px;
@@ -582,7 +535,7 @@ ${FONT_FACES}
    The plate: a halftone sun, the hero's silhouette in coral a few pixels out
    of register, and the portrait printed over both. Keyed by hero in the
    markup, so a new pick re-runs the print: coral lands, then the figure. */
-.gm-page .gd-home-fighter {
+:is(.gm-page, .gm-skin) .gd-home-fighter {
 	--gm-plate-h: clamp(280px, 52vh, 520px);
 	position: relative;
 	display: flex;
@@ -590,7 +543,7 @@ ${FONT_FACES}
 	min-width: 0;
 	margin-top: -8px;
 }
-.gm-page .gd-home-fighter,
+:is(.gm-page, .gm-skin) .gd-home-fighter,
 .gm-aside {
 	/* The plates overprint one another inside the fighter, never the stock. */
 	isolation: isolate;
@@ -693,7 +646,7 @@ ${FONT_FACES}
 	line-height: 1.3;
 	color: var(--gm-ink);
 }
-.gm-page .gd-hero-blurb {
+:is(.gm-page, .gm-skin) .gd-hero-blurb {
 	margin: 0;
 	max-width: 62ch;
 	font-size: 16px;
@@ -703,7 +656,7 @@ ${FONT_FACES}
 }
 
 /* The roster: four plates in a row, each cropped to its fighter's head. */
-.gm-page .gd-hero-pick {
+:is(.gm-page, .gm-skin) .gd-hero-pick {
 	display: grid;
 	grid-template-columns: repeat(4, minmax(0, 1fr));
 	gap: 8px;
@@ -712,7 +665,7 @@ ${FONT_FACES}
 	padding: 0;
 	border: 0;
 }
-.gm-page .gd-hero-chip {
+:is(.gm-page, .gm-skin) .gd-hero-chip {
 	position: relative;
 	display: block;
 	height: 68px;
@@ -725,7 +678,7 @@ ${FONT_FACES}
 	cursor: pointer;
 	transition: background-color 0.2s;
 }
-.gm-page .gd-hero-chip:hover {
+:is(.gm-page, .gm-skin) .gd-hero-chip:hover {
 	background: var(--gm-paper);
 }
 /* Each chip is cropped to its own fighter's face — the portraits do not
@@ -735,13 +688,13 @@ ${FONT_FACES}
 .gm-chip-face-anands { --gm-face-x: 29%; --gm-face-y: 22%; filter: url(#gm-riso-anands); }
 .gm-chip-face-jeffs { --gm-face-x: 36%; --gm-face-y: 21%; filter: url(#gm-riso-jeffs); }
 .gm-chip-face-ibiriki { --gm-face-x: 42%; --gm-face-y: 55%; filter: url(#gm-riso-ibiriki); }
-.gm-page .gd-hero-chip:hover .gm-chip-face,
-.gm-page .gd-hero-chip:focus-visible .gm-chip-face,
-.gm-page .gd-hero-chip-on .gm-chip-face {
+:is(.gm-page, .gm-skin) .gd-hero-chip:hover .gm-chip-face,
+:is(.gm-page, .gm-skin) .gd-hero-chip:focus-visible .gm-chip-face,
+:is(.gm-page, .gm-skin) .gd-hero-chip-on .gm-chip-face {
 	filter: none;
 }
-.gm-page .gd-hero-chip-on,
-.gm-page .gd-hero-chip-on:hover {
+:is(.gm-page, .gm-skin) .gd-hero-chip-on,
+:is(.gm-page, .gm-skin) .gd-hero-chip-on:hover {
 	background: var(--gm-sun);
 	border-color: var(--gm-ink);
 	box-shadow: none;
@@ -760,7 +713,7 @@ ${FONT_FACES}
 	);
 	pointer-events: none;
 }
-.gm-page .gd-hero-chip-name {
+:is(.gm-page, .gm-skin) .gd-hero-chip-name {
 	position: absolute;
 	left: 0;
 	right: 0;
@@ -778,18 +731,18 @@ ${FONT_FACES}
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-.gm-page .gd-hero-chip-on .gd-hero-chip-name {
+:is(.gm-page, .gm-skin) .gd-hero-chip-on .gd-hero-chip-name {
 	color: var(--gm-sun);
 }
 
 /* The name you fight under: a line to write on, the way a bill leaves one. */
-.gm-page .gd-name-row {
+:is(.gm-page, .gm-skin) .gd-name-row {
 	display: flex;
 	align-items: baseline;
 	gap: 14px;
 	margin: 2px 0 0;
 }
-.gm-page .gd-name-row label {
+:is(.gm-page, .gm-skin) .gd-name-row label {
 	flex: 0 0 auto;
 	font-size: 14px;
 	font-weight: 800;
@@ -799,7 +752,7 @@ ${FONT_FACES}
 	color: var(--gm-ink);
 	opacity: 1;
 }
-.gm-page .gd-name-row .gd-input {
+:is(.gm-page, .gm-skin) .gd-name-row .gd-input {
 	flex: 1 1 auto;
 	min-width: 0;
 	padding: 6px 4px 5px;
@@ -810,13 +763,13 @@ ${FONT_FACES}
 	font: 650 20px/1.2 var(--gm-wide);
 	color: var(--gm-ink);
 }
-.gm-page .gd-name-row .gd-input::placeholder {
+:is(.gm-page, .gm-skin) .gd-name-row .gd-input::placeholder {
 	color: var(--gm-ink-soft);
 	opacity: 1;
 	font-weight: 500;
 }
-.gm-page .gd-name-row .gd-input:focus,
-.gm-page .gd-name-row .gd-input:focus-visible {
+:is(.gm-page, .gm-skin) .gd-name-row .gd-input:focus,
+:is(.gm-page, .gm-skin) .gd-name-row .gd-input:focus-visible {
 	outline: none;
 	border-bottom-color: var(--gm-coral);
 	background: rgba(227, 243, 241, 0.45);
@@ -824,32 +777,32 @@ ${FONT_FACES}
 
 /* The course: an outlined block that fills with ink on hover. Quieter than
    the main event, louder than the undercard — it is the fighter's own entry. */
-.gm-page .gd-play-item-tutorial.gd-play-item-compact {
+:is(.gm-page, .gm-skin) .gd-play-item-tutorial.gd-play-item-compact {
 	grid-template-columns: minmax(0, 1fr);
 	row-gap: 2px;
 	padding: 8px 16px;
 	border: 2px solid var(--gm-ink);
 	transition: color 0.2s;
 }
-.gm-page .gd-play-item-tutorial.gd-play-item-compact::before {
+:is(.gm-page, .gm-skin) .gd-play-item-tutorial.gd-play-item-compact::before {
 	background: var(--gm-ink);
 }
-.gm-page .gd-play-item-tutorial.gd-play-item-compact:hover,
-.gm-page .gd-play-item-tutorial.gd-play-item-compact:focus-visible {
+:is(.gm-page, .gm-skin) .gd-play-item-tutorial.gd-play-item-compact:hover,
+:is(.gm-page, .gm-skin) .gd-play-item-tutorial.gd-play-item-compact:focus-visible {
 	color: var(--gm-sun);
 }
-.gm-page .gd-play-item-tutorial.gd-play-item-compact:hover > span,
-.gm-page .gd-play-item-tutorial.gd-play-item-compact:focus-visible > span {
+:is(.gm-page, .gm-skin) .gd-play-item-tutorial.gd-play-item-compact:hover > span,
+:is(.gm-page, .gm-skin) .gd-play-item-tutorial.gd-play-item-compact:focus-visible > span {
 	color: var(--gm-paper);
 }
-.gm-page .gd-play-item-tutorial strong {
+:is(.gm-page, .gm-skin) .gd-play-item-tutorial strong {
 	display: flex;
 	align-items: center;
 	gap: 10px;
 	font-size: 22px;
 	color: inherit;
 }
-.gm-page .gd-badge {
+:is(.gm-page, .gm-skin) .gd-badge {
 	display: inline-block;
 	padding: 2px 7px;
 	border: 2px solid currentColor;
@@ -863,7 +816,7 @@ ${FONT_FACES}
 }
 
 /* ---- the status line ---- */
-.gm-page .gd-server {
+:is(.gm-page, .gm-skin) .gd-server {
 	display: flex;
 	align-items: center;
 	gap: 12px;
@@ -878,14 +831,14 @@ ${FONT_FACES}
 	color: var(--gm-ink);
 	opacity: 1;
 }
-.gm-page .gd-server .gd-room {
+:is(.gm-page, .gm-skin) .gd-server .gd-room {
 	margin-left: auto;
 	color: var(--gm-ink-soft);
 	opacity: 1;
 	font: inherit;
 	letter-spacing: inherit;
 }
-.gm-page .gd-dot {
+:is(.gm-page, .gm-skin) .gd-dot {
 	flex: 0 0 auto;
 	width: 11px;
 	height: 11px;
@@ -894,26 +847,26 @@ ${FONT_FACES}
 	background: none;
 	box-shadow: none;
 }
-.gm-page .gd-dot-on { background: var(--gm-sun); }
-.gm-page .gd-dot-off { background: var(--gm-coral); }
-.gm-page .gd-dot-wait { animation: gm-breathe 1.2s ease-in-out infinite; }
+:is(.gm-page, .gm-skin) .gd-dot-on { background: var(--gm-sun); }
+:is(.gm-page, .gm-skin) .gd-dot-off { background: var(--gm-coral); }
+:is(.gm-page, .gm-skin) .gd-dot-wait { animation: gm-breathe 1.2s ease-in-out infinite; }
 
 /* ---- the print run ----
    One entrance, once, on load: the coral plates slide into their misregister
    and the main event rolls on like a fresh pass of the drum. Every element is
    already visible in its final colour; only the plates travel. */
 @media (prefers-reduced-motion: no-preference) {
-	.gm-page .gd-card-home .gm-word-under,
+	:is(.gm-page, .gm-skin) .gd-card-home .gm-word-under,
 	.gm-plate-under {
 		animation: gm-register 0.9s var(--gm-ease) both;
 	}
-	.gm-page .gd-card-home .gm-word-high {
+	:is(.gm-page, .gm-skin) .gd-card-home .gm-word-high {
 		animation: gm-slice 0.7s 0.15s var(--gm-ease) both;
 	}
 	.gm-plate-figure {
 		animation: gm-roll 0.8s 0.12s var(--gm-ease) both;
 	}
-	.gm-page .gd-card-home .gd-play-item-primary {
+	:is(.gm-page, .gm-skin) .gd-card-home .gd-play-item-primary {
 		animation: gm-roll 0.8s 0.2s var(--gm-ease) both;
 	}
 }
@@ -931,17 +884,17 @@ ${FONT_FACES}
 /* ---- the sub-views ----
    Host, join, how to play and the settings print on the same sheet under a
    shrunken masthead; the wordmark becomes the way home. */
-.gm-page .gm-bill:not(.gd-card-home) .gd-menu-head {
+:is(.gm-page, .gm-skin) .gm-bill:not(.gd-card-home) .gd-menu-head {
 	flex-direction: row;
 	align-items: center;
 	gap: 28px;
 	padding-bottom: 18px;
 	border-bottom: 2px solid var(--gm-ink);
 }
-.gm-page .gm-bill:not(.gd-card-home) .gd-logo-title {
+:is(.gm-page, .gm-skin) .gm-bill:not(.gd-card-home) .gd-logo-title {
 	font-size: clamp(48px, 5vw, 68px);
 }
-.gm-page .gm-bill:not(.gd-card-home) .gd-menu-head .gd-sub {
+:is(.gm-page, .gm-skin) .gm-bill:not(.gd-card-home) .gd-menu-head .gd-sub {
 	font-size: 15px;
 	max-width: 30ch;
 	color: var(--gm-ink-soft);
@@ -956,7 +909,7 @@ ${FONT_FACES}
 	display: none;
 }
 @media (min-width: 1180px) {
-	.gm-page .gm-bill:not(.gd-card-home) {
+	:is(.gm-page, .gm-skin) .gm-bill:not(.gd-card-home) {
 		display: grid;
 		grid-template-columns: minmax(0, 860px) minmax(0, 1fr);
 		grid-template-rows: auto 1fr auto;
@@ -966,9 +919,9 @@ ${FONT_FACES}
 			"foot foot";
 		column-gap: 48px;
 	}
-	.gm-page .gm-bill:not(.gd-card-home) .gd-menu-head { grid-area: head; }
-	.gm-page .gm-bill:not(.gd-card-home) .gm-sheet { grid-area: sheet; }
-	.gm-page .gm-bill:not(.gd-card-home) .gd-server { grid-area: foot; align-self: end; }
+	:is(.gm-page, .gm-skin) .gm-bill:not(.gd-card-home) .gd-menu-head { grid-area: head; }
+	:is(.gm-page, .gm-skin) .gm-bill:not(.gd-card-home) .gm-sheet { grid-area: sheet; }
+	:is(.gm-page, .gm-skin) .gm-bill:not(.gd-card-home) .gd-server { grid-area: foot; align-self: end; }
 	.gm-aside {
 		grid-area: aside;
 		display: block;
@@ -1046,7 +999,7 @@ ${FONT_FACES}
 		height: 140%;
 	}
 }
-.gm-page .gm-sheet .gd-title {
+:is(.gm-page, .gm-skin) .gm-sheet .gd-title {
 	margin: 0 0 14px;
 	font-family: var(--gm-wide);
 	font-size: clamp(40px, 4.6vw, 64px);
@@ -1058,7 +1011,7 @@ ${FONT_FACES}
 	color: var(--gm-ink);
 	text-shadow: 0.05em 0.045em 0 var(--gm-coral);
 }
-.gm-page .gm-sheet .gd-sub {
+:is(.gm-page, .gm-skin) .gm-sheet .gd-sub {
 	margin: 0 0 22px;
 	max-width: 60ch;
 	font-size: 16px;
@@ -1067,7 +1020,7 @@ ${FONT_FACES}
 }
 
 /* Shared primitives, printed. */
-.gm-page .gd-btn {
+:is(.gm-page, .gm-skin) .gd-btn {
 	flex: 0 0 auto;
 	min-width: 120px;
 	padding: 12px 22px;
@@ -1082,31 +1035,31 @@ ${FONT_FACES}
 	cursor: pointer;
 	transition: background-color 0.18s, color 0.18s;
 }
-.gm-page .gd-btn:hover:not(:disabled) {
+:is(.gm-page, .gm-skin) .gd-btn:hover:not(:disabled) {
 	background: var(--gm-ink);
 	border-color: var(--gm-ink);
 	color: var(--gm-stock);
 }
-.gm-page .gd-btn:disabled,
-.gm-page .gd-btn-primary:disabled {
+:is(.gm-page, .gm-skin) .gd-btn:disabled,
+:is(.gm-page, .gm-skin) .gd-btn-primary:disabled {
 	background: none;
 	border-style: dashed;
 	color: var(--gm-ink-soft);
 	opacity: 1;
 	cursor: not-allowed;
 }
-.gm-page .gd-btn-primary {
+:is(.gm-page, .gm-skin) .gd-btn-primary {
 	background: var(--gm-sun);
 	color: var(--gm-ink);
 }
-.gm-page .gd-btn-primary:hover:not(:disabled) {
+:is(.gm-page, .gm-skin) .gd-btn-primary:hover:not(:disabled) {
 	color: var(--gm-sun);
 }
-.gm-page .gd-row-actions {
+:is(.gm-page, .gm-skin) .gd-row-actions {
 	gap: 12px;
 	margin-top: 22px;
 }
-.gm-page .gd-input {
+:is(.gm-page, .gm-skin) .gd-input {
 	border: 2px solid var(--gm-ink);
 	border-radius: 0;
 	background: var(--gm-paper);
@@ -1114,26 +1067,26 @@ ${FONT_FACES}
 	font: 600 18px/1.3 var(--gm-wide);
 	padding: 11px 14px;
 }
-.gm-page .gd-input::placeholder {
+:is(.gm-page, .gm-skin) .gd-input::placeholder {
 	color: var(--gm-ink-soft);
 	opacity: 0.85;
 }
-.gm-page .gd-input:focus {
+:is(.gm-page, .gm-skin) .gd-input:focus {
 	outline: 3px solid var(--gm-coral);
 	outline-offset: 0;
 	border-color: var(--gm-ink);
 }
-.gm-page .gd-error {
+:is(.gm-page, .gm-skin) .gd-error {
 	color: var(--gm-ink);
 	font-weight: 700;
 	font-size: 15px;
 }
-.gm-page .gd-error:not(:empty) {
+:is(.gm-page, .gm-skin) .gd-error:not(:empty) {
 	padding: 10px 14px;
 	border: 2px solid var(--gm-ink);
 	background: var(--gm-coral);
 }
-.gm-page .gd-chip {
+:is(.gm-page, .gm-skin) .gd-chip {
 	padding: 8px 13px;
 	border: 2px solid var(--gm-ink);
 	border-radius: 0;
@@ -1145,31 +1098,31 @@ ${FONT_FACES}
 	text-transform: uppercase;
 	opacity: 1;
 }
-.gm-page .gd-chip:hover:not(:disabled):not(.gd-chip-disabled) {
+:is(.gm-page, .gm-skin) .gd-chip:hover:not(:disabled):not(.gd-chip-disabled) {
 	background: var(--gm-paper);
 	border-color: var(--gm-ink);
 	color: var(--gm-ink);
 }
-.gm-page .gd-chip-on,
-.gm-page .gd-chip-on:hover:not(:disabled):not(.gd-chip-disabled) {
+:is(.gm-page, .gm-skin) .gd-chip-on,
+:is(.gm-page, .gm-skin) .gd-chip-on:hover:not(:disabled):not(.gd-chip-disabled) {
 	background: var(--gm-ink);
 	border-color: var(--gm-ink);
 	color: var(--gm-sun);
 }
-.gm-page .gd-chip:disabled,
-.gm-page .gd-chip.gd-chip-disabled {
+:is(.gm-page, .gm-skin) .gd-chip:disabled,
+:is(.gm-page, .gm-skin) .gd-chip.gd-chip-disabled {
 	border-style: dashed;
 	background: none;
 	color: var(--gm-ink-soft);
 	border-color: var(--gm-ink-soft);
 	opacity: 0.7;
 }
-.gm-page .gd-choice {
+:is(.gm-page, .gm-skin) .gd-choice {
 	gap: 8px;
 }
 
 /* ---- host form ---- */
-.gm-page .gd-field {
+:is(.gm-page, .gm-skin) .gd-field {
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
@@ -1179,20 +1132,20 @@ ${FONT_FACES}
 	border-top: 1.5px solid var(--gm-ink);
 	font-size: 16px;
 }
-.gm-page .gd-field:has(> .gd-field-note) {
+:is(.gm-page, .gm-skin) .gd-field:has(> .gd-field-note) {
 	flex-wrap: wrap;
 	row-gap: 6px;
 }
-.gm-page .gd-field > .gd-field-note {
+:is(.gm-page, .gm-skin) .gd-field > .gd-field-note {
 	flex-basis: 100%;
 	margin: 0;
 }
-.gm-page .gd-field-label {
+:is(.gm-page, .gm-skin) .gd-field-label {
 	font-weight: 650;
 	color: var(--gm-ink);
 	opacity: 1;
 }
-.gm-page .gd-field-label input[type="checkbox"] {
+:is(.gm-page, .gm-skin) .gd-field-label input[type="checkbox"] {
 	-webkit-appearance: none;
 	appearance: none;
 	display: inline-grid;
@@ -1206,7 +1159,7 @@ ${FONT_FACES}
 	background: none;
 	cursor: pointer;
 }
-.gm-page .gd-field-label input[type="checkbox"]::after {
+:is(.gm-page, .gm-skin) .gd-field-label input[type="checkbox"]::after {
 	content: "";
 	width: 10px;
 	height: 6px;
@@ -1215,17 +1168,17 @@ ${FONT_FACES}
 	transform: translateY(-2px) rotate(-45deg) scale(0);
 	transition: transform 0.15s var(--gm-ease);
 }
-.gm-page .gd-field-label input[type="checkbox"]:checked {
+:is(.gm-page, .gm-skin) .gd-field-label input[type="checkbox"]:checked {
 	background: var(--gm-sun);
 }
-.gm-page .gd-field-label input[type="checkbox"]:checked::after {
+:is(.gm-page, .gm-skin) .gd-field-label input[type="checkbox"]:checked::after {
 	transform: translateY(-2px) rotate(-45deg) scale(1);
 }
-.gm-page .gd-field-label input[type="checkbox"]:disabled {
+:is(.gm-page, .gm-skin) .gd-field-label input[type="checkbox"]:disabled {
 	cursor: not-allowed;
 	border-style: dashed;
 }
-.gm-page .gd-field-note {
+:is(.gm-page, .gm-skin) .gd-field-note {
 	margin: -4px 0 12px;
 	max-width: 70ch;
 	font-size: 14px;
@@ -1234,7 +1187,7 @@ ${FONT_FACES}
 	color: var(--gm-ink-soft);
 	opacity: 1;
 }
-.gm-page .gd-field-warn {
+:is(.gm-page, .gm-skin) .gd-field-warn {
 	margin: 6px 0 12px;
 	padding: 10px 14px;
 	border: 2px solid var(--gm-ink);
@@ -1242,7 +1195,7 @@ ${FONT_FACES}
 	color: var(--gm-ink);
 	font-weight: 600;
 }
-.gm-page .gd-link-btn {
+:is(.gm-page, .gm-skin) .gd-link-btn {
 	margin-left: 6px;
 	padding: 0;
 	border: 0;
@@ -1255,15 +1208,15 @@ ${FONT_FACES}
 	text-underline-offset: 3px;
 	cursor: pointer;
 }
-.gm-page .gd-link-btn:hover {
+:is(.gm-page, .gm-skin) .gd-link-btn:hover {
 	text-decoration-color: var(--gm-coral);
 }
-.gm-page .gd-stepper {
+:is(.gm-page, .gm-skin) .gd-stepper {
 	display: inline-flex;
 	align-items: stretch;
 	border: 2px solid var(--gm-ink);
 }
-.gm-page .gd-stepper-btn {
+:is(.gm-page, .gm-skin) .gd-stepper-btn {
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -1277,15 +1230,15 @@ ${FONT_FACES}
 	cursor: pointer;
 	user-select: none;
 }
-.gm-page .gd-stepper-btn:hover:not(:disabled) {
+:is(.gm-page, .gm-skin) .gd-stepper-btn:hover:not(:disabled) {
 	background: var(--gm-sun);
 }
-.gm-page .gd-stepper-btn:disabled {
+:is(.gm-page, .gm-skin) .gd-stepper-btn:disabled {
 	opacity: 0.35;
 	cursor: not-allowed;
 }
-.gm-page .gd-stepper input[type="number"],
-.gm-page .gd-field input[type="number"] {
+:is(.gm-page, .gm-skin) .gd-stepper input[type="number"],
+:is(.gm-page, .gm-skin) .gd-field input[type="number"] {
 	width: 64px;
 	height: 40px;
 	box-sizing: border-box;
@@ -1301,16 +1254,16 @@ ${FONT_FACES}
 	text-align: center;
 	-moz-appearance: textfield;
 }
-.gm-page .gd-stepper input[type="number"]::-webkit-outer-spin-button,
-.gm-page .gd-stepper input[type="number"]::-webkit-inner-spin-button {
+:is(.gm-page, .gm-skin) .gd-stepper input[type="number"]::-webkit-outer-spin-button,
+:is(.gm-page, .gm-skin) .gd-stepper input[type="number"]::-webkit-inner-spin-button {
 	-webkit-appearance: none;
 	margin: 0;
 }
-.gm-page .gd-stepper input[type="number"]:focus {
+:is(.gm-page, .gm-skin) .gd-stepper input[type="number"]:focus {
 	outline: 3px solid var(--gm-coral);
 	outline-offset: -3px;
 }
-.gm-page .gd-field-stack {
+:is(.gm-page, .gm-skin) .gd-field-stack {
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
@@ -1318,33 +1271,33 @@ ${FONT_FACES}
 	padding: 12px 0;
 	border-top: 1.5px solid var(--gm-ink);
 }
-.gm-page .gd-field-stack .gd-field-note {
+:is(.gm-page, .gm-skin) .gd-field-stack .gd-field-note {
 	margin: 0;
 }
-.gm-page .gd-password-row {
+:is(.gm-page, .gm-skin) .gd-password-row {
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
 	gap: 18px;
 }
-.gm-page .gd-field-optional {
+:is(.gm-page, .gm-skin) .gd-field-optional {
 	font-weight: 500;
 	color: var(--gm-ink-soft);
 	opacity: 1;
 }
-.gm-page .gd-password-wrap {
+:is(.gm-page, .gm-skin) .gd-password-wrap {
 	position: relative;
 	display: flex;
 	align-items: center;
 	flex: 0 1 280px;
 	min-width: 0;
 }
-.gm-page .gd-password-wrap .gd-input {
+:is(.gm-page, .gm-skin) .gd-password-wrap .gd-input {
 	width: 100%;
 	font-size: 16px;
 	padding: 9px 74px 9px 12px;
 }
-.gm-page .gd-password-toggle {
+:is(.gm-page, .gm-skin) .gd-password-toggle {
 	position: absolute;
 	right: 6px;
 	padding: 5px 10px;
@@ -1358,16 +1311,16 @@ ${FONT_FACES}
 	text-transform: uppercase;
 	cursor: pointer;
 }
-.gm-page .gd-password-toggle:hover {
+:is(.gm-page, .gm-skin) .gd-password-toggle:hover {
 	background: var(--gm-ink);
 	color: var(--gm-paper);
 }
-.gm-page .gd-advanced {
+:is(.gm-page, .gm-skin) .gd-advanced {
 	margin: 0;
 	padding: 12px 0 0;
 	border-top: 1.5px solid var(--gm-ink);
 }
-.gm-page .gd-advanced-toggle {
+:is(.gm-page, .gm-skin) .gd-advanced-toggle {
 	display: inline-flex;
 	align-items: center;
 	gap: 8px;
@@ -1383,12 +1336,12 @@ ${FONT_FACES}
 	text-underline-offset: 5px;
 	cursor: pointer;
 }
-.gm-page .gd-advanced-toggle:hover {
+:is(.gm-page, .gm-skin) .gd-advanced-toggle:hover {
 	text-decoration-color: var(--gm-coral);
 }
 /* The summary is the ticket: what the button is about to make, in one line,
    printed in Sunflower on a Midnight slip. */
-.gm-page .gd-summary {
+:is(.gm-page, .gm-skin) .gd-summary {
 	margin: 22px 0 0;
 	padding: 14px 18px;
 	background: var(--gm-ink);
@@ -1402,7 +1355,7 @@ ${FONT_FACES}
 }
 
 /* ---- join + the open-room list ---- */
-.gm-page .gd-join-hint {
+:is(.gm-page, .gm-skin) .gd-join-hint {
 	margin: 0 0 14px;
 	max-width: 62ch;
 	font-size: 16px;
@@ -1410,48 +1363,48 @@ ${FONT_FACES}
 	color: var(--gm-ink-soft);
 	opacity: 1;
 }
-.gm-page .gd-join-example {
+:is(.gm-page, .gm-skin) .gd-join-example {
 	padding: 1px 6px;
 	background: var(--gm-paper);
 	color: var(--gm-ink);
 	font: 600 14px/1.4 ui-monospace, "SF Mono", Menlo, monospace;
 	border-radius: 0;
 }
-.gm-page .gd-server-browser {
+:is(.gm-page, .gm-skin) .gd-server-browser {
 	margin-top: 34px;
 	padding-top: 0;
 	border: 0;
 }
-.gm-page .gd-server-browser .gd-section-head {
+:is(.gm-page, .gm-skin) .gd-server-browser .gd-section-head {
 	margin-bottom: 14px;
 }
-.gm-page .gd-browser-filters {
+:is(.gm-page, .gm-skin) .gd-browser-filters {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 10px 18px;
 	margin-bottom: 14px;
 }
-.gm-page .gd-browser-filters .gd-input {
+:is(.gm-page, .gm-skin) .gd-browser-filters .gd-input {
 	flex: 1 1 220px;
 	width: auto;
 	font-size: 16px;
 	padding: 9px 12px;
 }
-.gm-page .gd-browser-sorts {
+:is(.gm-page, .gm-skin) .gd-browser-sorts {
 	display: flex;
 	align-items: center;
 	flex-wrap: wrap;
 	gap: 8px;
 }
-.gm-page .gd-browser-list {
+:is(.gm-page, .gm-skin) .gd-browser-list {
 	display: flex;
 	flex-direction: column;
 	max-height: none;
 	overflow: visible;
 	border-bottom: 2px solid var(--gm-ink);
 }
-.gm-page .gd-browser-row {
+:is(.gm-page, .gm-skin) .gd-browser-row {
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
@@ -1462,38 +1415,38 @@ ${FONT_FACES}
 	border-radius: 0;
 	background: none;
 }
-.gm-page .gd-browser-row:hover {
+:is(.gm-page, .gm-skin) .gd-browser-row:hover {
 	background: rgba(227, 243, 241, 0.4);
 }
-.gm-page .gd-browser-main {
+:is(.gm-page, .gm-skin) .gd-browser-main {
 	display: flex;
 	flex-direction: column;
 	gap: 3px;
 	min-width: 0;
 }
-.gm-page .gd-browser-title {
+:is(.gm-page, .gm-skin) .gd-browser-title {
 	display: flex;
 	align-items: center;
 	gap: 8px;
 	font-weight: 800;
 	font-size: 17px;
 }
-.gm-page .gd-browser-id {
+:is(.gm-page, .gm-skin) .gd-browser-id {
 	font: 700 15px/1.2 ui-monospace, "SF Mono", Menlo, monospace;
 	color: var(--gm-ink);
 	opacity: 1;
 }
-.gm-page .gd-browser-meta {
+:is(.gm-page, .gm-skin) .gd-browser-meta {
 	font-size: 14px;
 	color: var(--gm-ink-soft);
 	opacity: 1;
 }
-.gm-page .gd-browser-side {
+:is(.gm-page, .gm-skin) .gd-browser-side {
 	display: flex;
 	align-items: center;
 	gap: 14px;
 }
-.gm-page .gd-browser-ping {
+:is(.gm-page, .gm-skin) .gd-browser-ping {
 	min-width: 52px;
 	text-align: right;
 	font: 800 15px/1 var(--gm-wide);
@@ -1501,22 +1454,22 @@ ${FONT_FACES}
 	color: var(--gm-ink);
 	opacity: 1;
 }
-.gm-page .gd-badge-lan {
+:is(.gm-page, .gm-skin) .gd-badge-lan {
 	background: var(--gm-sun);
 	border-color: var(--gm-ink);
 	color: var(--gm-ink);
 }
 
 /* ---- how to play ---- */
-.gm-page .gd-section {
+:is(.gm-page, .gm-skin) .gd-section {
 	display: flex;
 	flex-direction: column;
 	gap: 0;
 }
-.gm-page .gd-section + .gd-section {
+:is(.gm-page, .gm-skin) .gd-section + .gd-section {
 	margin-top: 30px;
 }
-.gm-page .gd-section-head {
+:is(.gm-page, .gm-skin) .gd-section-head {
 	display: flex;
 	align-items: center;
 	gap: 12px;
@@ -1527,13 +1480,13 @@ ${FONT_FACES}
 	text-transform: uppercase;
 	color: var(--gm-ink);
 }
-.gm-page .gd-section-head::after {
+:is(.gm-page, .gm-skin) .gd-section-head::after {
 	content: "";
 	flex: 1;
 	height: 2px;
 	background: var(--gm-ink);
 }
-.gm-page .gd-how-row {
+:is(.gm-page, .gm-skin) .gd-how-row {
 	display: flex;
 	align-items: center;
 	gap: 10px;
@@ -1543,13 +1496,13 @@ ${FONT_FACES}
 	line-height: 1.45;
 	color: var(--gm-ink);
 }
-.gm-page .gd-how-row > span:last-child {
+:is(.gm-page, .gm-skin) .gd-how-row > span:last-child {
 	/* One description column whatever the key count: the text owns everything
 	   right of a fixed key gutter, so the rows read as a table. */
 	flex: 0 0 calc(100% - 150px);
 	margin-left: auto;
 }
-.gm-page .gd-key {
+:is(.gm-page, .gm-skin) .gd-key {
 	flex: 0 0 auto;
 	display: inline-flex;
 	align-items: center;
@@ -1567,7 +1520,7 @@ ${FONT_FACES}
 	text-transform: uppercase;
 	box-sizing: border-box;
 }
-.gm-page .gd-how-note {
+:is(.gm-page, .gm-skin) .gd-how-note {
 	margin: 24px 0 0;
 	max-width: 66ch;
 	font-size: 15px;
@@ -1575,50 +1528,50 @@ ${FONT_FACES}
 	color: var(--gm-ink-soft);
 	opacity: 1;
 }
-.gm-page .gd-how-note strong {
+:is(.gm-page, .gm-skin) .gd-how-note strong {
 	color: var(--gm-ink);
 }
-.gm-page .gd-how-actions {
+:is(.gm-page, .gm-skin) .gd-how-actions {
 	margin-top: 22px;
 }
 
 /* ---- options, graphics, sound ---- */
-.gm-page .gd-setting {
+:is(.gm-page, .gm-skin) .gd-setting {
 	margin: 0;
 	padding: 14px 0;
 	border-bottom: 0;
 	border-top: 1.5px solid var(--gm-ink);
 }
-.gm-page .gd-setting-head {
+:is(.gm-page, .gm-skin) .gd-setting-head {
 	font-size: 16px;
 	font-weight: 700;
 	color: var(--gm-ink);
 }
-.gm-page .gd-setting-hint {
+:is(.gm-page, .gm-skin) .gd-setting-hint {
 	font-size: 14px;
 	color: var(--gm-ink-soft);
 	opacity: 1;
 	max-width: 70ch;
 }
-.gm-page .gd-note {
+:is(.gm-page, .gm-skin) .gd-note {
 	color: var(--gm-ink);
 	font-weight: 700;
 	font-size: 14px;
 }
-.gm-page .gd-bind-table {
+:is(.gm-page, .gm-skin) .gd-bind-table {
 	font-size: 15px;
 }
-.gm-page .gd-bind-table th {
+:is(.gm-page, .gm-skin) .gd-bind-table th {
 	font-weight: 650;
 	color: var(--gm-ink);
 	opacity: 1;
 	padding: 6px 14px 6px 0;
 }
-.gm-page .gd-bind-table tr + tr th,
-.gm-page .gd-bind-table tr + tr td {
+:is(.gm-page, .gm-skin) .gd-bind-table tr + tr th,
+:is(.gm-page, .gm-skin) .gd-bind-table tr + tr td {
 	border-top: 1px solid rgba(19, 34, 58, 0.3);
 }
-.gm-page .gd-slot {
+:is(.gm-page, .gm-skin) .gd-slot {
 	padding: 8px 10px;
 	border: 2px solid var(--gm-ink);
 	border-radius: 0;
@@ -1628,94 +1581,94 @@ ${FONT_FACES}
 	font-stretch: 85%;
 	letter-spacing: 0.03em;
 }
-.gm-page .gd-slot:hover {
+:is(.gm-page, .gm-skin) .gd-slot:hover {
 	background: var(--gm-sun);
 	border-color: var(--gm-ink);
 	color: var(--gm-ink);
 }
-.gm-page .gd-slot-empty {
+:is(.gm-page, .gm-skin) .gd-slot-empty {
 	background: none;
 	border-style: dashed;
 	opacity: 1;
 	color: var(--gm-ink-soft);
 }
-.gm-page .gd-slot-live,
-.gm-page .gd-slot-live:hover {
+:is(.gm-page, .gm-skin) .gd-slot-live,
+:is(.gm-page, .gm-skin) .gd-slot-live:hover {
 	background: var(--gm-ink);
 	border-color: var(--gm-ink);
 	color: var(--gm-sun);
 }
-.gm-page .gd-sky-card {
+:is(.gm-page, .gm-skin) .gd-sky-card {
 	border: 2px solid var(--gm-ink);
 	border-radius: 0;
 	background: var(--gm-ink);
 	color: var(--gm-paper);
 	transition: transform 0.25s var(--gm-ease);
 }
-.gm-page .gd-sky-card img {
+:is(.gm-page, .gm-skin) .gd-sky-card img {
 	opacity: 1;
 }
-.gm-page .gd-sky-card span {
+:is(.gm-page, .gm-skin) .gd-sky-card span {
 	font: 800 13px/1.1 var(--gm-wide);
 	font-stretch: 80%;
 	letter-spacing: 0.08em;
 	padding: 9px 12px;
 }
-.gm-page .gd-sky-card:hover {
+:is(.gm-page, .gm-skin) .gd-sky-card:hover {
 	border-color: var(--gm-ink);
 	transform: translateY(-2px);
 }
-.gm-page .gd-sky-card-on,
-.gm-page .gd-sky-card-on:hover {
+:is(.gm-page, .gm-skin) .gd-sky-card-on,
+:is(.gm-page, .gm-skin) .gd-sky-card-on:hover {
 	border-color: var(--gm-ink);
 	box-shadow: none;
 	background: var(--gm-sun);
 }
-.gm-page .gd-sky-card-on span {
+:is(.gm-page, .gm-skin) .gd-sky-card-on span {
 	color: var(--gm-ink);
 }
-.gm-page .gd-sound {
+:is(.gm-page, .gm-skin) .gd-sound {
 	min-width: 0;
 	max-width: 640px;
 	gap: 0;
 }
-.gm-page .gd-sound-row {
+:is(.gm-page, .gm-skin) .gd-sound-row {
 	grid-template-columns: 110px minmax(0, 1fr) 44px max-content;
 	padding: 12px 0;
 	border-top: 1.5px solid var(--gm-ink);
 }
-.gm-page .gd-sound-row-label {
+:is(.gm-page, .gm-skin) .gd-sound-row-label {
 	font-size: 16px;
 	font-weight: 700;
 	opacity: 1;
 	color: var(--gm-ink);
 }
-.gm-page .gd-sound-slider {
+:is(.gm-page, .gm-skin) .gd-sound-slider {
 	height: 6px;
 	border-radius: 0;
 	background: var(--gm-ink);
 }
-.gm-page .gd-sound-slider::-webkit-slider-thumb {
+:is(.gm-page, .gm-skin) .gd-sound-slider::-webkit-slider-thumb {
 	width: 20px;
 	height: 20px;
 	border-radius: 0;
 	background: var(--gm-sun);
 	border: 2px solid var(--gm-ink);
 }
-.gm-page .gd-sound-slider::-moz-range-thumb {
+:is(.gm-page, .gm-skin) .gd-sound-slider::-moz-range-thumb {
 	width: 18px;
 	height: 18px;
 	border-radius: 0;
 	background: var(--gm-sun);
 	border: 2px solid var(--gm-ink);
 }
-.gm-page .gd-sound-val {
+:is(.gm-page, .gm-skin) .gd-sound-val {
 	font: 800 15px/1 var(--gm-wide);
 	font-variant-numeric: tabular-nums;
 	opacity: 1;
 	color: var(--gm-ink);
 }
-.gm-page .gd-sound-btn {
+:is(.gm-page, .gm-skin) .gd-sound-btn {
 	padding: 6px 9px;
 	border: 2px solid var(--gm-ink);
 	border-radius: 0;
@@ -1726,18 +1679,18 @@ ${FONT_FACES}
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
 }
-.gm-page .gd-sound-btn:hover {
+:is(.gm-page, .gm-skin) .gd-sound-btn:hover {
 	border-color: var(--gm-ink);
 	background: var(--gm-paper);
 	color: var(--gm-ink);
 }
-.gm-page .gd-sound-btn-on,
-.gm-page .gd-sound-btn-on:hover {
+:is(.gm-page, .gm-skin) .gd-sound-btn-on,
+:is(.gm-page, .gm-skin) .gd-sound-btn-on:hover {
 	background: var(--gm-coral);
 	border-color: var(--gm-ink);
 	color: var(--gm-ink);
 }
-.gm-page .gd-sound-foot {
+:is(.gm-page, .gm-skin) .gd-sound-foot {
 	padding-top: 14px;
 	border-top: 1.5px solid var(--gm-ink);
 }
@@ -1745,7 +1698,7 @@ ${FONT_FACES}
 /* ---- the first-time card ----
    A flyer pasted over the bill: Sunflower stock, a Midnight frame, and the
    course as the biggest thing on it. */
-.gm-page .gd-prompt-backdrop {
+:is(.gm-page, .gm-skin) .gd-prompt-backdrop {
 	position: fixed;
 	inset: 0;
 	z-index: 60;
@@ -1756,7 +1709,7 @@ ${FONT_FACES}
 	background: rgba(19, 34, 58, 0.55);
 	backdrop-filter: none;
 }
-.gm-page .gd-prompt {
+:is(.gm-page, .gm-skin) .gd-prompt {
 	position: relative;
 	box-sizing: border-box;
 	width: min(460px, 100%);
@@ -1773,9 +1726,9 @@ ${FONT_FACES}
 	from { transform: rotate(-4deg) translateY(24px) scale(0.96); }
 }
 @media (prefers-reduced-motion: reduce) {
-	.gm-page .gd-prompt { animation: none; }
+	:is(.gm-page, .gm-skin) .gd-prompt { animation: none; }
 }
-.gm-page .gd-prompt-title {
+:is(.gm-page, .gm-skin) .gd-prompt-title {
 	margin: 0 0 6px;
 	font: 900 44px/0.95 var(--gm-wide);
 	font-stretch: 125%;
@@ -1784,19 +1737,19 @@ ${FONT_FACES}
 	color: var(--gm-ink);
 	text-shadow: 0.05em 0.045em 0 var(--gm-coral);
 }
-.gm-page .gd-prompt-body {
+:is(.gm-page, .gm-skin) .gd-prompt-body {
 	margin: 0 0 20px;
 	font-size: 17px;
 	font-weight: 560;
 	color: var(--gm-ink);
 	opacity: 1;
 }
-.gm-page .gd-prompt-actions {
+:is(.gm-page, .gm-skin) .gd-prompt-actions {
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
 }
-.gm-page .gd-prompt .gd-play-item-tutorial {
+:is(.gm-page, .gm-skin) .gd-prompt .gd-play-item-tutorial {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -1810,21 +1763,21 @@ ${FONT_FACES}
 	cursor: pointer;
 	transition: background-color 0.2s;
 }
-.gm-page .gd-prompt .gd-play-item-tutorial:hover {
+:is(.gm-page, .gm-skin) .gd-prompt .gd-play-item-tutorial:hover {
 	background: var(--gm-ink-soft);
 }
-.gm-page .gd-prompt .gd-play-item-tutorial strong {
+:is(.gm-page, .gm-skin) .gd-prompt .gd-play-item-tutorial strong {
 	font: 900 24px/1 var(--gm-wide);
 	font-stretch: 110%;
 	text-transform: uppercase;
 	letter-spacing: -0.01em;
 	color: inherit;
 }
-.gm-page .gd-prompt-skip {
+:is(.gm-page, .gm-skin) .gd-prompt-skip {
 	width: 100%;
 	background: none;
 }
-.gm-page .gd-prompt-never {
+:is(.gm-page, .gm-skin) .gd-prompt-never {
 	margin-top: 14px;
 	padding: 4px 0;
 	border: 0;
@@ -1838,7 +1791,7 @@ ${FONT_FACES}
 	text-transform: none;
 	cursor: pointer;
 }
-.gm-page .gd-prompt-never:hover {
+:is(.gm-page, .gm-skin) .gd-prompt-never:hover {
 	text-decoration-color: var(--gm-coral);
 }
 
@@ -1847,7 +1800,7 @@ ${FONT_FACES}
    bars restack from rows to one column, which is the modular system doing
    its job rather than a layout giving up. */
 @media (max-width: 1020px) {
-	.gm-page .gm-bill.gd-card-home {
+	:is(.gm-page, .gm-skin) .gm-bill.gd-card-home {
 		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: none;
 		grid-template-areas:
@@ -1856,21 +1809,21 @@ ${FONT_FACES}
 			"fighter"
 			"foot";
 	}
-	.gm-page .gd-home-fighter {
+	:is(.gm-page, .gm-skin) .gd-home-fighter {
 		margin-top: 8px;
 	}
-	.gm-page .gd-home-fighter {
+	:is(.gm-page, .gm-skin) .gd-home-fighter {
 		--gm-plate-h: clamp(260px, 44vh, 380px);
 	}
-	.gm-page .gd-more-body {
+	:is(.gm-page, .gm-skin) .gd-more-body {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }
 @media (max-width: 640px) {
-	.gd-menu-page.gm-page {
+	.gd-menu-page:is(.gm-page, .gm-skin) {
 		padding: 10px;
 	}
-	.gm-page .gd-card.gm-bill {
+	:is(.gm-page, .gm-skin) .gd-card.gm-bill {
 		min-height: calc(100dvh - 20px);
 		padding: 34px 18px 70px;
 	}
@@ -1886,18 +1839,18 @@ ${FONT_FACES}
 	.gm-reg-bl, .gm-reg-br { bottom: 4px; }
 	.gm-reg-tl, .gm-reg-bl { left: 4px; }
 	.gm-reg-tr, .gm-reg-br { right: 4px; }
-	.gm-page .gd-logo-title {
+	:is(.gm-page, .gm-skin) .gd-logo-title {
 		font-size: min(24vw, 104px);
 	}
-	.gm-page .gm-bill.gd-card-home {
+	:is(.gm-page, .gm-skin) .gm-bill.gd-card-home {
 		row-gap: 20px;
 	}
 	/* On a phone the fighter comes straight after the main event: who you are
 	   is the second thing a player checks, the undercard the third. */
-	.gm-page .gd-card-home .gd-home-main {
+	:is(.gm-page, .gm-skin) .gd-card-home .gd-home-main {
 		display: contents;
 	}
-	.gm-page .gm-bill.gd-card-home {
+	:is(.gm-page, .gm-skin) .gm-bill.gd-card-home {
 		grid-template-areas:
 			"head"
 			"quick"
@@ -1906,79 +1859,270 @@ ${FONT_FACES}
 			"more"
 			"foot";
 	}
-	.gm-page .gd-card-home .gd-play-item-primary { grid-area: quick; }
-	.gm-page .gd-card-home .gm-undercard { grid-area: under; }
-	.gm-page .gd-card-home .gd-more { grid-area: more; }
-	.gm-page .gd-play-item-primary {
+	:is(.gm-page, .gm-skin) .gd-card-home .gd-play-item-primary { grid-area: quick; }
+	:is(.gm-page, .gm-skin) .gd-card-home .gm-undercard { grid-area: under; }
+	:is(.gm-page, .gm-skin) .gd-card-home .gd-more { grid-area: more; }
+	:is(.gm-page, .gm-skin) .gd-play-item-primary {
 		padding: 20px 20px 18px;
 	}
-	.gm-page .gd-play-item-compact {
+	:is(.gm-page, .gm-skin) .gd-play-item-compact {
 		grid-template-columns: minmax(0, 1fr) auto;
 		row-gap: 2px;
 	}
-	.gm-page .gd-play-item-compact > span {
+	:is(.gm-page, .gm-skin) .gd-play-item-compact > span {
 		grid-column: 1;
 		grid-row: 2;
 	}
-	.gm-page .gd-play-item-compact .gm-arrow {
+	:is(.gm-page, .gm-skin) .gd-play-item-compact .gm-arrow {
 		grid-column: 2;
 		grid-row: 1 / span 2;
 	}
-	.gm-page .gd-play-item-tutorial.gd-play-item-compact > span {
+	:is(.gm-page, .gm-skin) .gd-play-item-tutorial.gd-play-item-compact > span {
 		grid-row: auto;
 	}
-	.gm-page .gd-home-fighter {
+	:is(.gm-page, .gm-skin) .gd-home-fighter {
 		--gm-plate-h: 250px;
 	}
-	.gm-page .gd-hero-chip {
+	:is(.gm-page, .gm-skin) .gd-hero-chip {
 		height: 64px;
 	}
-	.gm-page .gd-more-body {
+	:is(.gm-page, .gm-skin) .gd-more-body {
 		grid-template-columns: minmax(0, 1fr);
 	}
-	.gm-page .gd-server {
+	:is(.gm-page, .gm-skin) .gd-server {
 		flex-wrap: wrap;
 		padding-right: 0;
 	}
-	.gm-page .gd-server .gd-room {
+	:is(.gm-page, .gm-skin) .gd-server .gd-room {
 		margin-left: 0;
 		flex-basis: 100%;
 	}
-	.gm-page .gd-repo {
+	:is(.gm-page, .gm-skin) .gd-repo {
 		right: 18px;
 		bottom: 20px;
 	}
-	.gm-page .gm-bill:not(.gd-card-home) .gd-menu-head {
+	:is(.gm-page, .gm-skin) .gm-bill:not(.gd-card-home) .gd-menu-head {
 		flex-direction: column;
 		align-items: flex-start;
 		gap: 8px;
 	}
-	.gm-page .gd-field,
-	.gm-page .gd-password-row {
+	:is(.gm-page, .gm-skin) .gd-field,
+	:is(.gm-page, .gm-skin) .gd-password-row {
 		flex-wrap: wrap;
 	}
-	.gm-page .gd-password-wrap {
+	:is(.gm-page, .gm-skin) .gd-password-wrap {
 		flex: 1 1 100%;
 	}
-	.gm-page .gd-browser-row {
+	:is(.gm-page, .gm-skin) .gd-browser-row {
 		flex-direction: column;
 		align-items: stretch;
 	}
-	.gm-page .gd-browser-side {
+	:is(.gm-page, .gm-skin) .gd-browser-side {
 		justify-content: space-between;
 	}
-	.gm-page .gd-how-row {
+	:is(.gm-page, .gm-skin) .gd-how-row {
 		flex-wrap: wrap;
 	}
-	.gm-page .gd-how-row > span:last-child {
+	:is(.gm-page, .gm-skin) .gd-how-row > span:last-child {
 		margin-left: 0;
 		flex-basis: 100%;
 	}
-	.gm-page .gd-sound-row {
+	:is(.gm-page, .gm-skin) .gd-sound-row {
 		grid-template-columns: 1fr 44px 46px;
 	}
-	.gm-page .gd-sound-row-label {
+	:is(.gm-page, .gm-skin) .gd-sound-row-label {
 		grid-column: 1 / -1;
 	}
+}
+
+/* ---- the Esc menu ----
+   The same bill, pasted over the fight: a sheet of stock with its grain and
+   registration marks, the undercard's ruled lines for the choices, and the
+   Sunflower slab for the one that matters (Resume). The sub-views (Sound,
+   Graphics, Controls, Heroes, Room) inherit every control above through
+   \`.gm-skin\`. The veil is Midnight, not black: the fight stays readable
+   behind it as printed ink, not as a hole. */
+.gd-veil.gm-skin {
+${RISO_VARS}
+	background: rgba(19, 34, 58, 0.62);
+	font-family: var(--gm-wide);
+	font-stretch: 100%;
+	font-size: 16px;
+	line-height: 1.45;
+	color: var(--gm-ink);
+	-webkit-font-smoothing: antialiased;
+}
+.gm-skin .gd-card.gd-menu-card {
+	position: relative;
+	width: min(620px, calc(100vw - 32px));
+	padding: 40px 44px 34px;
+	border: 0;
+	border-radius: 0;
+	color: var(--gm-ink);
+	background-color: var(--gm-stock);
+	background-image:
+		${GRAIN},
+		radial-gradient(120% 90% at 0% 100%, rgba(19, 34, 58, 0.14), rgba(19, 34, 58, 0) 60%);
+	background-size: 220px 220px, auto;
+	/* The one soft shadow besides the first-time flyer: a sheet lifted off the
+	   fight it is pasted over. */
+	box-shadow: 0 24px 60px rgba(19, 34, 58, 0.5);
+	scrollbar-color: var(--gm-ink) var(--gm-stock-deep);
+}
+/* Registration marks on the sheet's two diagonal corners. */
+.gm-skin .gd-card.gd-menu-card::before,
+.gm-skin .gd-card.gd-menu-card::after {
+	content: "";
+	position: absolute;
+	width: 22px;
+	height: 22px;
+	pointer-events: none;
+	background:
+		radial-gradient(circle, transparent 4.5px, var(--gm-ink) 5px 6.5px, transparent 7px),
+		linear-gradient(var(--gm-ink), var(--gm-ink)) center / 1.5px 100% no-repeat,
+		linear-gradient(var(--gm-ink), var(--gm-ink)) center / 100% 1.5px no-repeat;
+}
+.gm-skin .gd-card.gd-menu-card::before { top: 10px; left: 10px; }
+.gm-skin .gd-card.gd-menu-card::after { top: 10px; right: 10px; }
+.gm-skin .gd-menu-card > .gd-title {
+	margin: 0 0 6px;
+	font-family: var(--gm-wide);
+	font-size: clamp(34px, 5vw, 48px);
+	font-weight: 900;
+	font-stretch: 125%;
+	line-height: 0.95;
+	letter-spacing: -0.02em;
+	text-transform: uppercase;
+	color: var(--gm-ink);
+	text-shadow: 0.05em 0.045em 0 var(--gm-coral);
+}
+.gm-skin .gd-menu-card > .gd-sub,
+.gm-skin .gd-menu-card .gd-sub {
+	margin: 0 0 18px;
+	max-width: 52ch;
+	font-size: 15px;
+	line-height: 1.45;
+	color: var(--gm-ink-soft);
+	opacity: 1;
+}
+.gm-skin .gd-menu-list {
+	gap: 0;
+	border-top: 2px solid var(--gm-ink);
+}
+/* Every choice is an undercard line: condensed caps on a rule, wiped with
+   Sunflower from the left on hover. */
+.gm-skin .gd-menu-list .gd-btn {
+	display: block;
+	width: 100%;
+	min-width: 0;
+	padding: 9px 6px 8px;
+	border: 0;
+	border-bottom: 2px solid var(--gm-ink);
+	text-align: left;
+	font-size: 24px;
+	font-weight: 820;
+	font-stretch: 70%;
+	letter-spacing: 0;
+	line-height: 1.1;
+	background: linear-gradient(var(--gm-sun), var(--gm-sun)) left / 0 100% no-repeat;
+	transition: background-size 0.28s var(--gm-ease);
+}
+.gm-skin .gd-menu-list .gd-btn:hover:not(:disabled),
+.gm-skin .gd-menu-list .gd-btn:focus-visible {
+	background-color: transparent;
+	background-size: 100% 100%;
+	color: var(--gm-ink);
+}
+/* Resume is the main event: the only slab on the sheet. */
+.gm-skin .gd-menu-list .gd-btn:first-child {
+	margin: 14px 0 12px;
+	padding: 14px 18px 12px;
+	border: 0;
+	font-size: 30px;
+	font-weight: 900;
+	font-stretch: 125%;
+	letter-spacing: -0.01em;
+	background: var(--gm-sun);
+}
+.gm-skin .gd-menu-list .gd-btn:first-child:hover:not(:disabled) {
+	background: var(--gm-ink);
+	color: var(--gm-sun);
+}
+.gm-skin .gd-menu-list .gd-btn:nth-child(2) {
+	border-top: 2px solid var(--gm-ink);
+}
+.gm-skin .gd-menu-list:has(> .gd-btn:first-child) {
+	border-top: 0;
+}
+.gm-skin .gd-exit-note {
+	margin: 12px 0 8px;
+	color: var(--gm-ink);
+}
+.gm-skin .gd-menu-list .gd-btn.gd-exit-yes {
+	background: var(--gm-coral);
+	color: var(--gm-ink);
+}
+.gm-skin .gd-menu-list .gd-btn.gd-exit-yes:hover:not(:disabled) {
+	background: var(--gm-ink);
+	color: var(--gm-coral);
+}
+.gm-skin .gd-share-note {
+	margin: 6px 0;
+	font-size: 14px;
+	color: var(--gm-ink);
+}
+/* A Back button under a sub-view stands on its own, not on the list rule. */
+.gm-skin .gd-menu-card > .gd-btn {
+	margin-top: 18px;
+}
+.gm-skin .gd-tag {
+	font-size: 11px;
+	font-weight: 800;
+	font-stretch: 75%;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--gm-ink-soft);
+	opacity: 1;
+}
+
+/* Heroes, inside the Esc menu: four printed cards, the current one in
+   Sunflower. */
+.gm-skin .hp-card {
+	background: var(--gm-stock-deep);
+	border: 2px solid var(--gm-ink);
+	border-radius: 0;
+	box-shadow: none;
+	color: var(--gm-ink);
+	transition: background-color 0.18s;
+}
+.gm-skin .hp-card:hover {
+	border-color: var(--gm-ink);
+	background: var(--gm-paper);
+}
+.gm-skin .hp-card-on,
+.gm-skin .hp-card-on:hover {
+	border-color: var(--gm-ink);
+	background: var(--gm-sun);
+	box-shadow: none;
+}
+.gm-skin .hp-name {
+	font-family: var(--gm-wide);
+	font-size: 18px;
+	font-weight: 900;
+	font-stretch: 125%;
+	text-transform: uppercase;
+	color: var(--gm-ink);
+}
+.gm-skin .hp-kit,
+.gm-skin .hp-kit b,
+.gm-skin .hp-blurb,
+.gm-skin .hp-note {
+	color: var(--gm-ink);
+}
+.gm-skin .hp-kit {
+	font-size: 12px;
+	font-weight: 700;
+	font-stretch: 80%;
+	letter-spacing: 0.04em;
 }
 `;
