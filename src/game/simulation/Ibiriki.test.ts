@@ -38,6 +38,7 @@ import {
 	axeTouches,
 	dropAxe,
 	launchAxe,
+	sweepAxesOf,
 	tickAxe,
 } from "./Axes.js";
 import { kitFor } from "./Heroes.js";
@@ -527,13 +528,27 @@ describe("the throwing axe", () => {
 	});
 
 	it("any axe-bearer picks it up, but only at rest and in reach", () => {
-		// Ownership is not in the predicate at all: an axe on the ground is
-		// ground, whoever threw it — the caller checks the kit carries axes.
+		// Ownership is not in the pickup predicate at all: while an axe lies on
+		// the ground it is ground, whoever threw it — the caller checks the kit
+		// carries axes. Only the thrower's death sweeps it (`sweepAxesOf`).
 		const a = launchAxe(1, "ibi", 0, 100, 400, 0, 0);
 		expect(axePickable(a, 90, 380)).toBe(false);
 		a.resting = true;
 		expect(axePickable(a, 90, 380)).toBe(true);
 		expect(axePickable(a, 400, 380)).toBe(false);
+	});
+
+	it("a thrower's death takes every axe they threw, wherever it is", () => {
+		// Flying, falling and resting alike: the quiver belongs to the life.
+		// Another thrower's axes on the same floor must survive.
+		const flying = launchAxe(1, "ibi", 0, 100, 400, 0, 0);
+		const dropped = launchAxe(2, "ibi", 0, 200, 400, 0, 0);
+		dropAxe(dropped);
+		const resting = launchAxe(3, "ibi", 0, 300, 400, 0, 0);
+		resting.resting = true;
+		const other = launchAxe(4, "rival", 0, 400, 400, 0, 0);
+		const after = sweepAxesOf([flying, dropped, resting, other], "ibi");
+		expect(after.map((a) => a.id)).toEqual([4]);
 	});
 
 	it("charges on a held attack in gun stance, and the release resets it", () => {

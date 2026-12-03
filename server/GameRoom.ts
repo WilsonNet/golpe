@@ -66,6 +66,7 @@ import {
 	axeTouches,
 	dropAxe,
 	launchAxe,
+	sweepAxesOf,
 	tickAxe,
 } from "../src/game/simulation/Axes.js";
 import {
@@ -766,7 +767,9 @@ export class GameRoom {
 	//
 	// World objects the server owns, like a trap canister: the throw spends a
 	// round only the server counts, and the hit is the server's to judge. They
-	// stay where they land until their owner walks over them or dies.
+	// stay where they land until an axe-bearer picks them up — and they leave
+	// the world with the thrower's death, because a new life must not find a
+	// free quiver on the floor.
 	private axes: AxeState[] = [];
 	private nextAxeId = 0;
 	/** Axe strikes, sticks and pickups since the last broadcast. Effects only. */
@@ -2130,8 +2133,10 @@ export class GameRoom {
 			}
 		}
 		// Bullets outlive their owner's slot otherwise, and one of them would
-		// eventually be credited to an id nobody holds.
+		// eventually be credited to an id nobody holds. Axes are bound to the
+		// thrower's life, so a departing slot takes them off the floor too.
 		this.bullets = this.bullets.filter((b) => b.ownerId !== id);
+		this.axes = sweepAxesOf(this.axes, id);
 		this.broadcastRoster();
 	}
 
@@ -2227,10 +2232,13 @@ export class GameRoom {
 		victim.state.plungeStuckTimer = 0;
 		victim.state.throwChargeTimer = 0;
 		victim.pendingThrowCharge = null;
-		// A dead Ibiriki's axes stay where they stuck. They are ground now, not
-		// his property: anybody who carries axes can claim them, and the next
-		// life starts with a full hand regardless — wiping them would be an
-		// invisible cleanup the fighters standing next to them could see.
+		// Every axe names the life that threw it, and that life just ended. The
+		// whole quiver leaves with him — flying, falling or resting. Otherwise
+		// each death would leave three more free axes on the floor for whoever
+		// respawns next, and the last Ibiriki standing would fight over a
+		// stockpile nobody earned. The same rule the traps and smoke follow:
+		// a new life does not inherit the last one's leftovers.
+		this.axes = sweepAxesOf(this.axes, victim.id);
 		// A dead victim is freed from the rupture.
 		if (this.rupture) {
 			this.rupture.victims = this.rupture.victims.filter(

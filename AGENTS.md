@@ -651,8 +651,9 @@ three per life, charged on a held trigger in shared state (`throwChargeTimer`)
 and thrown on the release, server-side; a ballistic arc that grows with the
 charge, a full charge still goes through a guard for **half its damage**, and
 **every axe stays where it sticks** until an axe-bearer walks over it — any
-resting axe is claimable by anyone carrying axes, and they outlive their
-thrower. **Rupture**
+resting axe is claimable by anyone carrying axes — but every axe is bound to
+the life that threw it: **when that Ibiriki dies, his axes leave with him**, so
+a respawn never finds a free quiver on the floor. **Rupture**
 is a global curse (150 charge — half again the universal meter): the
 room freezes for the card, then for 6s everyone hostile bleeds per pixel
 they move while he stomps. **Bloodlust** is the first passive: the server

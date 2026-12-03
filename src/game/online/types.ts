@@ -407,9 +407,11 @@ export interface GameSnapshot {
 	/**
 	 * Ibiriki's throwing axes: flying, falling or resting. Server-owned and
 	 * sent in full every snapshot while they exist — a resting axe is world
-	 * furniture its owner walks back to, and a flying one is dead-reckoned by
-	 * the shared `tickAxe` between snapshots. Packed (`packAxe` in `wire.ts`):
-	 * a room of axe-throwers rests over a hundred of them.
+	 * furniture any axe-bearer can claim, and a flying one is dead-reckoned by
+	 * the shared `tickAxe` between snapshots. Every axe is bound to the life
+	 * that threw it and leaves the world with that fighter's death. Packed
+	 * (`packAxe` in `wire.ts`): a room of axe-throwers rests over a hundred of
+	 * them.
 	 */
 	axes: WireAxe[];
 	/** The running Rupture, or null. At most one per room. */

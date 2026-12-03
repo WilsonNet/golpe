@@ -159,12 +159,15 @@ by killing Ibiriki first.
 
 **Three axes a life, no reload.** An axe stays where it lands — stuck in the
 floor, a wall, a ledge — until an axe-bearer **walks over it and picks it up**
-(one axe back per pickup). Axes are **ground, not property**: any fighter
-carrying a thrown weapon can claim any resting axe, whoever threw it — in a
-room with two Ibirikis the thrown axes are contested resources. **A dead
-Ibiriki's axes stay where they stuck**; he respawns with a full hand of three,
-and the ones he left behind are there for whoever walks over them first. A
-round reset sweeps them with the rest of the arena.
+(one axe back per pickup). While it lies there it is **ground, not property**:
+any fighter carrying a thrown weapon can claim any resting axe, whoever threw
+it — in a room with two Ibirikis the thrown axes are contested resources. But
+every axe remembers the **life that threw it**: when that Ibiriki dies, every
+axe he threw — flying, falling or resting — **leaves the world with him**. He
+respawns with a full hand of three, and the floor he left is empty: a death
+must not stock a free quiver for the next life, or a room of Ibirikis would
+grow easier with every respawn. A round reset sweeps any that remain, and a
+disconnect takes the leaver's axes with it.
 
 - **Hold to charge, release to throw.** The charge (`throwChargeTimer`,
   shared state both sides tick) fills over **1200ms**; the release throws at

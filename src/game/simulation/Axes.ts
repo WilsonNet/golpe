@@ -5,10 +5,11 @@
  * An axe is a **world object**, like a trap canister: the server owns it (the
  * throw spends a round only the server counts, and a hit is the server's to
  * judge), and the client dead-reckons it between snapshots with this same
- * `tickAxe`. Unlike every other projectile, an axe **stays**: it sticks in the
- * first surface it meets and rests there until **any axe-bearer** walks over
- * it — a resting axe is ground, not property, and it outlives the fighter who
- * threw it.
+ * `tickAxe`. An axe **stays** where it sticks and rests there until **any
+ * axe-bearer** walks over it — while it lies there it is ground, not property.
+ * But every axe remembers the **life that threw it**: when that fighter dies,
+ * their axes leave the world, so deaths cannot stock the floor for the fighter
+ * who survives.
  *
  * Pure and shared: no wall clock, no randomness, no rendering.
  */
@@ -38,6 +39,7 @@ const EDGE_EPSILON_PX = 0.5;
 /** One axe: flying, falling after a hit, or resting where it stuck. */
 export interface AxeState {
 	id: number;
+	/** The last thrower. Their death takes this axe out of the world. */
 	ownerId: string;
 	/** The thrower's side, so an axe flies through teammates. */
 	ownerTeam: TeamId | null;
@@ -183,11 +185,29 @@ export function dropAxe(a: AxeState): void {
 }
 
 /**
- * Can this fighter pick this axe up? **Any resting axe within reach** — the
- * owner is irrelevant now, and the caller is the one that knows whether the
- * fighter carries throwing axes at all (`kit.ranged.thrown`). A dropped axe
- * that has come to rest counts; one still in flight, or still falling, does
- * not.
+ * The quiver a thrower's death (or departure) takes with them: every axe that
+ * life threw, whether flying, falling or resting. A new list, so the caller
+ * can replace its own.
+ *
+ * This is the one rule that keeps the floor from stocking itself: without it,
+ * each respawn would add a free three to a growing pile, and the last Ibiriki
+ * in the room would fight over axes nobody earned. The pickups already in
+ * hand are not world axes and follow the ordinary per-life refill.
+ */
+export function sweepAxesOf(
+	axes: readonly AxeState[],
+	ownerId: string,
+): AxeState[] {
+	return axes.filter((a) => a.ownerId !== ownerId);
+}
+
+/**
+ * Can this fighter pick this axe up? **Any resting axe within reach** — while
+ * it lies there the owner is irrelevant, and the caller is the one that knows
+ * whether the fighter carries throwing axes at all (`kit.ranged.thrown`). A
+ * dropped axe that has come to rest counts; one still in flight, or still
+ * falling, does not. A picked-up axe stops being a world object, so only the
+ * thrower's death can sweep it.
  */
 export function axePickable(a: AxeState, x: number, y: number): boolean {
 	if (!a.resting) return false;
