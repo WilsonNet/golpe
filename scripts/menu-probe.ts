@@ -91,10 +91,9 @@ async function menuContext() {
 		!/open source|star/i.test(repoText),
 		`text="${repoText}"`,
 	);
-	// The hero chips are the widest content on the page ("DAGGER · MACHINE
-	// GUN"): a grid item that refuses to shrink pushed them past the card's
-	// padding edge, which is exactly the kind of break the eye forgives and the
-	// phone does not.
+	// The roster tiles are the widest row on the fighter column: a grid item
+	// that refuses to shrink pushes them past the sheet's padding edge, which
+	// is exactly the kind of break the eye forgives and the phone does not.
 	const chipOverflow = await page.evaluate(() => {
 		const card = document.querySelector(".gd-menu-page .gd-card");
 		if (!card) return -1;
@@ -106,58 +105,64 @@ async function menuContext() {
 			(chip) => chip.getBoundingClientRect().right > limit,
 		).length;
 	});
-	check("hero chips stay inside the card", chipOverflow === 0, `overflowing=${chipOverflow}`);
-	// The badge is 352px of plate, and the header used to be a full-width row
-	// with the plate on the left and the repo pill alone on the right — half the
-	// card spent on nothing, which read as a panel that failed to load. The
-	// masthead is a lockup now: the pitch belongs in the band *beside* the
-	// plate, near enough to read as one block, and the pill owns the far edge.
-	const masthead = await page.evaluate(() => {
-		// Anonymous callbacks only: tsx's `keep-names` wraps a *named* function
-		// expression in a `__name(...)` helper that does not exist in the page.
-		const boxes = [
-			".gd-logo",
-			".gd-menu-head .gd-sub",
-			".gd-repo",
-		].map((sel) => {
-			const el = document.querySelector(sel);
-			if (!el) return null;
-			const r = el.getBoundingClientRect();
-			return { left: r.left, right: r.right, width: r.width };
-		});
-		const card = document.querySelector(".gd-menu-page .gd-card");
+	check(
+		"hero chips stay inside the card",
+		chipOverflow === 0,
+		`overflowing=${chipOverflow}`,
+	);
+	// The wordmark is live type in the bill's own face. If the webfont fails
+	// the word falls back to a system sans and the slice cuts nothing a player
+	// would recognise — so the probe asks the font loader, not the stylesheet.
+	await page.evaluate(() => document.fonts.ready);
+	const mark = await page.evaluate(() => {
+		const el = document.querySelector(".gm-word");
 		return {
-			plate: boxes[0],
-			pitch: boxes[1],
-			repo: boxes[2],
-			contentRight: card
-				? card.getBoundingClientRect().right -
-					Number.parseFloat(getComputedStyle(card).paddingRight)
-				: 0,
+			label: el?.getAttribute("aria-label") ?? "",
+			archivo: document.fonts.check('900 extra-expanded 40px "Archivo"'),
+			height: el?.getBoundingClientRect().height ?? 0,
 		};
 	});
-	const mastheadGap =
-		masthead.plate && masthead.pitch
-			? masthead.pitch.left - masthead.plate.right
-			: -1;
 	check(
-		"the pitch sits beside the badge, not under it",
-		mastheadGap >= 0 && mastheadGap <= 64,
-		`gap=${mastheadGap.toFixed(0)}px`,
+		"the wordmark is named golpe",
+		mark.label === "golpe",
+		`label=${mark.label}`,
 	);
-	const repoRight = masthead.repo?.right ?? -1;
+	check("the bill's face is loaded", mark.archivo);
 	check(
-		"the repo pill owns the right end of the masthead",
-		Math.abs(repoRight - masthead.contentRight) < 2,
-		`pill=${repoRight.toFixed(0)} edge=${masthead.contentRight.toFixed(0)}`,
+		"the wordmark is the page's biggest type",
+		mark.height >= 70,
+		`height=${mark.height.toFixed(0)}`,
 	);
+	// The main event and the fighter share the first viewport on a laptop: a
+	// stranger sees what to click and who they are before scrolling.
+	const fold = await page.evaluate(() => {
+		// No named helper: tsx's keep-names wraps it in a `__name` call the
+		// page does not have.
+		const quick =
+			document
+				.querySelector(".gd-play-item-primary")
+				?.getBoundingClientRect() ?? null;
+		const plate =
+			document.querySelector(".gm-plate-figure")?.getBoundingClientRect() ??
+			null;
+		const vh = window.innerHeight;
+		return {
+			quick: quick ? quick.bottom <= vh : false,
+			plate: plate ? plate.top < vh && plate.height > 200 : false,
+			sideBySide: quick && plate ? plate.left > quick.right : false,
+		};
+	});
+	check("quick match is above the fold", fold.quick);
+	check("the fighter's plate is printed above the fold", fold.plate);
+	check("the bill and the fighter sit side by side", fold.sideBySide);
 	// The home page is a short list by design. Five play choices are on the
 	// front (Quick match, Host, Join, Map maker, and the tutorial beside the
 	// hero picker); everything else is disclosed, and the first-time card is a
 	// dialog, not a page item. This is the regression gate for "the menu got
 	// heavy again".
-	const frontItems = await page.$$eval(".gd-card .gd-play-item", (els) =>
-		els.filter((e) => (e as HTMLElement).offsetParent !== null).length,
+	const frontItems = await page.$$eval(
+		".gd-card .gd-play-item",
+		(els) => els.filter((e) => (e as HTMLElement).offsetParent !== null).length,
 	);
 	check(
 		"the front page carries five play choices",
@@ -173,14 +178,17 @@ async function menuContext() {
 	const prompt = await page.evaluate(() => ({
 		open: document.querySelector(".gd-prompt") !== null,
 		title: document.querySelector(".gd-prompt-title")?.textContent ?? "",
-		skip:
-			document.querySelector(".gd-prompt-skip")?.textContent?.trim() ?? "",
+		skip: document.querySelector(".gd-prompt-skip")?.textContent?.trim() ?? "",
 		play:
 			document
 				.querySelector(".gd-prompt .gd-play-item-tutorial strong")
 				?.textContent?.trim() ?? "",
 	}));
-	check("a first-time browser gets the tutorial card", prompt.open, prompt.title);
+	check(
+		"a first-time browser gets the tutorial card",
+		prompt.open,
+		prompt.title,
+	);
 	check(
 		"the card offers skip and the course",
 		prompt.skip !== "" && prompt.play !== "",
@@ -422,7 +430,7 @@ async function menuContext() {
 	// not one of the four choices the front page carries.
 	await page.click(".gd-more-toggle");
 	await page.waitForSelector(".gd-more-body", { timeout: 5000 });
-	const items = await page.$$(".gd-play-item");
+	const items = await page.$$(".gd-play-item, .gm-small-item");
 	for (const el of items) {
 		if ((await el.textContent())?.includes("Practice")) {
 			await el.click();
@@ -448,7 +456,7 @@ async function menuContext() {
 	await page.goto(`${BASE}/?mute=1`);
 	await page.waitForSelector(".gd-menu-page", { timeout: 10000 });
 	const room = `menu-probe-${Date.now().toString(36)}`;
-	const items = await page.$$(".gd-play-item");
+	const items = await page.$$(".gd-play-item, .gm-small-item");
 	for (const el of items) {
 		if ((await el.textContent())?.includes("Join a match")) {
 			await el.click();
@@ -486,7 +494,7 @@ async function menuContext() {
 	const page = await ctx.newPage();
 	await page.goto(`${BASE}/?mute=1`);
 	await page.waitForSelector(".gd-menu-page", { timeout: 10000 });
-	const items = await page.$$(".gd-play-item");
+	const items = await page.$$(".gd-play-item, .gm-small-item");
 	for (const el of items) {
 		if ((await el.textContent())?.includes("Host a match")) {
 			await el.click();
@@ -536,7 +544,7 @@ async function menuContext() {
 	await page.waitForSelector(".gd-more-body", { timeout: 5000 });
 
 	// How to play: one view, three named groups, nine one-line rows.
-	for (const el of await page.$$(".gd-play-item")) {
+	for (const el of await page.$$(".gd-play-item, .gm-small-item")) {
 		if ((await el.textContent())?.includes("How to play")) {
 			await el.click();
 			break;
@@ -556,7 +564,7 @@ async function menuContext() {
 			break;
 		}
 	}
-	for (const el of await page.$$(".gd-play-item")) {
+	for (const el of await page.$$(".gd-play-item, .gm-small-item")) {
 		if ((await el.textContent())?.includes("Move list")) {
 			await el.click();
 			break;

@@ -46,3 +46,4 @@ scripts/skybox/*/.build/
 scripts/skybox/*/review/
 *.blend1
 build/
+.impeccable/review/

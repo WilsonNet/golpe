@@ -61,7 +61,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
 		id: "lia",
 		name: "Lia",
 		blurb:
-			"Sword and pistol. The classic duelist: reads, guards and the black hole.",
+			"Sword and rifle. The classic duelist: reads, guards and the black hole.",
 		melee: MELEE_WEAPONS.sword,
 		ranged: RANGED_WEAPONS.rifle,
 		ultimate: "black-hole",

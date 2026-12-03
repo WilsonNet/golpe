@@ -1,0 +1,391 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T11:56:27.072684+00:00",
+  "title": "Design System: golpe",
+  "extensions": {
+    "colorMeta": {
+      "sea-teal-stock": {
+        "role": "neutral",
+        "displayName": "Sea-Teal Stock",
+        "canonical": "oklch(70.9% 0.101 206.8)",
+        "tonalRamp": [
+          "oklch(15% 0.043 206.8)",
+          "oklch(25% 0.072 206.8)",
+          "oklch(35% 0.101 206.8)",
+          "oklch(48% 0.101 206.8)",
+          "oklch(60% 0.101 206.8)",
+          "oklch(72% 0.081 206.8)",
+          "oklch(84% 0.046 206.8)",
+          "oklch(95% 0.025 206.8)"
+        ]
+      },
+      "deep-water-stock": {
+        "role": "neutral",
+        "displayName": "Deep Water Stock",
+        "canonical": "oklch(63.3% 0.096 208.6)",
+        "tonalRamp": [
+          "oklch(15% 0.041 208.6)",
+          "oklch(25% 0.069 208.6)",
+          "oklch(35% 0.096 208.6)",
+          "oklch(48% 0.096 208.6)",
+          "oklch(60% 0.096 208.6)",
+          "oklch(72% 0.077 208.6)",
+          "oklch(84% 0.044 208.6)",
+          "oklch(95% 0.024 208.6)"
+        ]
+      },
+      "sunflower": {
+        "role": "primary",
+        "displayName": "Sunflower",
+        "canonical": "oklch(84.6% 0.169 84.9)",
+        "tonalRamp": [
+          "oklch(15% 0.072 84.9)",
+          "oklch(25% 0.121 84.9)",
+          "oklch(35% 0.169 84.9)",
+          "oklch(48% 0.169 84.9)",
+          "oklch(60% 0.169 84.9)",
+          "oklch(72% 0.135 84.9)",
+          "oklch(84% 0.077 84.9)",
+          "oklch(95% 0.042 84.9)"
+        ]
+      },
+      "coral": {
+        "role": "secondary",
+        "displayName": "Coral",
+        "canonical": "oklch(68.8% 0.201 27.8)",
+        "tonalRamp": [
+          "oklch(15% 0.086 27.8)",
+          "oklch(25% 0.144 27.8)",
+          "oklch(35% 0.201 27.8)",
+          "oklch(48% 0.201 27.8)",
+          "oklch(60% 0.201 27.8)",
+          "oklch(72% 0.161 27.8)",
+          "oklch(84% 0.092 27.8)",
+          "oklch(95% 0.050 27.8)"
+        ]
+      },
+      "midnight": {
+        "role": "neutral",
+        "displayName": "Midnight",
+        "canonical": "oklch(25.2% 0.050 259.4)",
+        "tonalRamp": [
+          "oklch(15% 0.021 259.4)",
+          "oklch(25% 0.036 259.4)",
+          "oklch(35% 0.050 259.4)",
+          "oklch(48% 0.050 259.4)",
+          "oklch(60% 0.050 259.4)",
+          "oklch(72% 0.040 259.4)",
+          "oklch(84% 0.023 259.4)",
+          "oklch(95% 0.013 259.4)"
+        ]
+      },
+      "midnight-soft": {
+        "role": "neutral",
+        "displayName": "Midnight Soft",
+        "canonical": "oklch(33.1% 0.054 247.1)",
+        "tonalRamp": [
+          "oklch(15% 0.023 247.1)",
+          "oklch(25% 0.039 247.1)",
+          "oklch(35% 0.054 247.1)",
+          "oklch(48% 0.054 247.1)",
+          "oklch(60% 0.054 247.1)",
+          "oklch(72% 0.043 247.1)",
+          "oklch(84% 0.025 247.1)",
+          "oklch(95% 0.013 247.1)"
+        ]
+      },
+      "unprinted-paper": {
+        "role": "neutral",
+        "displayName": "Unprinted Paper",
+        "canonical": "oklch(95.2% 0.017 187.9)",
+        "tonalRamp": [
+          "oklch(15% 0.007 187.9)",
+          "oklch(25% 0.012 187.9)",
+          "oklch(35% 0.017 187.9)",
+          "oklch(48% 0.017 187.9)",
+          "oklch(60% 0.017 187.9)",
+          "oklch(72% 0.014 187.9)",
+          "oklch(84% 0.008 187.9)",
+          "oklch(95% 0.004 187.9)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "The sliced 'golpe' only; live type in three plates."
+      },
+      "display": {
+        "displayName": "Display",
+        "purpose": "Sheet titles, the fighter's name, the flyer title; carries the coral misregister plate."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The main event's label."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Undercard bout lines, condensed caps."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Descriptions, blurbs and notes, 60-70ch."
+      },
+      "lede": {
+        "displayName": "Lede",
+        "purpose": "The masthead pitch and the main event's sub-line."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons, chips, keycaps, kit line, status line, section heads."
+      }
+    },
+    "shadows": [
+      {
+        "name": "misregister-plate",
+        "value": "text-shadow: 0.05em 0.045em 0 #ff5b4f",
+        "purpose": "Coral second ink pass under display titles and the fighter's name."
+      },
+      {
+        "name": "pasted-flyer",
+        "value": "0 24px 60px rgba(19, 34, 58, 0.45)",
+        "purpose": "The first-time card only, pasted over the bill at -1.2deg."
+      },
+      {
+        "name": "live-dot-ring",
+        "value": "0 0 0 2px #13223a",
+        "purpose": "Midnight ring around the breathing live-presence dot."
+      }
+    ],
+    "textures": [
+      {
+        "name": "grain",
+        "value": "SVG fractalNoise (baseFrequency .85, 2 octaves) tinted Midnight, 220px tile, multiply, opacity 0.34",
+        "purpose": "Over the whole sheet; makes flat ink read as printed."
+      },
+      {
+        "name": "ink-drift",
+        "value": "radial-gradient(120% 90% at 0% 100%, rgba(19,34,58,.14), transparent 60%), radial-gradient(90% 70% at 100% 0%, rgba(255,255,255,.07), transparent 55%)",
+        "purpose": "Uneven ink laydown on the stock."
+      },
+      {
+        "name": "halftone-coral",
+        "value": "radial-gradient(circle, #ff5b4f 0 1.9px, transparent 2.3px) / 8px 8px",
+        "purpose": "Tone in the main event's far corner."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-print",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The one easing for every transition and entrance."
+      },
+      {
+        "name": "register",
+        "value": "0.9s, from translate(-22px, -14px)",
+        "purpose": "Coral plates slide into misregister on load and hero pick."
+      },
+      {
+        "name": "slice",
+        "value": "0.7s, delay 0.15s",
+        "purpose": "The wordmark's upper half knocks along the cut."
+      },
+      {
+        "name": "roll",
+        "value": "0.8s clip-path inset top-down, delays 0.12s / 0.2s",
+        "purpose": "Figure and main event roll on like a drum pass."
+      },
+      {
+        "name": "wipe",
+        "value": "0.35s clip-path",
+        "purpose": "Sunflower hover band on undercard lines."
+      },
+      {
+        "name": "breathe",
+        "value": "1.8s ease-in-out infinite, scale 0.7",
+        "purpose": "Live-presence and waiting status dots."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "aside",
+        "value": "min-width: 1180px"
+      },
+      {
+        "name": "stack",
+        "value": "max-width: 1020px"
+      },
+      {
+        "name": "phone",
+        "value": "max-width: 640px"
+      }
+    ],
+    "sizes": [
+      {
+        "name": "plate-height",
+        "variable": "--gm-plate-h",
+        "value": "clamp(280px, 52vh, 520px)",
+        "responsive": {
+          "max-width: 1020px": "clamp(260px, 44vh, 380px)",
+          "max-width: 640px": "250px"
+        },
+        "purpose": "Fighter plate height; the vertical name fits to it."
+      },
+      {
+        "name": "fighter-name-ceiling",
+        "value": "clamp(40px, 6.4vw, 96px)",
+        "purpose": "Upper bound for the vertical hero name before useFitName shrinks it to the plate."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Main Event",
+      "kind": "button",
+      "refersTo": "main-event",
+      "description": "The one Sunflower slab per sheet: the primary action with a coral halftone corner.",
+      "html": "<button class=\"ds-main-event\"><strong>Quick match <svg class=\"ds-arrow\" viewBox=\"0 0 24 24\"><path d=\"M4 12h15M13 6l6 6-6 6\"/></svg></strong><span>No open room right now, you start a duel against a bot.</span></button>",
+      "css": ".ds-main-event{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;gap:8px;width:100%;max-width:620px;padding:24px 30px 22px;border:0;border-radius:0;background:#ffc21a;color:#13223a;text-align:left;cursor:pointer;font-family: Archivo, ui-sans-serif, system-ui, sans-serif;transition:transform .25s cubic-bezier(0.16,1,0.3,1)}.ds-main-event::before{content:'';position:absolute;inset:0;z-index:-1;background-image:radial-gradient(circle,#ff5b4f 0 1.9px,transparent 2.3px);background-size:8px 8px;mask-image:linear-gradient(112deg,transparent 66%,#000 100%);mask-size:200% 100%;mask-position:100% 0;transition:mask-position .5s cubic-bezier(0.16,1,0.3,1)}.ds-main-event:hover::before{mask-position:60% 0}.ds-main-event:active{transform:translateY(2px)}.ds-main-event:focus-visible{outline:3px solid #13223a;outline-offset:3px}.ds-main-event strong{display:flex;justify-content:space-between;align-items:center;font-size:44px;font-weight:900;font-stretch:125%;line-height:.95;letter-spacing:-.02em;text-transform:uppercase}.ds-main-event span{font-size:17px;font-weight:560;line-height:1.35}.ds-arrow{width:.82em;height:.82em;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:square;transition:transform .35s cubic-bezier(0.16,1,0.3,1)}.ds-main-event:hover .ds-arrow{transform:translateX(8px)}"
+    },
+    {
+      "name": "Undercard Line",
+      "kind": "nav",
+      "refersTo": "undercard-line",
+      "description": "A bout between rules; hover wipes Sunflower in from the left.",
+      "html": "<div class=\"ds-undercard\"><button class=\"ds-bout\"><strong>Host a match</strong><span>Mode, arena and rules, then share the link.</span></button><button class=\"ds-bout\"><strong>Join a match</strong><span>A room id, a link, or the open-room list.</span></button></div>",
+      "css": ".ds-undercard{max-width:620px;border-bottom:2px solid #13223a;background:#43b3c1}.ds-bout{position:relative;isolation:isolate;display:grid;grid-template-columns:max-content 1fr;align-items:center;column-gap:22px;width:100%;padding:15px 6px 15px 4px;border:0;border-top:2px solid #13223a;border-radius:0;background:none;color:#13223a;text-align:left;cursor:pointer;font-family: Archivo, ui-sans-serif, system-ui, sans-serif;}.ds-bout::before{content:'';position:absolute;inset:0;z-index:-1;background:#ffc21a;clip-path:inset(0 100% 0 0);transition:clip-path .35s cubic-bezier(0.16,1,0.3,1)}.ds-bout:hover::before,.ds-bout:focus-visible::before{clip-path:inset(0 0 0 0)}.ds-bout:focus-visible{outline:3px solid #13223a;outline-offset:3px}.ds-bout strong{font-size:28px;font-weight:820;font-stretch:70%;line-height:1;text-transform:uppercase}.ds-bout span{font-size:15px;color:#1d3850}"
+    },
+    {
+      "name": "Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Outlined ink button; floods Midnight on hover.",
+      "html": "<button class=\"ds-btn\">Back</button>",
+      "css": ".ds-btn{min-width:120px;padding:12px 22px;border:2px solid #13223a;border-radius:0;background:none;color:#13223a;font-family: Archivo, ui-sans-serif, system-ui, sans-serif;font-size:15px;font-weight:800;font-stretch:80%;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:background-color .18s,color .18s}.ds-btn:hover{background:#13223a;color:#43b3c1}.ds-btn:focus-visible{outline:3px solid #13223a;outline-offset:3px}.ds-btn:disabled{border-style:dashed;color:#1d3850;background:none;cursor:not-allowed}"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Sunflower-filled ink button; reverses to Sunflower on Midnight on hover.",
+      "html": "<button class=\"ds-btn-primary\">Create match</button>",
+      "css": ".ds-btn-primary{min-width:120px;padding:12px 22px;border:2px solid #13223a;border-radius:0;background:#ffc21a;color:#13223a;font-family: Archivo, ui-sans-serif, system-ui, sans-serif;font-size:15px;font-weight:800;font-stretch:80%;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:background-color .18s,color .18s}.ds-btn-primary:hover{background:#13223a;color:#ffc21a}.ds-btn-primary:focus-visible{outline:3px solid #13223a;outline-offset:3px}"
+    },
+    {
+      "name": "Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Option chip; selected is Midnight with Sunflower type.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip ds-chip-on\">Deathmatch</button><button class=\"ds-chip\">Team deathmatch</button><button class=\"ds-chip\" disabled>5 control points</button></div>",
+      "css": ".ds-chips{display:flex;gap:8px;flex-wrap:wrap}.ds-chip{padding:8px 13px;border:2px solid #13223a;border-radius:0;background:none;color:#13223a;font-family: Archivo, ui-sans-serif, system-ui, sans-serif;font-size:13px;font-weight:800;font-stretch:80%;letter-spacing:.07em;text-transform:uppercase;cursor:pointer}.ds-chip:hover:not(:disabled){background:#e3f3f1}.ds-chip:focus-visible{outline:3px solid #13223a;outline-offset:3px}.ds-chip-on,.ds-chip-on:hover:not(:disabled){background:#13223a;color:#ffc21a}.ds-chip:disabled{border-style:dashed;border-color:#1d3850;color:#1d3850;opacity:.7;cursor:not-allowed}"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Unprinted Paper typing well with a Coral focus outline.",
+      "html": "<input class=\"ds-input\" placeholder=\"set a password\">",
+      "css": ".ds-input{padding:11px 14px;border:2px solid #13223a;border-radius:0;background:#e3f3f1;color:#13223a;font-family: Archivo, ui-sans-serif, system-ui, sans-serif;font-size:18px;font-weight:600;line-height:1.3}.ds-input::placeholder{color:#1d3850;opacity:.85}.ds-input:focus{outline:3px solid #ff5b4f;outline-offset:0}"
+    },
+    {
+      "name": "Name Line",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "The line a bill leaves to write on: underline only, Coral on focus.",
+      "html": "<label class=\"ds-name\"><span>Fighting as</span><input placeholder=\"your name\"></label>",
+      "css": ".ds-name{display:flex;align-items:baseline;gap:14px;max-width:520px;color:#13223a;font-family: Archivo, ui-sans-serif, system-ui, sans-serif;}.ds-name span{font-size:14px;font-weight:800;font-stretch:75%;letter-spacing:.08em;text-transform:uppercase}.ds-name input{flex:1;min-width:0;padding:6px 4px 5px;border:0;border-bottom:3px solid #13223a;border-radius:0;background:none;color:#13223a;font-family: Archivo, ui-sans-serif, system-ui, sans-serif;font-size:20px;font-weight:650}.ds-name input::placeholder{color:#1d3850;font-weight:500}.ds-name input:focus{outline:none;border-bottom-color:#ff5b4f;background:rgba(227,243,241,.45)}"
+    },
+    {
+      "name": "Sheet Title",
+      "kind": "custom",
+      "refersTo": "display",
+      "description": "Display type with the coral misregister plate.",
+      "html": "<h2 class=\"ds-title\">Host a match</h2>",
+      "css": ".ds-title{margin:0;font-family: Archivo, ui-sans-serif, system-ui, sans-serif;font-size:56px;font-weight:900;font-stretch:125%;line-height:.95;letter-spacing:-.02em;text-transform:uppercase;color:#13223a;text-shadow:.05em .045em 0 #ff5b4f}"
+    },
+    {
+      "name": "Summary Ticket",
+      "kind": "card",
+      "refersTo": "summary-ticket",
+      "description": "One line of Sunflower on a Midnight slip: what the button will make.",
+      "html": "<p class=\"ds-ticket\">Deathmatch on Classic, 1 screen, first to 21 frags or 5 minutes.</p>",
+      "css": ".ds-ticket{margin:0;max-width:620px;padding:14px 18px;border-radius:0;background:#13223a;color:#ffc21a;font-family: Archivo, ui-sans-serif, system-ui, sans-serif;font-size:16px;font-weight:700;font-stretch:90%;line-height:1.4}"
+    },
+    {
+      "name": "Fighter Plate",
+      "kind": "custom",
+      "refersTo": "display",
+      "description": "Right-aligned portrait over a halftone sun with a coral under-plate; the hero name runs up the left margin, fitted to the plate.",
+      "html": "<div class=\"ds-plate\"><svg class=\"ds-sun\" viewBox=\"0 0 200 200\"><circle cx=\"100\" cy=\"100\" r=\"46\"/><circle cx=\"100\" cy=\"40\" r=\"3\"/><circle cx=\"160\" cy=\"100\" r=\"3\"/><circle cx=\"40\" cy=\"100\" r=\"3\"/><circle cx=\"100\" cy=\"160\" r=\"3\"/><circle cx=\"58\" cy=\"58\" r=\"2\"/><circle cx=\"142\" cy=\"58\" r=\"2\"/><circle cx=\"58\" cy=\"142\" r=\"2\"/><circle cx=\"142\" cy=\"142\" r=\"2\"/></svg><div class=\"ds-figure-under\"></div><div class=\"ds-figure\"></div><h2 class=\"ds-plate-name\">Lia</h2></div>",
+      "css": ".ds-plate{position:relative;display:flex;justify-content:flex-end;align-items:flex-end;height:300px;max-width:520px;padding-right:4%;background:#43b3c1}.ds-sun{position:absolute;top:-9%;left:60%;height:108%;aspect-ratio:1;transform:translateX(-46%);fill:#ffc21a}.ds-figure,.ds-figure-under{height:100%;aspect-ratio:256/384}.ds-figure{position:relative;z-index:2;background:#13223a;clip-path:polygon(30% 8%,70% 8%,80% 60%,70% 100%,30% 100%,20% 60%)}.ds-figure-under{position:absolute;bottom:0;right:4%;z-index:1;background:#ff5b4f;transform:translate(13px,9px);clip-path:polygon(30% 8%,70% 8%,80% 60%,70% 100%,30% 100%,20% 60%)}.ds-plate-name{position:absolute;z-index:3;top:0;left:0;height:300px;margin:0;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;font-family:Archivo,ui-sans-serif,system-ui,sans-serif;font-size:clamp(40px,6.4vw,96px);font-weight:900;font-stretch:125%;line-height:.9;letter-spacing:-.02em;text-transform:uppercase;color:#13223a;text-shadow:.05em .045em 0 #ff5b4f}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Riso Fight Bill",
+    "overview": "Every out-of-game surface is a risograph fight bill pasted on the Waterfront: tonight's card, printed in the world's own inks on sea-teal stock. The page is paper, not a dark void with a glowing card. Three inks (Sunflower, Coral, Midnight) overprint on that stock, with the grain, halftone screens and slightly-out-of-register plates a real riso run leaves behind. Registration crosshairs at the bill's corners are its frame; the bill itself has no box.\n\nHierarchy is a fight card's: one main event printed as the only Sunflower slab on the sheet, an undercard of ruled lines in condensed caps, small print behind one disclosure, and the selected fighter printed big beside the bill. One type family carries every voice by moving along its width axis, from 62% in labels to 125% in the wordmark.\n\n**Scope.** This system governs the out-of-game menu surfaces, everything scoped under `.gm-page`: the root menu home, host, join and the server browser, how to play, options, graphics, sound, and the first-time tutorial card. The in-match HUD (`src/ui/hudStyles.ts`, `src/ui/fightHudStyles.ts`: a Chrono Trigger battle window in Fire Emblem gold) and the Tab scoreboard are a separate, deliberately preserved system. Do not apply these tokens to them, and do not replace them with these. The shared `gd-` primitives keep their base layout from `HUD_CSS` for the Esc menu; the riso treatment is an override two classes deep under `.gm-page`.",
+    "keyCharacteristics": [
+      "Sea-teal stock page, three riso inks, nothing else.",
+      "Square corners everywhere; the only circles are dots (status, live presence, halftone).",
+      "Rules and ink slabs instead of boxes and cards.",
+      "Misregistration as the signature: a coral plate offset under the wordmark, the fighter's name, sheet titles and the portrait.",
+      "Paper grain multiplied over the whole sheet.",
+      "One print-run entrance on load; reduced motion skips it."
+    ],
+    "rules": [
+      {
+        "name": "The Stock Contrast Rule",
+        "body": "The stock is #43B3C1, lighter than the Waterfront's deepest water on purpose. Midnight body text on the first-pass #2E9DAE measured about 4.9:1 and Midnight Soft fell under 4.5:1; on this stock they measure about 6.4:1 and 4.8:1. Do not darken the stock toward the skybox water.",
+        "section": "colors"
+      },
+      {
+        "name": "The Unprinted Paper Rule",
+        "body": "Unprinted Paper is never a printed surface of its own: no panels, cards or slabs in it. It appears only as reversed-out text on Midnight, typing wells and hover tints.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Slab Rule",
+        "body": "Each sheet carries at most one solid Sunflower slab at headline weight. On home it is Quick match. Everything else is ruled or outlined.",
+        "section": "colors"
+      },
+      {
+        "name": "The Width Axis Rule",
+        "body": "Hierarchy moves along `font-stretch`, not across families: 125% for names and titles, 100% for reading, 62\u201385% for labels and bout lines. Never add a second display face.",
+        "section": "typography"
+      },
+      {
+        "name": "The Live Type Rule",
+        "body": "The wordmark is live type in three layers, not a raster. It reads \"golpe\" once, from its aria-label.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Glow Rule",
+        "body": "Nothing glows. Selected and active states are ink fills (Sunflower or Midnight), never shadows or halos.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Margin Name Rule",
+        "body": "The fighter's name runs up the plate's margin and fits the plate. It may cross the sun, but it never overprints the figure. A name too long for the plate shrinks; it does not wrap or spill.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "**Do** print every colour from the seven tokens; Sunflower, Coral and Midnight are the only inks.",
+      "**Do** keep Midnight for all type and rules, and Midnight Soft for secondary text only.",
+      "**Do** use misregistration (a Coral plate 0.03\u20130.05em or a few px off) as the depth device for display type and portraits.",
+      "**Do** express hierarchy with Archivo's width axis: 125% names, 100% reading, 62\u201385% labels.",
+      "**Do** separate items with 2px Midnight rules instead of boxing them.",
+      "**Do** show selection as an ink fill: Sunflower, or Midnight with Sunflower type.",
+      "**Do** restack columns on narrow screens and keep the main event second, after the masthead.",
+      "**Do** size the fighter plate from `--gm-plate-h` and fit the vertical name to it."
+    ],
+    "donts": [
+      "**Don't** build a dark page with a glowing centred card; that is the menu this replaced.",
+      "**Don't** round a corner, or glow, blur or soft-shadow a control.",
+      "**Don't** use Unprinted Paper as a panel or slab.",
+      "**Don't** print a second Sunflower slab at headline weight on the same sheet.",
+      "**Don't** darken the stock toward #2E9DAE; Midnight Soft falls under 4.5:1 there.",
+      "**Don't** fade disabled controls; dash them.",
+      "**Don't** carry these tokens into the in-match HUD or the Tab scoreboard."
+    ]
+  }
+}

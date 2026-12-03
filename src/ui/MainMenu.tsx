@@ -68,13 +68,15 @@ import { CP_SCREENS } from "../tweakables/control";
 import { ULT_MAX_CAP } from "../tweakables/ultimate";
 import { ControlsDialog } from "./ControlsDialog";
 import { GraphicsSettings } from "./GraphicsSettings";
+import { HalftoneSun } from "./HalftoneSun";
 import { HUD_CSS } from "./hudStyles";
 import { MoveList } from "./MoveList";
 import { MENU_CSS } from "./menuStyles";
 import { RepoLink } from "./RepoLink";
-import logoUrl from "./assets/logo.png";
 import { ServerBrowser } from "./ServerBrowser";
 import { SoundMixer } from "./SoundMixer";
+import { ULTIMATE_CARDS } from "./ultimateCards";
+import { Wordmark } from "./Wordmark";
 
 /** The requested room's defaults, as the server would create them. */
 const SCORE_LIMIT_FFA = 21;
@@ -188,6 +190,11 @@ export function MainMenu({
 	// place the menu is asynchronous: the primary action has to learn the room
 	// id before it can write it into the URL.
 	const [quickBusy, setQuickBusy] = useState(false);
+	// How many rooms quick match could join right now — the live line on the
+	// main event. Null until the server has answered once (or when it cannot):
+	// the button then says what it does in general instead of guessing.
+	const openRooms = useOpenRoomCount();
+	const fitName = useFitName(hero);
 	// The home page's one disclosure. Closed by default: the front page is a
 	// short list of ways to *play*, and everything else is a detour a player
 	// asks for rather than reads past.
@@ -272,92 +279,249 @@ export function MainMenu({
 	}, [promptOpen]);
 
 	return (
-		<div className="gd-menu-page">
+		<div className={`gd-menu-page gm-page gm-view-${view}`}>
 			<style>{HUD_CSS}</style>
 			<style>{MENU_CSS}</style>
-			<div className={`gd-card${view === "home" ? " gd-card-home" : ""}`}>
-				{/* The masthead is a lockup, not a title and a spare corner: the
-				    badge on the left, and the one-line pitch with the repository
-				    pill in the band beside it. A 352px badge under a full-width
-				    row left half the header empty, which read as a missing panel
-				    rather than as air. See `.gd-menu-head` in menuStyles. */}
-				<div className="gd-menu-head">
+			<div className="gm-grain" aria-hidden="true" />
+			<RisoInks />
+			<div
+				className={`gd-card gm-bill${view === "home" ? " gd-card-home" : ""}`}
+			>
+				{/* Registration crosshairs at the bill's corners: the furniture
+				    of a printed sheet, and the frame the whole page hangs on. */}
+				<span className="gm-reg gm-reg-tl" aria-hidden="true" />
+				<span className="gm-reg gm-reg-tr" aria-hidden="true" />
+				<span className="gm-reg gm-reg-bl" aria-hidden="true" />
+				<span className="gm-reg gm-reg-br" aria-hidden="true" />
+
+				{/* The masthead: the sliced wordmark, the one-line pitch under
+				    it, and the repository mark in the sheet's top corner. On a
+				    sub-view the same lockup shrinks and the wordmark becomes the
+				    way home. */}
+				<header className="gd-menu-head">
 					<h1 className="gd-logo-title">
-						<img
-							className="gd-logo"
-							src={logoUrl}
-							width={704}
-							height={344}
-							alt="golpe"
-						/>
+						{view === "home" ? (
+							<Wordmark className="gd-logo" />
+						) : (
+							<button
+								type="button"
+								className="gm-home-link"
+								onClick={() => setView("home")}
+								aria-label="golpe — back to the menu"
+							>
+								<Wordmark className="gd-logo" />
+							</button>
+						)}
 					</h1>
-					<div className="gd-masthead">
-						<p className="gd-sub">
-							A 2D swordfight, online first — the link is the invitation.
-						</p>
-						<RepoLink />
-					</div>
-				</div>
+					<p className="gd-sub">
+						A 2D swordfight, online first — the link is the invitation.
+					</p>
+					<RepoLink />
+				</header>
 
 				{view === "home" ? (
-					// Two columns, and each one is a column: starting a fight on the
-					// left, who you are on the right. Every action inside a column is
-					// full-width and stacked, so nothing reads as an equal-weight pair
-					// — the overload this screen used to have. See `.gd-home` in
-					// menuStyles.
+					// The bill: the main event and the undercard on the left, the
+					// fighter printed big on the right. Every action inside a
+					// column is full-width and stacked, so nothing reads as an
+					// equal-weight pair. See `.gd-home` in menuStyles.
 					<div className="gd-home">
 						<div className="gd-home-main">
 							<button
 								className="gd-play-item gd-play-item-primary"
 								type="button"
 								onClick={quickMatch}
+								aria-busy={quickBusy}
 							>
-								<strong>Quick match</strong>
+								<strong>
+									Quick match
+									<Arrow />
+								</strong>
 								<span>
 									{quickBusy
 										? "Finding an open room…"
-										: "Join an open room, or start a duel against a bot."}
+										: openRooms === null
+											? "Join an open room, or start a duel against a bot."
+											: openRooms > 0
+												? `${openRooms} open ${openRooms === 1 ? "room" : "rooms"} right now — you join the busiest.`
+												: "No open room right now — you start a duel against a bot."}
 								</span>
+								{openRooms !== null && openRooms > 0 && !quickBusy ? (
+									<span className="gm-live" aria-hidden="true" />
+								) : null}
 							</button>
 
-							<button
-								className="gd-play-item gd-play-item-compact"
-								type="button"
-								onClick={() => setView("host")}
-							>
-								<strong>Host a match</strong>
-								<span>Mode, arena and rules — then share the link.</span>
-							</button>
-							<button
-								className="gd-play-item gd-play-item-compact"
-								type="button"
-								onClick={() => setView("join")}
-							>
-								<strong>Join a match</strong>
-								<span>A room id, or a link someone sent you.</span>
-							</button>
-							{/* Building an arena is still play, so the map maker stays on
-							    the front page rather than in the disclosure. It is a link,
-							    not a launch: the editor is its own page. */}
-							<a
-								className="gd-play-item gd-play-item-compact"
-								href="?mapmaker=true"
-								data-testid="menu-mapmaker"
-							>
-								<strong>Map maker</strong>
-								<span>Build an arena and send it as a pull request.</span>
-							</a>
+							<div className="gm-undercard">
+								<button
+									className="gd-play-item gd-play-item-compact"
+									type="button"
+									onClick={() => setView("host")}
+								>
+									<strong>Host a match</strong>
+									<span>Mode, arena and rules — then share the link.</span>
+									<Arrow />
+								</button>
+								<button
+									className="gd-play-item gd-play-item-compact"
+									type="button"
+									onClick={() => setView("join")}
+								>
+									<strong>Join a match</strong>
+									<span>A room id, a link, or the open-room list.</span>
+									<Arrow />
+								</button>
+								{/* Building an arena is still play, so the map maker stays
+								    on the front page rather than in the disclosure. It is a
+								    link, not a launch: the editor is its own page. */}
+								<a
+									className="gd-play-item gd-play-item-compact"
+									href="?mapmaker=true"
+									data-testid="menu-mapmaker"
+								>
+									<strong>Map maker</strong>
+									<span>Build an arena and send it as a pull request.</span>
+									<Arrow />
+								</a>
+							</div>
+
+							{/* The small print: practice and every settings page, one
+							    labelled disclosure away. It names what is inside, so
+							    nothing is hidden — it is only out of the way. */}
+							<div className="gd-more">
+								<button
+									className="gd-more-toggle"
+									type="button"
+									aria-expanded={showMore}
+									aria-controls="gm-more-body"
+									onClick={() => setShowMore(!showMore)}
+								>
+									<Chevron open={showMore} />
+									Practice, how to play, moves and settings
+								</button>
+								{showMore ? (
+									<div className="gd-more-body" id="gm-more-body">
+										<button
+											className="gm-small-item"
+											type="button"
+											onClick={() =>
+												onLaunch({ ...NOTHING, training: true, hero })
+											}
+										>
+											<strong>Practice</strong>
+											<span>A scriptable dummy and its menu.</span>
+										</button>
+										<button
+											className="gm-small-item"
+											type="button"
+											onClick={() => setView("howto")}
+										>
+											<strong>How to play</strong>
+											<span>Movement, the sword chain, the ultimate.</span>
+										</button>
+										<button
+											className="gm-small-item"
+											type="button"
+											onClick={() => setView("moves")}
+										>
+											<strong>Move list</strong>
+											<span>Every command for {HEROES[hero].name}.</span>
+										</button>
+										<button
+											className="gm-small-item"
+											type="button"
+											onClick={() => setView("controls")}
+										>
+											<strong>Options</strong>
+											<span>Aiming, gamepad, rebinding.</span>
+										</button>
+										<button
+											className="gm-small-item"
+											type="button"
+											onClick={() => setView("graphics")}
+										>
+											<strong>Graphics</strong>
+											<span>Skybox and platform art.</span>
+										</button>
+										<button
+											className="gm-small-item"
+											type="button"
+											onClick={() => setView("sound")}
+										>
+											<strong>Sound</strong>
+											<span>Master, music and effects.</span>
+										</button>
+									</div>
+								) : null}
+							</div>
 						</div>
 
-						{/* Who you are: the name first, then the fighter. Naming comes
-						    before picking because the name is the one field a returning
-						    player edits, and a hero shooter should show its heroes —
-						    four chips, one choice, above the fold. */}
-						<div className="gd-home-fighter">
-							<div className="gd-section">
-								<div className="gd-section-head">Your fighter</div>
+						{/* Who you are, printed big: the hero's plate, their name and
+						    kit, the roster to change it, the name you fight under, and
+						    the course that teaches this kit. */}
+						<section
+							className="gd-home-fighter"
+							aria-labelledby="gm-fighter-name"
+						>
+							{/* Keyed by hero: a new pick re-prints the plate, so the
+							    entrance runs again — the coral plate lands, then the
+							    figure registers onto it. */}
+							<div className="gm-plate" key={hero}>
+								<HalftoneSun />
+								<span
+									className={`gm-plate-under gm-plate-under-${hero}`}
+									aria-hidden="true"
+								/>
+								<img
+									className="gm-plate-figure"
+									src={`assets/${hero}-portrait.png`}
+									width={256}
+									height={384}
+									alt={`${HEROES[hero].name}, ready to fight`}
+								/>
+							</div>
+							<div className="gm-fighter-card">
+								<h2
+									className="gm-fighter-name"
+									id="gm-fighter-name"
+									ref={fitName}
+								>
+									{HEROES[hero].name}
+								</h2>
+								<p className="gm-kit">
+									{HEROES[hero].melee.label} · {HEROES[hero].ranged.label} ·{" "}
+									{ULTIMATE_CARDS[hero].name.toUpperCase()} ·{" "}
+									{HEROES[hero].item.label}
+								</p>
+								<p className="gd-hero-blurb">{HEROES[hero].blurb}</p>
+								<fieldset
+									className="gd-hero-pick"
+									aria-label="Choose your fighter"
+								>
+									{HERO_IDS.map((id) => (
+										<button
+											key={id}
+											type="button"
+											className={`gd-hero-chip${hero === id ? " gd-hero-chip-on" : ""}`}
+											aria-pressed={hero === id}
+											onClick={() => {
+												setHero(id);
+												storeHero(id);
+											}}
+										>
+											<img
+												className={`gm-chip-face gm-chip-face-${id}`}
+												src={`assets/${id}-portrait.png`}
+												width={256}
+												height={384}
+												alt=""
+											/>
+											<span className="gd-hero-chip-name">
+												{HEROES[id].name}
+											</span>
+										</button>
+									))}
+								</fieldset>
 								<div className="gd-name-row">
-									<label htmlFor="gd-name">Name</label>
+									<label htmlFor="gd-name">Fighting as</label>
 									<input
 										id="gd-name"
 										className="gd-input"
@@ -372,35 +536,9 @@ export function MainMenu({
 										}}
 									/>
 								</div>
-								<div className="gd-hero-pick">
-									{HERO_IDS.map((id) => (
-										<button
-											key={id}
-											type="button"
-											className={`gd-hero-chip${hero === id ? " gd-hero-chip-on" : ""}`}
-											aria-pressed={hero === id}
-											onClick={() => {
-												setHero(id);
-												storeHero(id);
-											}}
-										>
-											<span
-												className={`hp-sprite hp-sprite-${id}`}
-												aria-hidden="true"
-											/>
-											<span className="gd-hero-chip-meta">
-												<span className="gd-hero-chip-name">
-													{HEROES[id].name}
-												</span>
-											</span>
-										</button>
-									))}
-								</div>
-								<p className="gd-hero-blurb">{HEROES[hero].blurb}</p>
 								{/* The course belongs to the fighter, not to a generic
 								    menu: it teaches *this* kit, so it sits under the
-								    picker and names the hero. Most players never need
-								    it; the one who does finds it where the choice is. */}
+								    picker and names the hero. */}
 								<button
 									className="gd-play-item gd-play-item-tutorial gd-play-item-compact"
 									type="button"
@@ -417,149 +555,119 @@ export function MainMenu({
 									<span>One lesson at a time, against a live opponent.</span>
 								</button>
 							</div>
-						</div>
-
-						{/* The disclosure is the page's, not the play column's: it spans
-						    both columns beside each other, so opening it never leaves
-						    one column long and the other one blank. Its label names
-						    what is inside — practice and settings are one click away
-						    and never in a newcomer's way. */}
-						<div className="gd-more">
-							<button
-								className="gd-more-toggle"
-								type="button"
-								aria-expanded={showMore}
-								onClick={() => setShowMore(!showMore)}
-							>
-								{showMore ? "▾" : "▸"} More — practice and settings
-							</button>
-							{showMore ? (
-								<div className="gd-more-body">
-									<div className="gd-section">
-										<div className="gd-section-head">More ways to play</div>
-										<button
-											className="gd-play-item gd-play-item-compact"
-											type="button"
-											onClick={() =>
-												onLaunch({ ...NOTHING, training: true, hero })
-											}
-										>
-											<strong>Practice</strong>
-											<span>A scriptable dummy and its menu.</span>
-										</button>
-									</div>
-
-									<div className="gd-section">
-										<div className="gd-section-head">Learn</div>
-										<button
-											className="gd-play-item gd-play-item-compact"
-											type="button"
-											onClick={() => setView("howto")}
-										>
-											<strong>How to play</strong>
-											<span>Movement, the sword chain, and the ultimate.</span>
-										</button>
-										<button
-											className="gd-play-item gd-play-item-compact"
-											type="button"
-											onClick={() => setView("moves")}
-										>
-											<strong>Move list</strong>
-											<span>
-												Every command for {HEROES[hero].name} — stats and a live
-												preview.
-											</span>
-										</button>
-									</div>
-
-									<div className="gd-section">
-										<div className="gd-section-head">Settings</div>
-										<button
-											className="gd-play-item gd-play-item-compact"
-											type="button"
-											onClick={() => setView("controls")}
-										>
-											<strong>Options</strong>
-											<span>Aiming scheme, gamepad, rebinding.</span>
-										</button>
-										<button
-											className="gd-play-item gd-play-item-compact"
-											type="button"
-											onClick={() => setView("graphics")}
-										>
-											<strong>Graphics</strong>
-											<span>
-												Skybox on or off — the low-distraction setting.
-											</span>
-										</button>
-										<button
-											className="gd-play-item gd-play-item-compact"
-											type="button"
-											onClick={() => setView("sound")}
-										>
-											<strong>Sound</strong>
-											<span>Master, music and effects.</span>
-										</button>
-									</div>
-								</div>
-							) : null}
-						</div>
+						</section>
 					</div>
 				) : null}
 
+				{view === "home" ? null : (
+					<div className="gm-sheet">
+						{view === "host" ? (
+							<HostForm
+								onLaunch={onLaunch}
+								onBack={() => setView("home")}
+								hero={hero}
+							/>
+						) : null}
+
+						{view === "join" ? (
+							<JoinForm
+								onLaunch={onLaunch}
+								onBack={() => setView("home")}
+								hero={hero}
+							/>
+						) : null}
+
+						{view === "howto" ? (
+							<HowToPlay onBack={() => setView("home")} />
+						) : null}
+
+						{view === "controls" ? (
+							<>
+								<h2 className="gd-title">Options</h2>
+								<ControlsDialog onClose={() => setView("home")} />
+							</>
+						) : null}
+
+						{view === "graphics" ? (
+							<>
+								<h2 className="gd-title">Graphics</h2>
+								<p className="gd-sub">
+									Visual comfort. Sky and platform choices apply immediately in
+									a match.
+								</p>
+								<GraphicsSettings onClose={() => setView("home")} />
+							</>
+						) : null}
+
+						{view === "sound" ? (
+							<>
+								<h2 className="gd-title">Sound</h2>
+								<p className="gd-sub">
+									Set the mix now — it applies immediately and is remembered.
+								</p>
+								<SoundMixer />
+								<div className="gd-row-actions">
+									<button
+										className="gd-btn"
+										type="button"
+										onClick={() => setView("home")}
+									>
+										Back
+									</button>
+								</div>
+							</>
+						) : null}
+					</div>
+				)}
+
+				{/* Off the home sheet each page prints its own picture, not the
+				    home plate again: a host sees who they will fight as, a joiner
+				    the cast they may meet, the guide a close-up. The settings are
+				    tools and print none. Decoration only — the choice lives on home. */}
 				{view === "host" ? (
-					<HostForm
-						onLaunch={onLaunch}
-						onBack={() => setView("home")}
-						hero={hero}
-					/>
-				) : null}
-
-				{view === "join" ? (
-					<JoinForm
-						onLaunch={onLaunch}
-						onBack={() => setView("home")}
-						hero={hero}
-					/>
-				) : null}
-
-				{view === "howto" ? <HowToPlay onBack={() => setView("home")} /> : null}
-
-				{view === "controls" ? (
-					<>
-						<h2 className="gd-title">Options</h2>
-						<ControlsDialog onClose={() => setView("home")} />
-					</>
-				) : null}
-
-				{view === "graphics" ? (
-					<>
-						<h2 className="gd-title">Graphics</h2>
-						<p className="gd-sub">
-							Visual comfort. Sky and platform choices apply immediately in a
-							match.
-						</p>
-						<GraphicsSettings onClose={() => setView("home")} />
-					</>
-				) : null}
-
-				{view === "sound" ? (
-					<>
-						<h2 className="gd-title">Sound</h2>
-						<p className="gd-sub">
-							Set the mix now — it applies immediately and is remembered.
-						</p>
-						<SoundMixer />
-						<div className="gd-row-actions">
-							<button
-								className="gd-btn"
-								type="button"
-								onClick={() => setView("home")}
-							>
-								Back
-							</button>
+					<aside className="gm-aside" aria-hidden="true">
+						<div className="gm-plate">
+							<HalftoneSun />
+							<span className={`gm-plate-under gm-plate-under-${hero}`} />
+							<img
+								className="gm-plate-figure"
+								src={`assets/${hero}-portrait.png`}
+								width={256}
+								height={384}
+								alt=""
+							/>
 						</div>
-					</>
+					</aside>
+				) : null}
+				{view === "join" ? (
+					<aside className="gm-aside gm-aside-cast" aria-hidden="true">
+						<HalftoneSun />
+						{HERO_IDS.map((id) => (
+							<span key={id} className="gm-cast-member">
+								<span className={`gm-plate-under gm-plate-under-${id}`} />
+								<img
+									className="gm-plate-figure"
+									src={`assets/${id}-portrait.png`}
+									width={256}
+									height={384}
+									alt=""
+								/>
+							</span>
+						))}
+					</aside>
+				) : null}
+				{view === "howto" ? (
+					<aside className="gm-aside gm-aside-close" aria-hidden="true">
+						<HalftoneSun />
+						<span className={`gm-plate-under gm-plate-under-${hero}`} />
+						<img
+							className="gm-plate-figure"
+							src={`assets/${hero}-portrait.png`}
+							width={256}
+							height={384}
+							alt=""
+						/>
+					</aside>
 				) : null}
 
 				<ServerStatus />
@@ -848,8 +956,7 @@ function HostForm({
 						</button>
 						{LIBRARY.map((m) => {
 							const mapS = mapScreens(m.spec);
-							const tooNarrow =
-								settings.mode === "tdm" && mapS < minScreens;
+							const tooNarrow = settings.mode === "tdm" && mapS < minScreens;
 							return (
 								<button
 									key={m.id}
@@ -900,7 +1007,7 @@ function HostForm({
 					) : null}
 				</p>
 			) : settings.mode === "tdm" &&
-			  LIBRARY.some((m) => mapScreens(m.spec) < minScreens) ? (
+				LIBRARY.some((m) => mapScreens(m.spec) < minScreens) ? (
 				<p className="gd-field-note">
 					Team deathmatch requires at least 3 screens — 1- and 2-screen maps are
 					disabled.
@@ -1061,7 +1168,8 @@ function HostForm({
 						<>Unlisted room: anyone with the link can join.</>
 					) : (
 						<>
-							Optional — setting a password automatically makes the room private.
+							Optional — setting a password automatically makes the room
+							private.
 						</>
 					)}
 				</p>
@@ -1074,7 +1182,8 @@ function HostForm({
 					aria-expanded={showAdvanced}
 					onClick={() => setShowAdvanced(!showAdvanced)}
 				>
-					{showAdvanced ? "▾ Advanced" : "▸ Advanced"} — for practice and probes
+					<Chevron open={showAdvanced} />
+					Advanced — for practice and probes
 				</button>
 				{showAdvanced ? (
 					<>
@@ -1401,6 +1510,212 @@ function ServerStatus() {
 			</span>
 			<span className="gd-room">rooms are shared by link</span>
 		</div>
+	);
+}
+
+/**
+ * The number of rooms quick match would consider, polled while the menu is
+ * open. The same `GET /rooms` the button asks, so the count printed on the
+ * main event and the room it joins can never disagree. Null when the server
+ * has not answered — an absent count is not a zero.
+ */
+function useOpenRoomCount(): number | null {
+	const [count, setCount] = useState<number | null>(null);
+	useEffect(() => {
+		let cancelled = false;
+		const poll = async () => {
+			try {
+				const ctrl = new AbortController();
+				const timer = window.setTimeout(() => ctrl.abort(), 2500);
+				const res = await fetch(`${gameServerBase()}/rooms`, {
+					signal: ctrl.signal,
+				});
+				window.clearTimeout(timer);
+				if (!res.ok) throw new Error(String(res.status));
+				const data = (await res.json()) as { rooms?: unknown[] | null };
+				if (!cancelled) setCount(data.rooms?.length ?? 0);
+			} catch {
+				if (!cancelled) setCount(null);
+			}
+		};
+		poll();
+		const id = window.setInterval(poll, 5000);
+		return () => {
+			cancelled = true;
+			window.clearInterval(id);
+		};
+	}, []);
+	return count;
+}
+
+/**
+ * Fit the vertical hero name to its plate.
+ *
+ * The name runs up the plate's edge at the stylesheet's ceiling size; a long
+ * or wide name (ANANDS's A, N, D and S are twice the advance of IBIRIKI's Is)
+ * would run off the top, and no per-character estimate covers both. So the
+ * run is measured and the size scaled down until it fits — never up, so the
+ * ceiling stays the stylesheet's. Re-fit on a new hero, a resize, and once the
+ * webfont lands, since the fallback face measures differently.
+ */
+function useFitName(hero: HeroId) {
+	const [el, setEl] = useState<HTMLElement | null>(null);
+	// biome-ignore lint/correctness/useExhaustiveDependencies(hero): a new hero is new text to measure, though the effect reads it only through the DOM.
+	useEffect(() => {
+		if (!el) return;
+		const refit = () => {
+			el.style.fontSize = "";
+			const box = el.getBoundingClientRect().height;
+			const range = document.createRange();
+			range.selectNodeContents(el);
+			const run = range.getBoundingClientRect().height;
+			if (run > box && run > 0) {
+				const size = Number.parseFloat(getComputedStyle(el).fontSize);
+				el.style.fontSize = `${Math.floor(size * (box / run) * 0.98)}px`;
+			}
+		};
+		refit();
+		document.fonts.ready.then(refit);
+		window.addEventListener("resize", refit);
+		return () => window.removeEventListener("resize", refit);
+	}, [el, hero]);
+	return setEl;
+}
+
+/**
+ * The bill's four inks, as SVG filters the roster chips are printed through.
+ *
+ * A riso print has no full colour: the drum lays down flat inks and the stock
+ * shows where none falls. So the portrait's luminance is mapped, in discrete
+ * bands, onto Midnight (shadows and line), Coral, Sunflower and the unprinted
+ * paper — the same four colours as the rest of the bill. A chip that is picked
+ * or pointed at drops the filter: the proof comes back in colour, which is the
+ * selection. The big plate is not inked: printed in four inks every hero came
+ * out the same yellow figure, and a hero shooter's front page is its cast.
+ *
+ * One curve does not fit four heroes: Jeffs is a dark coat and printed as one
+ * Midnight blob, Ibiriki a bright green body that never reached the shadow
+ * ink. So each hero gets its own filter (`gm-riso-<hero>`), whose tones are
+ * equalised from the portrait's own histogram before banding — every fighter
+ * spends all four inks, whatever its palette.
+ */
+function RisoInks() {
+	const [curves, setCurves] = useState<Partial<Record<HeroId, string>>>({});
+	useEffect(() => {
+		let live = true;
+		for (const id of HERO_IDS) {
+			const img = new Image();
+			img.onload = () => {
+				const curve = toneCurve(img);
+				if (live && curve) setCurves((c) => ({ ...c, [id]: curve }));
+			};
+			img.src = `assets/${id}-portrait.png`;
+		}
+		return () => {
+			live = false;
+		};
+	}, []);
+	return (
+		<svg className="gm-inks" width="0" height="0" aria-hidden="true">
+			{HERO_IDS.map((id) => (
+				<filter key={id} id={`gm-riso-${id}`} colorInterpolationFilters="sRGB">
+					<feColorMatrix
+						type="matrix"
+						values="0.3 0.59 0.11 0 0  0.3 0.59 0.11 0 0  0.3 0.59 0.11 0 0  0 0 0 1 0"
+					/>
+					<feComponentTransfer>
+						<feFuncR type="table" tableValues={curves[id] ?? "0 1"} />
+						<feFuncG type="table" tableValues={curves[id] ?? "0 1"} />
+						<feFuncB type="table" tableValues={curves[id] ?? "0 1"} />
+					</feComponentTransfer>
+					<feComponentTransfer>
+						<feFuncR type="discrete" tableValues={RISO_TABLE.r} />
+						<feFuncG type="discrete" tableValues={RISO_TABLE.g} />
+						<feFuncB type="discrete" tableValues={RISO_TABLE.b} />
+					</feComponentTransfer>
+				</filter>
+			))}
+		</svg>
+	);
+}
+
+/**
+ * Luminance bands, darkest first: Midnight, Coral, Sunflower, Sunflower,
+ * Paper — Sunflower takes two bands so skin and light cloth print in ink,
+ * and only the brightest fifth is left as unprinted paper.
+ */
+const RISO_STOPS: readonly (readonly [number, number, number])[] = [
+	[19, 34, 58],
+	[255, 91, 79],
+	[255, 194, 26],
+	[255, 194, 26],
+	[227, 243, 241],
+];
+const riso = (i: 0 | 1 | 2) =>
+	RISO_STOPS.map((c) => (c[i] / 255).toFixed(3)).join(" ");
+const RISO_TABLE = { r: riso(0), g: riso(1), b: riso(2) };
+const CURVE_POINTS = 32;
+/** How far each portrait is pulled toward an even spread of the four inks. */
+const EQUALISE = 0.5;
+
+/**
+ * The portrait's cumulative tone distribution over its opaque pixels, sampled
+ * as an feFunc table: feeding a luminance through its own CDF spreads it
+ * evenly, so the four bands each take about a quarter of the figure.
+ */
+function toneCurve(img: HTMLImageElement): string | null {
+	const w = 64;
+	const h = 96;
+	const canvas = document.createElement("canvas");
+	canvas.width = w;
+	canvas.height = h;
+	const ctx = canvas.getContext("2d");
+	if (!ctx) return null;
+	ctx.drawImage(img, 0, 0, w, h);
+	const px = ctx.getImageData(0, 0, w, h).data;
+	const bins = new Array<number>(CURVE_POINTS).fill(0);
+	let total = 0;
+	for (let k = 0; k + 3 < px.length; k += 4) {
+		if ((px[k + 3] ?? 0) < 128) continue;
+		const lum =
+			(0.3 * (px[k] ?? 0) + 0.59 * (px[k + 1] ?? 0) + 0.11 * (px[k + 2] ?? 0)) /
+			255;
+		const bin = Math.min(CURVE_POINTS - 1, Math.floor(lum * CURVE_POINTS));
+		bins[bin] = (bins[bin] ?? 0) + 1;
+		total++;
+	}
+	if (total === 0) return null;
+	// Half equalised, half the portrait's own tones: fully equalised, a
+	// quarter of every figure went to paper and the faces washed out.
+	let run = 0;
+	const table = ["0"];
+	bins.forEach((n, i) => {
+		run += n;
+		const own = (i + 1) / CURVE_POINTS;
+		table.push((EQUALISE * (run / total) + (1 - EQUALISE) * own).toFixed(3));
+	});
+	return table.join(" ");
+}
+
+/** The bill's arrow: one drawn stroke, so every line ends the same way. */
+function Arrow() {
+	return (
+		<svg className="gm-arrow" viewBox="0 0 24 24" aria-hidden="true">
+			<path d="M3 12h16M13 5l7 7-7 7" />
+		</svg>
+	);
+}
+
+/** The disclosure's chevron, turned by its state rather than swapped. */
+function Chevron({ open }: { open: boolean }) {
+	return (
+		<svg
+			className={`gm-chevron${open ? " gm-chevron-open" : ""}`}
+			viewBox="0 0 24 24"
+			aria-hidden="true"
+		>
+			<path d="M9 5l7 7-7 7" />
+		</svg>
 	);
 }
 
