@@ -192,10 +192,14 @@ def portrait(manifest):
         im = board_look(im)
     im = ink_outline(im, 2 * OUTLINE_PX)
     x0, y0, x1, y1 = im.getbbox()
-    h = (y1 - y0) + 16
+    # The frame is 2:3, fitted to whichever axis binds: a tall figure fills
+    # the height, a wide one (Ibiriki's back and axe hand) fills the width
+    # and is padded above, so nothing is cut at the frame's edge.
+    h = max((y1 - y0) + 16, ((x1 - x0) + 16) * 3 // 2)
     w = h * 2 // 3
     cx = (x0 + x1) // 2
-    box = (cx - w // 2, y0 - 8, cx - w // 2 + w, y0 - 8 + h)
+    top = y1 + 8 - h  # feet keep their margin; the slack goes overhead
+    box = (cx - w // 2, top, cx - w // 2 + w, top + h)
     out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     out.alpha_composite(im.crop(box))
     out = out.resize((256, 384), Image.LANCZOS)

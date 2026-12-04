@@ -299,6 +299,9 @@ ${RISO_VARS}
 }
 :is(.gm-page, .gm-skin) .gd-play-item-primary::before {
 	content: "";
+	/* Off at rest: a slab already wearing its tone read as permanently
+	   hovered. The screen lands only under the pointer or the keyboard. */
+	opacity: 0;
 	position: absolute;
 	inset: 0;
 	z-index: -1;
@@ -312,9 +315,13 @@ ${RISO_VARS}
 	mask-size: 200% 100%;
 	-webkit-mask-position: 100% 0;
 	mask-position: 100% 0;
-	transition: -webkit-mask-position 0.5s var(--gm-ease), mask-position 0.5s var(--gm-ease);
+	transition:
+		opacity 0.3s var(--gm-ease),
+		-webkit-mask-position 0.5s var(--gm-ease),
+		mask-position 0.5s var(--gm-ease);
 }
-:is(.gm-page, .gm-skin) .gd-play-item-primary:hover::before {
+:is(.gm-page, .gm-skin) .gd-play-item-primary:is(:hover, :focus-visible)::before {
+	opacity: 1;
 	-webkit-mask-position: 60% 0;
 	mask-position: 60% 0;
 }
@@ -349,7 +356,7 @@ ${RISO_VARS}
 	stroke-width: 2.6;
 	transition: transform 0.35s var(--gm-ease);
 }
-:is(.gm-page, .gm-skin) .gd-play-item-primary:hover .gm-arrow {
+:is(.gm-page, .gm-skin) .gd-play-item-primary:is(:hover, :focus-visible) .gm-arrow {
 	transform: translateX(8px);
 }
 :is(.gm-page, .gm-skin) .gd-play-item-primary[aria-busy="true"] {
@@ -687,7 +694,9 @@ ${RISO_VARS}
 .gm-chip-face-lia { --gm-face-x: 64%; --gm-face-y: 26%; filter: url(#gm-riso-lia); }
 .gm-chip-face-anands { --gm-face-x: 29%; --gm-face-y: 22%; filter: url(#gm-riso-anands); }
 .gm-chip-face-jeffs { --gm-face-x: 36%; --gm-face-y: 21%; filter: url(#gm-riso-jeffs); }
-.gm-chip-face-ibiriki { --gm-face-x: 42%; --gm-face-y: 55%; filter: url(#gm-riso-ibiriki); }
+/* Ibiriki's portrait is framed by his width (back to axe hand), so he is
+   drawn smaller in it and his chip prints a larger crop. */
+.gm-chip-face-ibiriki { --gm-face-x: 43%; --gm-face-y: 61%; --gm-chip-h: 250px; filter: url(#gm-riso-ibiriki); }
 :is(.gm-page, .gm-skin) .gd-hero-chip:hover .gm-chip-face,
 :is(.gm-page, .gm-skin) .gd-hero-chip:focus-visible .gm-chip-face,
 :is(.gm-page, .gm-skin) .gd-hero-chip-on .gm-chip-face {
@@ -704,7 +713,7 @@ ${RISO_VARS}
 	left: 50%;
 	top: 0;
 	width: auto;
-	height: 210px;
+	height: var(--gm-chip-h, 210px);
 	/* The face's centre (a share of the portrait) lands 26px down the chip,
 	   the middle of the strip above the name bar. */
 	transform: translate(

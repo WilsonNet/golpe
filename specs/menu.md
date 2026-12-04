@@ -69,7 +69,8 @@ away (progressive disclosure: show what is frequent up front, reveal the rest on
 request, never more than one level deep).
 
 - **Quick match** — the main event: the only Sunflower slab on the page, one
-  click from the bare URL. Its second line is **live**: the menu polls the same
+  click from the bare URL. It rests flat; the coral halftone tone slides across
+  it only under the pointer or keyboard focus, so it never looks stuck hovered. Its second line is **live**: the menu polls the same
   `GET /rooms` the button asks (every 5s) and prints how many open rooms it
   would join right now, or that it will start a duel against a bot — so the
   line and the room the click picks can never disagree. A coral dot breathes on
@@ -90,8 +91,9 @@ request, never more than one level deep).
   longer runs than LIA). Under the plate, the kit line (melee · ranged · ultimate · item),
   the blurb, then the roster — four tiles cropped to each fighter's *face*
   (each portrait names its own face point; Ibiriki's sits under his horns), the
-  unpicked ones printed in the bill's four inks and the selected one in full
-  colour on Sunflower — then the **name field** ("Fighting as"). A hero
+  unpicked ones printed in the bill's inks over the stock — Sunflower is one
+  tone band of six, so an unpicked tile never reads as a yellow slab — and the
+  selected one in full colour on Sunflower — then the **name field** ("Fighting as"). A hero
   shooter should show its heroes, and the choice rides every match started
   here. There is no separate Heroes page; picking is the discoverable face of
   `golpe.hero`. Picking re-prints the plate: it is keyed by hero, so the coral

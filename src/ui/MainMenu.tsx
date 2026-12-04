@@ -1640,15 +1640,18 @@ function RisoInks() {
 }
 
 /**
- * Luminance bands, darkest first: Midnight, Coral, Sunflower, Sunflower,
- * Paper — Sunflower takes two bands so skin and light cloth print in ink,
- * and only the brightest fifth is left as unprinted paper.
+ * Luminance bands, darkest first: Midnight, Deep Water, Coral, Sunflower,
+ * Paper, Paper. Sunflower used to take two of five bands and the unpicked
+ * roster read as four yellow tiles; now it is one of six, the Deep Water band
+ * sinks the mid-shadows into the chip's own stock, and the light tones are
+ * unprinted paper — so the yellow chip is the picked one.
  */
 const RISO_STOPS: readonly (readonly [number, number, number])[] = [
 	[19, 34, 58],
+	[47, 154, 169],
 	[255, 91, 79],
 	[255, 194, 26],
-	[255, 194, 26],
+	[227, 243, 241],
 	[227, 243, 241],
 ];
 const riso = (i: 0 | 1 | 2) =>
