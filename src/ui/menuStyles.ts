@@ -34,6 +34,7 @@
  * map maker.
  */
 
+import { portraitUrl } from "./portrait";
 import { FONT_FACES, GRAIN, RISO_VARS } from "./riso";
 
 export const MENU_CSS = `
@@ -600,10 +601,10 @@ ${RISO_VARS}
 	mask: var(--gm-portrait) center / contain no-repeat;
 	transform: translate(13px, 9px);
 }
-.gm-plate-under-lia { --gm-portrait: url("assets/lia-portrait.png"); }
-.gm-plate-under-anands { --gm-portrait: url("assets/anands-portrait.png"); }
-.gm-plate-under-jeffs { --gm-portrait: url("assets/jeffs-portrait.png"); }
-.gm-plate-under-ibiriki { --gm-portrait: url("assets/ibiriki-portrait.png"); }
+.gm-plate-under-lia { --gm-portrait: url("${portraitUrl("lia")}"); }
+.gm-plate-under-anands { --gm-portrait: url("${portraitUrl("anands")}"); }
+.gm-plate-under-jeffs { --gm-portrait: url("${portraitUrl("jeffs")}"); }
+.gm-plate-under-ibiriki { --gm-portrait: url("${portraitUrl("ibiriki")}"); }
 .gm-plate-figure {
 	z-index: 2;
 	display: block;

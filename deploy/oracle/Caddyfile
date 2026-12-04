@@ -11,8 +11,25 @@
 	try_files {path} /index.html
 	file_server
 
-	@immutable path /assets/*
-	header @immutable Cache-Control "public, max-age=31536000, immutable"
+	# `/assets/` holds two kinds of file: Vite's hashed bundles and the
+	# fixed-name art copied from `public/assets/`. Only a URL that changes
+	# when its bytes do may be immutable — a hashed bundle, or art fetched
+	# with `?v=<hash>`. Everything else revalidates by ETag; a year-long
+	# immutable on a fixed name kept a fixed portrait out of every browser
+	# that had seen the broken one.
+	@hashed path_regexp ^/assets/[^/]+-[A-Za-z0-9_-]{8}\.(js|css)$
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+	@versioned {
+		path /assets/*
+		query v=*
+	}
+	header @versioned Cache-Control "public, max-age=31536000, immutable"
+	@fixed {
+		path /assets/*
+		not path_regexp ^/assets/[^/]+-[A-Za-z0-9_-]{8}\.(js|css)$
+		not query v=*
+	}
+	header @fixed Cache-Control "no-cache"
 	header /index.html Cache-Control "no-cache"
 }
 

@@ -10,6 +10,7 @@ import babel from "@rolldown/plugin-babel";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
 import { defineConfig } from "vite";
+import { portraitVersions } from "./portraitVersions";
 
 /**
  * Serves the art boards' folder (`unprocessed-sprites/`) to the sprite slicer.
@@ -163,6 +164,7 @@ export default defineConfig({
 	// client's build with the server's `/health`, and a dev server says "dev".
 	define: {
 		__GOLPE_BUILD__: JSON.stringify(process.env.GOLPE_BUILD ?? "dev"),
+		__GOLPE_PORTRAITS__: JSON.stringify(portraitVersions()),
 	},
 	plugins: [
 		artWorkshop(),

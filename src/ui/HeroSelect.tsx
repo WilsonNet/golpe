@@ -11,6 +11,7 @@
 
 import { HERO_IDS, HEROES, type HeroId } from "../game/simulation/Heroes";
 import { HUD_CSS } from "./hudStyles";
+import { portraitUrl } from "./portrait";
 import { ULTIMATE_CARDS } from "./ultimateCards";
 
 /**
@@ -29,10 +30,10 @@ export const HERO_SPRITE_CSS = `
 	background-position: 0 0;
 	background-repeat: no-repeat;
 }
-.hp-sprite-lia { background-image: url("assets/lia-portrait.png"); }
-.hp-sprite-anands { background-image: url("assets/anands-portrait.png"); }
-.hp-sprite-jeffs { background-image: url("assets/jeffs-portrait.png"); }
-.hp-sprite-ibiriki { background-image: url("assets/ibiriki-portrait.png"); }
+.hp-sprite-lia { background-image: url("${portraitUrl("lia")}"); }
+.hp-sprite-anands { background-image: url("${portraitUrl("anands")}"); }
+.hp-sprite-jeffs { background-image: url("${portraitUrl("jeffs")}"); }
+.hp-sprite-ibiriki { background-image: url("${portraitUrl("ibiriki")}"); }
 `;
 
 const HERO_CSS = `

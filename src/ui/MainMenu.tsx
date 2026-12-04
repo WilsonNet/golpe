@@ -74,6 +74,7 @@ import { MoveList } from "./MoveList";
 import { MENU_CSS } from "./menuStyles";
 import { RepoLink } from "./RepoLink";
 import { ServerBrowser } from "./ServerBrowser";
+import { portraitUrl } from "./portrait";
 import { SoundMixer } from "./SoundMixer";
 import { ULTIMATE_CARDS } from "./ultimateCards";
 import { Wordmark } from "./Wordmark";
@@ -472,7 +473,7 @@ export function MainMenu({
 								/>
 								<img
 									className="gm-plate-figure"
-									src={`assets/${hero}-portrait.png`}
+									src={portraitUrl(hero)}
 									width={256}
 									height={384}
 									alt={`${HEROES[hero].name}, ready to fight`}
@@ -509,7 +510,7 @@ export function MainMenu({
 										>
 											<img
 												className={`gm-chip-face gm-chip-face-${id}`}
-												src={`assets/${id}-portrait.png`}
+												src={portraitUrl(id)}
 												width={256}
 												height={384}
 												alt=""
@@ -631,7 +632,7 @@ export function MainMenu({
 							<span className={`gm-plate-under gm-plate-under-${hero}`} />
 							<img
 								className="gm-plate-figure"
-								src={`assets/${hero}-portrait.png`}
+								src={portraitUrl(hero)}
 								width={256}
 								height={384}
 								alt=""
@@ -647,7 +648,7 @@ export function MainMenu({
 								<span className={`gm-plate-under gm-plate-under-${id}`} />
 								<img
 									className="gm-plate-figure"
-									src={`assets/${id}-portrait.png`}
+									src={portraitUrl(id)}
 									width={256}
 									height={384}
 									alt=""
@@ -662,7 +663,7 @@ export function MainMenu({
 						<span className={`gm-plate-under gm-plate-under-${hero}`} />
 						<img
 							className="gm-plate-figure"
-							src={`assets/${hero}-portrait.png`}
+							src={portraitUrl(hero)}
 							width={256}
 							height={384}
 							alt=""
@@ -1609,7 +1610,7 @@ function RisoInks() {
 				const curve = toneCurve(img);
 				if (live && curve) setCurves((c) => ({ ...c, [id]: curve }));
 			};
-			img.src = `assets/${id}-portrait.png`;
+			img.src = portraitUrl(id);
 		}
 		return () => {
 			live = false;

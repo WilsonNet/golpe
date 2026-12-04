@@ -1,6 +1,7 @@
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import babel from "@rolldown/plugin-babel";
 import { defineConfig } from "vite";
+import { portraitVersions } from "./portraitVersions";
 
 export default defineConfig({
 	base: "./",
@@ -9,6 +10,7 @@ export default defineConfig({
 	// is honestly a "dev" build rather than pretending to be a release.
 	define: {
 		__GOLPE_BUILD__: JSON.stringify(process.env.GOLPE_BUILD ?? "dev"),
+		__GOLPE_PORTRAITS__: JSON.stringify(portraitVersions()),
 	},
 	plugins: [
 		react(),

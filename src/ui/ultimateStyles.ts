@@ -18,6 +18,8 @@
  * and the two are keyed by the same id so they cannot drift apart.
  */
 
+import { portraitUrl } from "./portrait";
+
 export const ULTIMATE_CSS = `
 .vu-root {
 	position: absolute;
@@ -475,24 +477,24 @@ export const ULTIMATE_CSS = `
    density by scripts/make-hero-art.py like the others — the same whole-card
    crop. */
 .vu-sprite-anands {
-	background-image: url("assets/anands-portrait.png");
+	background-image: url("${portraitUrl("anands")}");
 	background-size: 128px 192px;
 	background-position: 0 0;
 }
 /* Lia's and Jeffs' portraits, rendered from their Blender sources at 4x the
    sprite density by scripts/make-hero-art.py — the same whole-card crop. */
 .vu-sprite-lia {
-	background-image: url("assets/lia-portrait.png");
+	background-image: url("${portraitUrl("lia")}");
 	background-size: 128px 192px;
 	background-position: 0 0;
 	image-rendering: auto;
 }
 .vu-sprite-jeffs {
-	background-image: url("assets/jeffs-portrait.png");
+	background-image: url("${portraitUrl("jeffs")}");
 	image-rendering: auto;
 }
 .vu-sprite-ibiriki {
-	background-image: url("assets/ibiriki-portrait.png");
+	background-image: url("${portraitUrl("ibiriki")}");
 	image-rendering: auto;
 }
 
