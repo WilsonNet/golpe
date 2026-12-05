@@ -154,8 +154,11 @@ full kit; the rules here are the wire and the general item rules.
   nothing for the client to predict into `tickPlayer` — the cloud changes no
   simulation state — so this is pure world state for the renderer.
 - **Per-side drawing is the whole feature.** Your own and your teammates'
-  clouds are drawn nearly transparent; hostile clouds are full-strength. The
-  side test is the one `sameTeam` predicate the trap's friendly-fade uses.
+  clouds are **pale, see-through mist** — a light haze with a thin ring on the
+  exact concealment radius, so you can fight out of your own cover and still
+  know where it ends. A hostile cloud is the full-strength dark wall, and draws
+  no ring. The side test is the one `sameTeam` predicate the trap's friendly-fade
+  uses.
 - **Ally smoke hides the people inside.** A fighter in a cloud belonging to
   their own side is fully invisible to anyone hostile to them — no sprite, no
   shadow, no nameplate, no health bar, nothing to read. The concealment breaks

@@ -414,6 +414,7 @@ tsx scripts/screens-probe.ts                         # ?screen=N room: spawn spr
 tsx scripts/ultimate-probe.ts                        # the black hole: hold to aim, release to cast, freeze, capture
 tsx scripts/potg-probe.ts                            # play of the game: the reel, the camera edit, the podium waiting
 tsx scripts/audio-probe.ts                           # the sound loop: music latches, combat sfx fire, the mixer persists
+tsx scripts/smoke-probe.ts                           # the owner's smoke is readable: bloom, pale haze, footprint ring, enemy wall
 tsx scripts/sky-probe.ts                             # the Waterfront: loaded, animated, parallax, movers and loops measured
 tsx scripts/readability-probe.ts                     # fighter-vs-background value, silhouette and detail, gated against the old sky
 tsx scripts/tiles-probe.ts                           # platform art: atlas loaded, Art/Flat live, skybox off stays off

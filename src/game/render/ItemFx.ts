@@ -26,6 +26,7 @@ import {
 	SMOKE_GRENADE_FUSE_MS,
 	SMOKE_GRENADE_SPEED,
 	SMOKE_PUFF_SCALE,
+	SMOKE_RADIUS,
 	type TrapCanisterState,
 	tickHeGrenade,
 	tickSmokeGrenade,
@@ -51,6 +52,19 @@ const COLOR = {
 	 */
 	smoke: 0x32383f,
 } as const;
+
+/**
+ * The owner's own smoke: a pale mist, not a dimmer copy of the enemy's wall.
+ *
+ * Dark grey at 30% alpha (the cloud's first tuning) disappeared into the
+ * Waterfront's dark platforms — a player threw cover and could not see it. The
+ * owner's cloud is meant to be *seen through*, not invisible: a light tint at a
+ * readable weight, with `FRIENDLY_RING_ALPHA` tracing the concealment radius so
+ * the cover's edge is legible while the fog stays open.
+ */
+const FRIENDLY_SMOKE_TINT = 0xdfe7ec;
+const FRIENDLY_SMOKE_ALPHA = 0.55;
+const FRIENDLY_RING_ALPHA = 0.22;
 
 /** A grenade the client is running off its own clock, bounced like the server's. */
 interface HeFlight {
@@ -122,6 +136,8 @@ interface CloudPuffs {
 	ageMs: number;
 	/** ms until the next drift mote, so the emitter does not spray every frame. */
 	moteAccMs: number;
+	/** The owner's only: a thin line on the concealment radius. Hidden for enemies. */
+	ring: Graphics | null;
 }
 
 export class ItemFx {
@@ -141,6 +157,45 @@ export class ItemFx {
 		private readonly stage: Stage,
 	) {
 		this.particles = new ParticleSystem(effectsLayer);
+	}
+
+	/**
+	 * What the smoke layer is actually drawing — the probe's eyes.
+	 *
+	 * Presentation-only diagnostic, like `__gameState`: the smoke's readability
+	 * is not measurable from the simulation (a cloud the player cannot see hides
+	 * exactly as well as one they can), so the drawn alpha, tint and footprint
+	 * ring are read back from the sprites themselves.
+	 */
+	debugSmoke() {
+		return {
+			flights: [...this.smokeFlights.entries()].map(([id, f]) => ({
+				id,
+				x: f.sprite.position.x,
+				y: f.sprite.position.y,
+				visible: f.sprite.visible,
+				alpha: f.sprite.alpha,
+			})),
+			clouds: [...this.smokeClouds.entries()].map(([id, c]) => ({
+				id,
+				x: c.x,
+				y: c.y,
+				friendly: c.friendly,
+				ring: c.ring
+					? {
+							visible: c.ring.visible,
+							alpha: c.ring.alpha,
+							radius: Math.round(c.ring.getLocalBounds().width / 2),
+						}
+					: null,
+				puffs: c.sprites.map((s) => ({
+					alpha: s.alpha,
+					visible: s.visible,
+					tint: s.tint,
+					texture: s.texture.width,
+				})),
+			})),
+		};
 	}
 
 	/**
@@ -441,7 +496,7 @@ export class ItemFx {
 					count: 10,
 					x: cloud.x,
 					y: cloud.y,
-					tint: COLOR.smoke,
+					tint: friendly ? FRIENDLY_SMOKE_TINT : COLOR.smoke,
 					speed: [10, 90],
 					lifeMs: 900,
 					scale: [0.5, 2],
@@ -451,24 +506,36 @@ export class ItemFx {
 			puffs.x = cloud.x;
 			puffs.y = cloud.y;
 			puffs.friendly = friendly;
-			// The haze is where the cloud's side is read: full for a wall, a
-			// whisper for your own. The last 800ms of the server's life fade
-			// the cloud out so it never pops out of existence.
+			// The haze is where the cloud's side is read: a full wall for the
+			// enemy, a **pale, see-through mist for your own side**. Dark grey at
+			// a whisper (the old 0.3) vanished into the background — the player
+			// threw cover and saw nothing — so the owner's cloud is light smoke
+			// at a readable weight instead of a dimmer copy of the enemy's.
+			// The edge ring is the footprint: the concealment radius in a thin
+			// line, so you can tell where your cover ends while seeing through it.
 			const fadeOut = Math.min(1, cloud.remainingMs / 800);
 			const breathe = 1 + Math.sin(puffs.ageMs / 700 + cloud.id) * 0.06;
 			puffs.sprites.forEach((sprite, i) => {
+				sprite.tint = friendly ? FRIENDLY_SMOKE_TINT : COLOR.smoke;
 				sprite.scale.set(
 					SMOKE_PUFF_SCALE * breathe,
 					SMOKE_PUFF_SCALE * breathe,
 				);
-				sprite.alpha = (friendly ? 0.3 : 1) * fadeOut;
+				sprite.alpha = (friendly ? FRIENDLY_SMOKE_ALPHA : 1) * fadeOut;
 				sprite.rotation = (i * 0.7 + cloud.id * 0.13) % (Math.PI * 2);
 			});
+			if (puffs.ring) {
+				puffs.ring.visible = friendly;
+				puffs.ring.position.set(cloud.x, cloud.y);
+				puffs.ring.alpha = FRIENDLY_RING_ALPHA * fadeOut;
+				puffs.ring.scale.set(breathe, breathe);
+			}
 		}
 
 		for (const [id, puffs] of this.smokeClouds) {
 			if (seen.has(id)) continue;
 			for (const sprite of puffs.sprites) sprite.destroy();
+			puffs.ring?.destroy();
 			this.smokeClouds.delete(id);
 		}
 	}
@@ -481,7 +548,7 @@ export class ItemFx {
 			const sprite = new Sprite(tex(TEX.smoke));
 			sprite.anchor.set(0.5);
 			// The texture ships white so a single tint can be faded for allies;
-			// the dark grey is the cloud's own, applied once here.
+			// the tint is chosen per side in `syncSmokeClouds`.
 			sprite.tint = COLOR.smoke;
 			// The puffs sit under the fighters — the concealment is drawn by
 			// hiding the fighters, not by painting over them.
@@ -492,7 +559,25 @@ export class ItemFx {
 			// way and the layers never collapse into one.
 			phases.push((i * 1.7 + id * 0.31) % (Math.PI * 2));
 		}
-		return { sprites, phases, x, y, friendly: false, ageMs: 0, moteAccMs: 0 };
+		// The friendly footprint, drawn only for a cloud that is ours. It is the
+		// concealment radius itself, so the line never lies about where cover
+		// stops; the haze inside it is pale enough to fight through.
+		const ring = new Graphics()
+			.circle(0, 0, SMOKE_RADIUS)
+			.stroke({ width: 2, color: FRIENDLY_SMOKE_TINT, alpha: 1 });
+		ring.visible = false;
+		ring.position.set(x, y);
+		this.fieldLayer.addChild(ring);
+		return {
+			sprites,
+			phases,
+			x,
+			y,
+			friendly: false,
+			ageMs: 0,
+			moteAccMs: 0,
+			ring,
+		};
 	}
 
 	/** An HE grenade went off. One-shot, from the server's explosion event. */
@@ -578,7 +663,7 @@ export class ItemFx {
 					count: 1,
 					x: puffs.x + (Math.random() - 0.5) * 260,
 					y: puffs.y - 40 + (Math.random() - 0.5) * 160,
-					tint: COLOR.smoke,
+					tint: puffs.friendly ? FRIENDLY_SMOKE_TINT : COLOR.smoke,
 					speed: [2, 14],
 					lifeMs: 1400,
 					scale: [0.8, 1.6],
@@ -601,6 +686,7 @@ export class ItemFx {
 		this.trapSprites.clear();
 		for (const puffs of this.smokeClouds.values()) {
 			for (const sprite of puffs.sprites) sprite.destroy();
+			puffs.ring?.destroy();
 		}
 		this.smokeClouds.clear();
 		for (const r of this.rings) r.ring.destroy();

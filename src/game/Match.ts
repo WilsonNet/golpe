@@ -1725,6 +1725,15 @@ export class Match {
 		// they are a contract and should break the build when they change.
 		window.__toggleAIVsAI = () => this.toggleAiVsAi();
 		window.__animStats = animationStats;
+		window.__smokeDebug = () => ({
+			...this.items.debugSmoke(),
+			fighters: [...this.queries.drawnFighters].map((e) => ({
+				id: e.fighter.id,
+				hidden: e.fighter.smokeHidden === true,
+				x: (e.renderPos ?? e.body).x,
+				y: (e.renderPos ?? e.body).y,
+			})),
+		});
 		window.__gameState = () => ({
 			aiVsAIMode: !!this.localBrain,
 			onlineMode: this.onlineMode,

@@ -331,6 +331,38 @@ export interface PotgSnapshot {
 	animActorMs: number;
 }
 
+/**
+ * What the smoke layer is actually drawing — `scripts/smoke-probe.ts`'s eye.
+ *
+ * The smoke's readability is invisible to the simulation: a cloud a player
+ * cannot see hides exactly as well as one they can. These fields are the drawn
+ * sprites' own answers, so the probe can gate the owner's readable haze and the
+ * enemy's wall without reading pixels.
+ */
+export interface SmokeDebugSnapshot {
+	flights: {
+		id: number;
+		x: number;
+		y: number;
+		visible: boolean;
+		alpha: number;
+	}[];
+	clouds: {
+		id: number;
+		x: number;
+		y: number;
+		friendly: boolean;
+		ring: { visible: boolean; alpha: number; radius: number } | null;
+		puffs: {
+			alpha: number;
+			visible: boolean;
+			tint: number;
+			texture: number;
+		}[];
+	}[];
+	fighters: { id: string; hidden: boolean; x: number; y: number }[];
+}
+
 declare global {
 	interface Window {
 		/** Flip AI vs AI, same as pressing P. */
@@ -502,6 +534,12 @@ declare global {
 		 * rather than trusting a screenshot's file size.
 		 */
 		__skyboxDebug?: () => SkyboxDebugState | null;
+		/**
+		 * The smoke layer's drawn state: canisters in flight, the clouds and
+		 * their per-side haze, and who each cloud conceals.
+		 * `scripts/smoke-probe.ts` reads exactly this.
+		 */
+		__smokeDebug?: () => SmokeDebugSnapshot;
 		/**
 		 * The platform layer's last draw: Art/Flat, the map's object counts,
 		 * and whether the Waterfront tileset actually loaded.
