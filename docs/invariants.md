@@ -382,21 +382,24 @@ passes `rendered.source.resolution` into the `CanvasSource`;
 
 **A theme-owned panorama must fall back to its procedural sky, not to a boot
 failure.** The Castle and Snow themes load
-`assets/skybox/<theme>/manifest.json` beside the player's global Waterfront
-choice; `loadedThemeSkybox` returning `null` means `createBackdrop` draws the
-old `ThemeSky` silhouette, and `?sky=off` still wins. The same applies to a
-probe boot with no asset server: a missing art package costs the parallax, not
-the match. The four image layers keep the Waterfront factors (0.015 / 0.06 /
-0.18 / 0.5); a fixed foreground mass must never live in a parallax layer,
-because the wrap carries it through the fight band.
+`assets/skybox/<theme>/manifest.json` (`preloadThemeSkybox`, `loadedThemeSkybox`,
+passed as the `Skybox` constructor's third argument) beside the player's global
+Waterfront choice; `loadedThemeSkybox` returning `null` means `createBackdrop`
+draws the old `ThemeSky` silhouette, and `?sky=off` still wins. The same
+applies to a probe boot with no asset server: a missing art package costs the
+parallax, not the match. The four image layers keep the Waterfront factors
+(0.015 / 0.06 / 0.18 / 0.5) with Castle/Snow's `near` layer as a low
+parapet/snowbank above the arena floor; a fixed foreground mass must never live
+in a parallax layer, because the wrap carries it through the fight band (see
+`scripts/skybox/castle/NOTES.md` and `scripts/skybox/snow/NOTES.md`).
 
 **Atmospheric perspective is a container filter, not a per-sprite blur.**
 `SkyboxItemDef.depth` (0/1/2) batches actors into one filtered container per
-distance bucket, so each step gets more blur and less saturation without a
-render target per actor. `SkyboxItemDef.filtered` keeps a loop in the
-background container even when it has a `loops` group; the Snow slope skiers
-use it so they receive the same grade as the piste patch each frame carries.
-Do not mark crisp people (rescue, campers) as `filtered`.
+distance bucket (`Skybox.depthParent`), so each step gets more blur and less
+saturation without a render target per actor. `SkyboxItemDef.filtered` keeps a
+loop in the background container even when it has a `loops` group; the Snow
+slope skiers use it so they receive the same grade as the piste patch each frame
+carries. Do not mark crisp people (rescue, campers) as `filtered`.
 
 **A timed background event is not a loop.** The Frostpeak avalanche lives in
 `manifest.timed.events` (`firstMs` 40000, `repeatMs` 75000, `durationMs`
@@ -1256,3 +1259,40 @@ ways an AI-vs-AI match quietly stops being a fight.
   has failed, and the bot commits to the fight (`CORNERED_COMMIT_MS`). The
   "no other option besides fighting" rule is the wall and the pursuer's
   shadow.
+- **`EnemyBrain` coordinates four tactic modules (`characters/`):** melee rhythms,
+  the jump controller (scripted double jumps for high ground), the ultimate (hold,
+  aim a solved lob, release), and hero-aware team play (vanguards/supports; Jeffs'
+  sword-default, shotgun-finisher, and smoke plays).
+- **A round never stalls because nobody made the press.** `pushDecision` sums
+  each side's combined HP every decision so the side ahead pushes; a toss-up
+  alternates via `(roundNumber + team) % 2` (no shared random).
+- **Thirst and smoke:** an isolated low-HP foe (`THIRST_HP`, `THIRST_ISOLATED_PX`)
+  swaps the target via `EnemyBrain.perceptionFor`, gated on per-viewer
+  `smokeHidesFrom` so a smoke-concealed foe is not shot, clustered, ulted, or hunted.
+- **Client brains respect the ultimate's cinematic freeze.** A client brain that
+  kept deciding during the freeze held and released while no input could leave the
+  client, so it is gated on the freeze exactly like the fixed simulation steps.
+
+## Sound
+
+- **The SFX bank is art-tuned code.** `src/game/sound/sfx.ts` is a sound recipe,
+  so `biome.json` scopes `noMagicNumbers` off for `src/game/sound/**` (the same
+  scope `render/` gets for colours).
+- **`?mute` starts silent without bypassing the menu.** Presence is the signal
+  (`/?mute=1` still shows the root menu) and it never writes back to `localStorage`.
+  Playwright probes pass `&mute=1` except `scripts/audio-probe.ts`.
+
+## Agent knowledge
+
+- **`AGENTS.md` must stay under 24,000 bytes (`wc -c AGENTS.md`, target ≤ 22 KB).**
+  `agy` (Antigravity CLI) caps each rule file at 24,000 UTF-8 bytes and truncates
+  on line boundaries — when `AGENTS.md` grew to 74,476 bytes, `agy` silently
+  dropped 50,489 bytes (~68%), cutting off `## Commands`, `## Controls`,
+  `## Sound`, and `## Skills`. Keep `AGENTS.md` an index of one-line rules and
+  pointers; put war stories, probe catalogues, and deep behaviour in `docs/` and
+  `specs/` (enforced by `knowledge-sharpener` and `tidying-up`; see
+  [docs/agent-config.md](agent-config.md)).
+- **`CLAUDE.md` and `.claude/skills` stay symlinks.** `agy` and OpenCode read
+  `AGENTS.md` and `.agents/skills/` natively; Claude Code reads them through
+  `CLAUDE.md -> AGENTS.md` and `.claude/skills -> ../.agents/skills`. Never
+  replace either with a regular file or directory.

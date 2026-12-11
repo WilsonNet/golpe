@@ -616,4 +616,4 @@ for fps in [30, 60, 85, 120]:
    - Before: `"verdict": "FAIL: 47 jitter events detected"`
    - After: `"verdict": "PASS: No jitter detected"`
 8. **Run 3 consecutive tests** to confirm stability.
-9. **Update AGENTS.md** with any new findings.
+9. **Record new findings** — write the full cause and war story in `docs/invariants.md` (or `docs/diagnostics.md`), and add at most a one-line pointer in `AGENTS.md` (which must stay under **24,000 bytes** so `agy` never truncates it).

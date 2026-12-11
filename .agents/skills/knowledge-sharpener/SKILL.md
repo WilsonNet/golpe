@@ -59,24 +59,28 @@ Prefer the most specific home:
 | How a hero's art is made or edited | `art/<hero>/README.md`, with the source-per-hero table in `specs/heroes.md` ("The art") |
 | What a *player* is taught about the game | `src/ui/moveData.ts` (the in-game move list) and `src/game/campaign/content/` (the tutorial). A behaviour change that players can feel belongs there as well as in `specs/` — the tests cannot see an undocumented mechanic |
 
-**`AGENTS.md` is an index, not a wiki.** It loads into every single session, so
-prose there is a tax on all of them. If an entry needs a paragraph, it belongs in
-`docs/` or `specs/` with a one-line pointer in `AGENTS.md`. Adding a section to
-`AGENTS.md` is almost always the wrong move; adding a row to its "Where to look"
-table is almost always the right one.
+**`AGENTS.md` is an index under 24,000 bytes, not a wiki.** It loads into every
+single session, and `agy` enforces a hard **24,000-byte per-file rule cap** —
+anything past 24,000 bytes is silently truncated on line boundaries, dropping
+the bottom sections (`## Commands`, `## Skills`). Target `<= 22,000` bytes: if
+an entry needs a paragraph, put it in `docs/` or `specs/` with a one-line
+pointer in `AGENTS.md`. Adding a section to `AGENTS.md` is almost always the
+wrong move; adding a row to its "Where to look" table is almost always the right
+one.
 
 Rewrite stale lines rather than appending near-duplicates. **Delete** statements
 the session proved wrong — a knowledge base with contradictions is worse than a
 short one.
 
-### 3. Verify every skill is indexed in AGENTS.md
+### 3. Verify every skill is indexed in AGENTS.md and AGENTS.md is under 24 KB
 
-`AGENTS.md` must carry one pointer line per skill, so both OpenCode and Claude
-Code can see what knowledge exists without listing directories.
-
-Regenerate and compare:
+`AGENTS.md` must stay under **24,000 bytes** (`agy`'s per-file rule cap — anything
+past 24 KB is truncated on line boundaries, cutting off `## Commands` and
+`## Skills`) and must carry one pointer line per skill so `agy`, OpenCode, and
+Claude Code can see what knowledge exists without listing directories:
 
 ```bash
+wc -c AGENTS.md   # must be < 24000 (target <= 22000)
 diff <(ls -1 .agents/skills | tr -d / | sort) \
      <(grep -oE '^- \*\*`[a-z0-9-]+`\*\*' AGENTS.md \
        | grep -oE '`[a-z0-9-]+`' | tr -d '`' | sort -u)
@@ -94,19 +98,21 @@ dangling reference — remove it.
 
 ### 4. Check the symlinks still resolve
 
-The write-once/run-everywhere layout depends on two symlinks. Confirm both:
+`agy` and OpenCode read `AGENTS.md` and `.agents/skills/` natively; Claude Code
+depends on two symlinks. Confirm both:
 
 ```bash
 readlink CLAUDE.md        # -> AGENTS.md
 readlink .claude/skills   # -> ../.agents/skills
 ```
 
-If either is a real file or directory instead of a symlink, the two tools have
-forked and will drift. Fix per the "Agent Config Layout" section of AGENTS.md.
+If either is a real file or directory instead of a symlink, the tools have
+forked and will drift. Fix per [`docs/agent-config.md`](../../../docs/agent-config.md).
 
 ### 5. Sanity-check new skills
 
-Each `SKILL.md` needs frontmatter both tools accept:
+Each `SKILL.md` needs frontmatter that `agy`, OpenCode, and Claude Code all
+accept:
 
 ```yaml
 ---
@@ -161,5 +167,7 @@ Before declaring the session done, confirm you can answer:
 2. Is that answer now written somewhere that gets loaded automatically?
 3. What would the next agent get wrong about *this routine* — and is step 6's
    answer written down, or still only in this conversation?
+4. Is `AGENTS.md` still under **24,000 bytes** (`wc -c AGENTS.md`) so `agy` loads
+   all of it without truncation?
 
-If either of the last two answers is no, the session is not finished.
+If any of the last three answers is no, the session is not finished.

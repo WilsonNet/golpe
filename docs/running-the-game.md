@@ -29,6 +29,7 @@ ports, secrets, logs — is [`deploy/oracle/README.md`](../deploy/oracle/README.
 - [URL parameters](#url-parameters)
 - [Debug console hooks](#debug-console-hooks)
 - [Automated diagnostics](#automated-diagnostics)
+- [Asset, audio & map commands](#asset-audio--map-commands)
 - [Troubleshooting](#troubleshooting)
 
 ---
@@ -129,8 +130,11 @@ pnpm run dev:regions  # four game servers (local/sa/us-east/eu :9208-9211) + dir
 > so it reports "running" when nothing is listening. That combination has already
 > caused a physics diagnostic to report `PASS` against a dead server.
 
-Restart the game server after editing anything in `server/` or
-`src/game/simulation/` — `tsx` does not hot-reload.
+Restart the game server after editing anything in `server/`, `lan/`,
+`src/game/simulation/`, `src/game/characters/`, `src/game/training/`, or
+`src/game/online/wire.ts` — `tsx` does not hot-reload. A wire change with a
+stale server and fresh client surfaces as melee prediction desyncs rather than
+a wire error.
 
 ---
 
@@ -513,12 +517,30 @@ npx vitest run
 
 ---
 
+## Asset, audio & map commands
+
+```bash
+pnpm map:pr <id>                                   # open a PR for maps/<id>/ with gh (--dry-run, --record)
+.venv/bin/python scripts/tilesets/generate.py      # regenerate platform art & src/game/maps/propCatalog.json from scripts/tilesets/props.py (see scripts/tilesets/CONTRACT.md)
+.venv/bin/python scripts/tilesets/themes.py        # regenerate Castle/Meadow/Snow tilesets (run after generate.py)
+python3 scripts/make-audio.py                      # re-render music loops from MIDI sources -> public/audio/
+python3 scripts/make-potg-art.py                   # regenerate PotG ceremony sunburst and medal
+.venv/bin/python scripts/make-logo.py              # regenerate solarpunk badge (public/assets/logo*.png + art/logo/)
+python3 scripts/make-anands-art.py                 # cut Anands' dragon ride from boards (--legacy for old strips)
+python3 scripts/make-hero-art.py <hero>            # render hero from art/<hero>/<hero>.blend (lia|jeffs|anands|ibiriki, needs Blender)
+python3 scripts/make-smoke-grenade-art.py          # render Jeffs' smoke canister -> tumble strip smoke-grenade.png
+python3 scripts/cut-turnaround.py <board> <out>    # split Gemini T-pose turnaround into Tripo multi-view inputs
+tsx scripts/record-gameplay.ts                     # record busiest 30s of AI deathmatch -> media/ (MP4 + WebP)
+```
+
+---
+
 ## Troubleshooting
 
 | Symptom | Cause and fix |
 |---|---|
 | "Connecting..." never clears | Game server is down. `pnpm run dev:herdr:status`, or `curl -s -o /dev/null -w "%{http_code}" -X POST http://localhost:9208/.wrtc/v2/connections` |
 | Online run reports `INVALID: no server snapshots received` | The harness caught a dead server — start it and re-run |
-| Server changes have no effect | `tsx` does not hot-reload; restart `pnpm run dev:server` |
-| Port already in use | A previous background server survived. `pnpm run dev:herdr:down`, or `pkill -f "tsx server/index.ts"` |
+| Server changes have no effect | `tsx` does not hot-reload; restart `pnpm run dev:server` (or `dev:herdr`) |
+| Port already in use / stale server | A dead dev pane behind a zombie process can make `dev:herdr` report `ready :9208` while the new server exited with `EADDRINUSE` — check `tsx scripts/dev-herdr.ts logs server`, run `pnpm run dev:herdr:down`, or find survivors with `pgrep -af "tsx server"`. **Never** run `pkill -f "tsx server/index.ts"`: it matches its own shell and kills it mid-chain |
 | Both fighters idle in AI vs AI | Check `xRange`/`yRange` in the diagnostic — a fighter may be stuck on geometry |

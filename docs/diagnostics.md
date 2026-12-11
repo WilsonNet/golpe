@@ -34,25 +34,50 @@ Never route a probe through a remote or MCP browser.
 
 ```bash
 pnpm run dev:herdr                               # both servers in visible panes
-node scripts/diagnose.ts                       # offline + online, 8s each
-node scripts/diagnose.ts --mode=online --runs=3  # the canonical duel
-node scripts/diagnose.ts --mode=online --ultCharge=100  # bots cast their ultimates
-node scripts/deathmatch-probe.ts               # sixteen AI fighters, played to a winner
-node scripts/tdm-probe.ts                      # two sides, wipe-out rounds, no friendly fire
-node scripts/tdm-probe.ts --ultCharge=100      # ... and the teams throw black holes
-node scripts/cp-probe.ts                       # five control points: captures, forward spawns, overtime
-node scripts/probe-online.ts                   # dump one online client's console
-node scripts/verify-modes.ts                   # smoke-check every launch mode
-node scripts/aim-probe.ts                      # cursor, facing and shot direction, at dpr 1 and 2
-node scripts/training-probe.ts                 # one interaction at a time, against a scripted dummy
-node scripts/controls-probe.ts                 # key bindings, the Esc menu and a rebind
-tsx scripts/pad-probe.ts                      # controller aim and a gamepad
-tsx scripts/deck-probe.ts                     # the two-thumb deck: layout gates and real sequences
-node scripts/sky-probe.ts                      # the Waterfront: loaded, animated, parallax, movers and loops
-node scripts/readability-probe.ts              # fighter vs background: value, silhouette and detail
-node scripts/logo-probe.ts                     # the wordmark badge: contrast, five letters, stroke, crispness
-node scripts/tiles-probe.ts                    # platform atlas, Art/Flat live switch, skybox independence
+tsx scripts/diagnose.ts                          # offline + online, 8s each
+tsx scripts/diagnose.ts --mode=online --runs=3   # the canonical duel (--screens=N for wide arenas)
+tsx scripts/diagnose.ts --mode=online --ultCharge=100  # bots cast their ultimates
+tsx scripts/deathmatch-probe.ts                  # sixteen AI fighters, played to a winner (--screens=N for wide arenas)
+tsx scripts/tdm-probe.ts                         # two sides, wipe-out rounds, no friendly fire
+tsx scripts/tdm-probe.ts --ultCharge=100         # ... and the teams throw black holes
+tsx scripts/cp-probe.ts                          # five control points: captures, forward spawns, overtime
+tsx scripts/probe-online.ts                      # dump one online client's console
+tsx scripts/verify-modes.ts                      # smoke-check every launch mode
+tsx scripts/aim-probe.ts                         # cursor, facing and shot direction, at dpr 1 and 2
+tsx scripts/pad-probe.ts                         # controller aim and a gamepad
+tsx scripts/deck-probe.ts                        # the two-thumb deck: layout gates and real sequences
+tsx scripts/controls-probe.ts                    # key bindings, the Esc menu and a rebind
+tsx scripts/training-probe.ts                    # one interaction at a time, against a scripted dummy
+tsx scripts/training-probe.ts --hero=anands      # ... as the dagger (its rows are dagger-only)
+tsx scripts/ibiriki-probe.ts                     # Ibiriki: hews, Sunder through a guard, axes, bloodlust, Rupture
+tsx scripts/tutorial-probe.ts                    # guided course: staging and persisted progress (--play for all drills)
+tsx scripts/menu-probe.ts                        # root menu: riso bill, every click a URL, boots a match
+tsx scripts/movelist-probe.ts                    # move list: every preview lands its move on target dummies
+tsx scripts/dash-probe.ts                        # double-tap dash delivery at a forced frame rate
+tsx scripts/connection-probe.ts                  # server dies mid-match: lost-connection prompt and Rejoin
+tsx scripts/ping-probe.ts                        # scoreboard ping: data-channel RTT, zero HTTP requests
+pnpm run lan:probe                               # packaged LAN binary seats two clients through one port
+pnpm run lan:ui                                  # LAN host room is badged LAN and pinned first
+pnpm run lan:discovery                           # two LAN packs: one hosts, the other discovers over mDNS
+pnpm run check:protocol                          # fail a wire change that forgot PROTOCOL_VERSION
+tsx scripts/screens-probe.ts                     # ?screen=N room: spawn spread + follow camera
+tsx scripts/ultimate-probe.ts                    # black hole: hold to aim, release to cast, freeze, capture
+tsx scripts/potg-probe.ts                        # play of the game: reel, camera edit, podium waiting
+tsx scripts/audio-probe.ts                       # sound loop: music latches, combat sfx fire, mixer persists
+tsx scripts/smoke-probe.ts                       # owner's smoke is readable: bloom, pale haze, footprint ring, enemy wall
+tsx scripts/sky-probe.ts                         # Waterfront: loaded, animated, parallax, movers and loops
+tsx scripts/readability-probe.ts                 # fighter vs background: value, silhouette and detail
+tsx scripts/logo-probe.ts                        # wordmark badge: contrast, five letters, stroke, crispness
+tsx scripts/tiles-probe.ts                       # platform atlas, Art/Flat live switch, skybox independence
+tsx scripts/mapmaker-probe.ts                    # map maker: edit, theme, checks, play-test, publish sheet (--save: write maps/)
+tsx scripts/decor-probe.ts                       # decorations + vertical maps: drawer, attach rules, Row brush, Prettify, 3-row tower
+tsx scripts/art-probe.ts --hero=jeffs            # rendered hero clips drawn: zero fallbacks, gun tracks aim
+tsx scripts/record-gameplay.ts                   # record busiest 30s of AI deathmatch -> media/ (MP4 + WebP)
 ```
+
+Both `diagnose.ts` and `deathmatch-probe.ts` accept `--screens=N` to run their
+measurement on a wide arena — the follow camera and wide-world spawns are part
+of what they must prove.
 
 ## The readability probe
 

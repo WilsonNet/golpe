@@ -102,7 +102,7 @@ rot unnoticed.
 | File | Answers |
 |---|---|
 | `specs/` | **What the game should do**, in English |
-| `AGENTS.md` | How to work in this repo: invariants, architecture, commands |
+| `AGENTS.md` | Lean index (< 24 KB for `agy`): one-line invariants, core commands, pointers to specs/docs/skills |
 | `.agents/skills/*` | How to carry out a specific workflow |
 | Code comments | Why *this* line is the way it is |
 

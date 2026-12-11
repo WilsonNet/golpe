@@ -182,10 +182,15 @@ Measured verdicts, not folklore:
 
 Every tidying day ends by re-reading the markdown:
 
-- **AGENTS.md is an index** — one-liners pointing at specs/docs/skills. If a
-  paragraph grows beyond two lines, it belongs in the doc it links and the
-  AGENTS.md line should be the pointer. Verify the commands block still names
-  every script and the skills list matches `.agents/skills/`.
+- **AGENTS.md is an index under 24,000 bytes** (`wc -c AGENTS.md`, target
+  `<= 22000`) — `agy` caps each rule file at **24,000 bytes** and silently
+  truncates on line boundaries past that, cutting off `## Commands` and
+  `## Skills`. Keep entries in `AGENTS.md` as one-liners pointing at
+  specs/docs/skills: if a paragraph grows beyond two lines, move it to the doc
+  it links and leave a pointer. Keep core commands in `AGENTS.md`, full
+  probe/generator catalogues in `docs/diagnostics.md` and
+  `docs/running-the-game.md`, and verify the skills list still matches
+  `.agents/skills/`.
 - **Stray files die.** This session deleted a tracked `README copy.md` from a
   completely different project (it had been living in git for who knows how
   long) and the gitignored `fight-logs*.txt` dumps.
