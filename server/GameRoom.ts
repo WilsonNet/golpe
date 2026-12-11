@@ -113,12 +113,15 @@ import { BERSERK_HOLD_RANGE_PX } from "../src/tweakables/passive.js";
 import {
 	aliveCounts,
 	balanceTeam,
+	balanceTeamFor,
 	hostile,
 	type MatchMode,
+	planAutoBalance,
 	ROUND_FREEZE_MS,
 	ROUND_RESET_DELAY_MS,
 	roundResult,
 	TDM_SCORE_LIMIT,
+	type TeamBalanceMember,
 	type TeamId,
 	teamAhead,
 	teamCounts,
@@ -982,8 +985,10 @@ export class GameRoom {
 
 	/** The room's creator — the first human to join. Null until someone does. */
 	private creatorId: string | null = null;
-	/** Who may manage bots mid-match. The creator is always one. */
+	/** Who may manage bots and auto-balance mid-match. The creator is always one. */
 	private admins = new Set<string>();
+	/** Opt-in team auto-balance (humans with humans, bots with bots). */
+	private autoBalance: boolean;
 
 	constructor(
 		id: string,
@@ -1001,10 +1006,12 @@ export class GameRoom {
 			probe?: boolean;
 			password?: string | null;
 			unlisted?: boolean;
+			autoBalance?: boolean;
 		} = {},
 	) {
 		this.id = id;
 		this.mode = rules.mode ?? "ffa";
+		this.autoBalance = this.mode !== "ffa" && Boolean(rules.autoBalance);
 		this.probe = Boolean(rules.probe);
 		this.passwordHash =
 			rules.password === undefined || rules.password === null
@@ -1201,23 +1208,24 @@ export class GameRoom {
 	 * itself stays allowed (the invariants bless the deliberate, visible
 	 * teleport); the state it would break is not.
 	 */
-	private switchTeam(playerId: string, team: TeamId): boolean {
-		if (this.mode === "ffa") return false;
-		const p = this.players.get(playerId);
-		if (!p || p.team === team) return false;
-		if (
+	private isTeamSwitchLocked(p: ConnectedPlayer): boolean {
+		return (
 			p.state.stunTimer > 0 ||
 			p.state.rootTimer > 0 ||
 			p.state.plungeStuckTimer > 0 ||
 			p.state.dragonTimer > 0 ||
 			p.state.knockdownTimer > 0 ||
 			p.state.knockdownPendingTimer > 0
-		) {
-			return false;
-		}
-		const old = p.team;
+		);
+	}
+
+	private movePlayerToTeam(
+		p: ConnectedPlayer,
+		team: TeamId,
+		teleport: boolean,
+	): void {
 		p.team = team;
-		if (p.alive) {
+		if (teleport && p.alive) {
 			const spawn = this.spawnFor(team);
 			p.state.x = spawn.x;
 			p.state.y = spawn.y;
@@ -1240,6 +1248,45 @@ export class GameRoom {
 			p.state.rootTimer = 0;
 			p.state.knockdownPendingTimer = 0;
 		}
+	}
+
+	private balanceMembers(ignoreLocks = false): TeamBalanceMember[] {
+		return [...this.players.values()]
+			.filter((p) => p.dummy === null)
+			.map((p) => ({
+				id: p.id,
+				team: p.team,
+				bot: p.brain !== null,
+				alive: p.alive,
+				locked: ignoreLocks ? false : this.isTeamSwitchLocked(p),
+			}));
+	}
+
+	private applyAutoBalance(ignoreLocks = false, teleport = true): boolean {
+		if (!this.autoBalance || this.mode === "ffa" || this.isTrainingRoom) {
+			return false;
+		}
+		const moves = planAutoBalance(this.balanceMembers(ignoreLocks));
+		if (moves.length === 0) return false;
+		let moved = false;
+		for (const mv of moves) {
+			const p = this.players.get(mv.id);
+			if (!p || p.team === mv.to) continue;
+			this.movePlayerToTeam(p, mv.to, teleport);
+			console.log(`[TEAM] auto-balance ${p.name} ${mv.from} -> ${mv.to}`);
+			moved = true;
+		}
+		if (moved) this.broadcastRoster();
+		return moved;
+	}
+
+	private switchTeam(playerId: string, team: TeamId): boolean {
+		if (this.mode === "ffa" || this.autoBalance) return false;
+		const p = this.players.get(playerId);
+		if (!p || p.team === team) return false;
+		if (this.isTeamSwitchLocked(p)) return false;
+		const old = p.team;
+		this.movePlayerToTeam(p, team, true);
 		console.log(`[TEAM] ${p.name} switches ${old} -> ${team}`);
 		this.broadcastRoster();
 		return true;
@@ -1248,8 +1295,11 @@ export class GameRoom {
 	private addBotOnTeam(team: TeamId | null): boolean {
 		if (this.isFull) return false;
 		let spawnTeam = team;
-		if (spawnTeam === null && this.mode !== "ffa") spawnTeam = this.nextTeam();
-		else if (this.mode === "ffa") spawnTeam = null;
+		if (this.mode !== "ffa" && (spawnTeam === null || this.autoBalance)) {
+			spawnTeam = this.nextTeam(true);
+		} else if (this.mode === "ffa") {
+			spawnTeam = null;
+		}
 		const id = `bot-${++this.serverSeatSerial}`;
 		this.channelIds.push(id);
 		const hero = this.botHeroFor();
@@ -1264,9 +1314,10 @@ export class GameRoom {
 		);
 		slot.state.freezeTimer = this.roundFreezeMs;
 		this.players.set(id, slot);
+		if (this.autoBalance) this.applyAutoBalance();
 		this.broadcastRoster();
 		console.log(
-			`[BOTS] added bot ${slot.name} to ${spawnTeam ?? "ffa"} (now ${this.playerCount})`,
+			`[BOTS] added bot ${slot.name} to ${slot.team ?? "ffa"} (now ${this.playerCount})`,
 		);
 		return true;
 	}
@@ -1274,20 +1325,38 @@ export class GameRoom {
 	private removeBotOnTeam(team: TeamId | null): boolean {
 		let bots = [...this.players.values()].filter((p) => p.brain !== null);
 		if (bots.length === 0) return false;
-		if (team !== null && this.mode !== "ffa") {
+		if (team !== null && this.mode !== "ffa" && !this.autoBalance) {
 			// A named side means exactly that side: removing the *other* team's
 			// bot because the asked side had none is not what the request said.
 			const tBots = bots.filter((p) => p.team === team);
 			if (tBots.length === 0) return false;
 			bots = tBots;
 		} else if (this.mode !== "ffa") {
-			// Prefer the larger side, so removal balances rather than empties one side.
-			const counts = teamCounts(this.members());
-			const larger =
-				counts[0] !== counts[1] ? (counts[0]! > counts[1]! ? 0 : 1) : null;
-			if (larger !== null) {
-				const lBots = bots.filter((p) => p.team === larger);
-				if (lBots.length > 0) bots = lBots;
+			if (this.autoBalance) {
+				const b0 = bots.filter((p) => p.team === 0).length;
+				const b1 = bots.filter((p) => p.team === 1).length;
+				const counts = teamCounts(this.members());
+				const preferTeam: TeamId | null =
+					b0 !== b1
+						? b0 > b1
+							? 0
+							: 1
+						: counts[0] !== counts[1]
+							? (counts[0]! > counts[1]! ? 0 : 1)
+							: null;
+				if (preferTeam !== null) {
+					const pBots = bots.filter((p) => p.team === preferTeam);
+					if (pBots.length > 0) bots = pBots;
+				}
+			} else {
+				// Prefer the larger side, so removal balances rather than empties one side.
+				const counts = teamCounts(this.members());
+				const larger =
+					counts[0] !== counts[1] ? (counts[0]! > counts[1]! ? 0 : 1) : null;
+				if (larger !== null) {
+					const lBots = bots.filter((p) => p.team === larger);
+					if (lBots.length > 0) bots = lBots;
+				}
 			}
 		}
 		const victim = bots[0];
@@ -1396,8 +1465,11 @@ export class GameRoom {
 	 * `null` in a free-for-all, which is what makes every team rule inert there —
 	 * see `hostile`.
 	 */
-	private nextTeam(): TeamId | null {
+	private nextTeam(isBot = false): TeamId | null {
 		if (this.mode === "ffa") return null;
+		if (this.autoBalance) {
+			return balanceTeamFor(this.balanceMembers(true), isBot);
+		}
 		return balanceTeam(teamCounts(this.members()));
 	}
 
@@ -1460,7 +1532,7 @@ export class GameRoom {
 			this.names,
 		);
 		this.channelIds.push(id);
-		const team = this.nextTeam();
+		const team = this.nextTeam(false);
 		const slot = this.newSlot(
 			id,
 			name,
@@ -1602,10 +1674,25 @@ export class GameRoom {
 			this.broadcastRoster();
 		});
 
+		// Auto team balance: any admin may toggle on or off mid-match.
+		channel.on("auto-balance", (data: unknown) => {
+			if (!this.isAdmin(id) || this.mode === "ffa") return;
+			const enabled = (data as { enabled?: unknown } | null)?.enabled;
+			if (typeof enabled !== "boolean") return;
+			if (this.autoBalance === enabled) return;
+			this.autoBalance = enabled;
+			console.log(
+				`[TEAM] auto-balance ${enabled ? "on" : "off"} (by ${this.players.get(id)?.name ?? id})`,
+			);
+			if (enabled) this.applyAutoBalance();
+			this.broadcastRoster();
+		});
+
 		channel.onDisconnect(() => {
 			this.removePlayer(id);
 		});
 
+		if (this.autoBalance) this.applyAutoBalance();
 		this.broadcastRoster();
 		return true;
 	}
@@ -1621,11 +1708,18 @@ export class GameRoom {
 	private freeBotSlot(): boolean {
 		const bots = [...this.players.values()].filter((p) => p.brain !== null);
 		const counts = teamCounts(this.members());
+		const botCountFor = (t: number) =>
+			bots.filter((b) => (b.team ?? 0) === t).length;
 		const bot =
 			this.mode !== "ffa"
-				? [...bots].sort(
-						(a, b) => (counts[b.team ?? 0] ?? 0) - (counts[a.team ?? 0] ?? 0),
-					)[0]
+				? [...bots].sort((a, b) => {
+						if (this.autoBalance) {
+							const bDiff =
+								botCountFor(b.team ?? 0) - botCountFor(a.team ?? 0);
+							if (bDiff !== 0) return bDiff;
+						}
+						return (counts[b.team ?? 0] ?? 0) - (counts[a.team ?? 0] ?? 0);
+					})[0]
 				: bots[0];
 		if (!bot) return false;
 		this.removePlayer(bot.id);
@@ -2137,6 +2231,9 @@ export class GameRoom {
 		// thrower's life, so a departing slot takes them off the floor too.
 		this.bullets = this.bullets.filter((b) => b.ownerId !== id);
 		this.axes = sweepAxesOf(this.axes, id);
+		if (this.autoBalance && this.mode !== "ffa" && this.phase === "live") {
+			this.applyAutoBalance();
+		}
 		this.broadcastRoster();
 	}
 
@@ -2195,6 +2292,7 @@ export class GameRoom {
 							this.controlCaptures,
 						)
 					: null,
+			autoBalance: this.autoBalance,
 		};
 	}
 
@@ -5247,6 +5345,9 @@ export class GameRoom {
 		if (this.mode === "5cp") {
 			this.controlPoints = initialControlPoints();
 			this.controlOvertime = false;
+		}
+		if (this.autoBalance && this.mode !== "ffa" && !cfg) {
+			this.applyAutoBalance(true, false);
 		}
 		// Spawns are chosen one at a time against the points already handed out, so
 		// a match never starts with two fighters inside each other — which the

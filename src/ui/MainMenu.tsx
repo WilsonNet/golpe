@@ -133,6 +133,8 @@ interface HostSettings {
 	 * key.
 	 */
 	sharePasswordInLink: boolean;
+	/** `?autoBalance=true` — keep humans and bots split evenly between sides. */
+	autoBalance: boolean;
 }
 
 const DEFAULT_SETTINGS: HostSettings = {
@@ -148,6 +150,7 @@ const DEFAULT_SETTINGS: HostSettings = {
 	isPrivate: false,
 	password: "",
 	sharePasswordInLink: false,
+	autoBalance: false,
 };
 
 /** The empty request — the base every menu choice adds one thing to. */
@@ -174,6 +177,7 @@ const NOTHING: LaunchParams = {
 	map: null,
 	password: null,
 	isPrivate: false,
+	autoBalance: false,
 };
 
 export function MainMenu({
@@ -862,15 +866,18 @@ function HostForm({
 			ultCharge: settings.ultCharge > 0 ? settings.ultCharge : undefined,
 			password: shareInUrl ? password : null,
 			isPrivate,
+			autoBalance: settings.mode !== "ffa" && settings.autoBalance,
 		});
 	};
 
 	const isPrivate = settings.isPrivate || settings.password.trim() !== "";
+	const balanceTag =
+		settings.mode !== "ffa" && settings.autoBalance ? " · auto-balance" : "";
 
 	const summary = isControl
-		? `5 control points · first side to ${settings.scoreLimit} captures · ${formatMinutes(settings.timeLimitSec)}${settings.bots > 0 ? ` · ${settings.bots} bots` : ""}${isPrivate ? " · private" : ""}${settings.password.trim() !== "" ? " · passworded" : ""}`
+		? `5 control points · first side to ${settings.scoreLimit} captures · ${formatMinutes(settings.timeLimitSec)}${settings.bots > 0 ? ` · ${settings.bots} bots` : ""}${balanceTag}${isPrivate ? " · private" : ""}${settings.password.trim() !== "" ? " · passworded" : ""}`
 		: settings.mode === "tdm"
-			? `Team deathmatch · ${screens} screens · first side to ${settings.scoreLimit} rounds · ${settings.timeLimitSec}s of play per round fight, ${settings.freezeTime}s freezetime${settings.bots > 0 ? ` · ${settings.bots} bots` : ""}${isPrivate ? " · private" : ""}${settings.password.trim() !== "" ? " · passworded" : ""}`
+			? `Team deathmatch · ${screens} screens · first side to ${settings.scoreLimit} rounds · ${settings.timeLimitSec}s of play per round fight, ${settings.freezeTime}s freezetime${settings.bots > 0 ? ` · ${settings.bots} bots` : ""}${balanceTag}${isPrivate ? " · private" : ""}${settings.password.trim() !== "" ? " · passworded" : ""}`
 			: `Deathmatch · ${libraryMap ? `${libraryMap.spec.meta?.name} · ` : ""}${screens} ${screens === 1 ? "screen" : "screens"} · first to ${settings.scoreLimit} frags, or best score in ${formatMinutes(settings.timeLimitSec)}${settings.bots > 0 ? ` · ${settings.bots} bots` : ""}${isPrivate ? " · private" : ""}${settings.password.trim() !== "" ? " · passworded" : ""}`;
 
 	return (
@@ -1057,6 +1064,23 @@ function HostForm({
 					onChange={(val) => set({ bots: val })}
 				/>
 			</div>
+			{settings.mode !== "ffa" ? (
+				<div className="gd-field">
+					<label className="gd-field-label" htmlFor="gd-autobalance">
+						<input
+							id="gd-autobalance"
+							type="checkbox"
+							checked={settings.autoBalance}
+							onChange={(e) => set({ autoBalance: e.target.checked })}
+						/>{" "}
+						Auto-balance teams
+					</label>
+					<p className="gd-field-note">
+						Keep humans and bots split evenly between sides. Admins can toggle
+						this mid-match.
+					</p>
+				</div>
+			) : null}
 			<div className="gd-field">
 				<label className="gd-field-label" htmlFor="gd-score-limit">
 					{isControl

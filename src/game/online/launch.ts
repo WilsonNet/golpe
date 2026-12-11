@@ -119,6 +119,11 @@ export interface LaunchParams {
 	 * A passworded room is unlisted whether this is set or not.
 	 */
 	isPrivate: boolean;
+	/**
+	 * `?autoBalance=true` — opt-in team auto-balance (humans with humans, bots
+	 * with bots). Creator-only at launch; togglable mid-match by any admin.
+	 */
+	autoBalance: boolean;
 }
 
 /**
@@ -160,6 +165,7 @@ const LAUNCH_KEYS = [
 	"map",
 	"password",
 	"private",
+	"autoBalance",
 ] as const;
 
 const LAUNCH_KEY_SET = new Set<string>(LAUNCH_KEYS);
@@ -232,6 +238,7 @@ export function parseLaunchParams(search: string): LaunchParams {
 		map: parseMapParam(params.get("map")),
 		password: parsePassword(params.get("password")),
 		isPrivate: params.get("private") === "true",
+		autoBalance: params.get("autoBalance") === "true",
 	};
 }
 
@@ -323,5 +330,6 @@ export function serializeLaunchParams(params: LaunchParams): string {
 	if (params.map !== null) url.set("map", params.map);
 	if (params.password !== null) url.set("password", params.password);
 	if (params.isPrivate) url.set("private", "true");
+	if (params.autoBalance) url.set("autoBalance", "true");
 	return url.toString();
 }

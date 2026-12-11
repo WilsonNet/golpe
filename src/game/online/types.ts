@@ -324,6 +324,8 @@ export interface TeamStatus {
 	 * server agreed, and ownership decides where a whole side respawns.
 	 */
 	control: ControlStatus | null;
+	/** Opt-in auto-balance: keeps humans and bots split evenly between sides. */
+	autoBalance?: boolean;
 }
 
 /** A black hole grenade in flight. Server-owned, like a bullet. */

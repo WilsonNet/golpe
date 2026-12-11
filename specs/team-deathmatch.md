@@ -132,13 +132,22 @@ in every client's queue.
   the same way and a probe can assert the split. A player may change their own
   side at any time from the Esc menu's Teams & Bots panel (see *Choosing sides*
   below) — the server moves them immediately and teleports a live fighter to the
-  new spawn, so the automatic balance only decides where the *next* joiner goes.
-- **The server never reassigns a side by itself.** Auto-balancing a live match
-  by moving somebody across would hand the round they are standing in to the
-  other side.
+  new spawn, so the automatic balance only decides where the *next* joiner goes
+  unless **Auto-balance teams** is enabled.
+- **Auto-balance teams (`?autoBalance=true`, opt-in, default OFF).** When
+  enabled — either before launch in the Host form or mid-match by any admin in
+  Esc → Teams & Bots — the server keeps humans balanced with humans and bots
+  balanced with bots (`|H0 - H1| <= 1`, `|B0 - B1| <= 1`, and
+  `|(H0 + B0) - (H1 + B1)| <= 1`) on every toggle, join, leave, bot add/remove,
+  and round reset (`balanceTeamFor` / `planAutoBalance`). For example, 2 humans
+  and 2 bots settle to 1 human + 1 bot per side. Moves are kept minimal, dead
+  fighters are moved before living ones, and fighters mid-punish (stun, root,
+  knockdown, dragon ride, plunge-stuck) are skipped and balanced at the next
+  round reset. While auto-balance is ON, manual side switching is disabled.
 - **A bot gives up its seat from the larger side.** The human taking it is
-  assigned to the smaller one, so evicting at random would seat every arriving
-  human beside the bot that just left and the room would drift 9v7.
+  assigned to the smaller one (or the smaller human side under auto-balance), so
+  evicting at random would seat every arriving human beside the bot that just
+  left and the room would drift 9v7.
 - Teams travel **in the snapshot, beside `hp`** — not in the roster. They are an
   argument to `tickPlayer`: the black hole's friendly-fire rule is applied on the
   client for every fighter it predicts and replayed on every reconciliation, and
@@ -381,24 +390,27 @@ failure rather than a clean run.
 ## Choosing sides and Player vs Bots
 
 **Sides are chosen, not assigned forever.** The server seats the next joiner on
-the smaller side (`balanceTeam`), but any player in a team room may switch sides
-at any time from the Esc menu's **Teams & Bots** panel — the same place that
-controls bots. A switch changes `team` immediately (the snapshot carries it, so
-every client's next `tickPlayer` already uses the new friendly-fire rule) and
-teleports a live fighter to its new side's spawn with the same HP, so a switch
-does not heal, kill, or carry the old position across. Use the freezetime
-between rounds to stack one side for a **Player vs Bots** match, then fill the
-other side with bots.
+the smaller side (`balanceTeam`), or by human/bot parity when **Auto-balance
+teams** is enabled. While auto-balance is OFF (the default), any player in a team
+room may switch sides at any time from the Esc menu's **Teams & Bots** panel —
+the same place that controls bots. A switch changes `team` immediately (the
+snapshot carries it, so every client's next `tickPlayer` already uses the new
+friendly-fire rule) and teleports a live fighter to its new side's spawn with
+the same HP, so a switch does not heal, kill, or carry the old position across.
+Use the freezetime between rounds to stack one side for a **Player vs Bots**
+match, then fill the other side with bots.
 
-**Bots are managed mid-match, by whoever the room trusts.** The room's creator
-is its first admin; only admins may add or remove server bots while the match
-runs. The creator may promote any other human to admin (and demote them) from
-the same panel; a leaving creator passes the crown to the next human so the
-room never ends up admin-less. Adding a bot respects the side you choose — `+`
-for auto (the smaller side), `+ AZURE` / `+ EMBER` for a specific one — so a
-3-human group can stack AZURE and add the opposition to EMBER without ever
-leaving the match. Removing a bot prefers the larger side, so `−` keeps the
-room balanced.
+**Bots and auto-balance are managed mid-match by whoever the room trusts.**
+The room's creator is its first admin; only admins may toggle **Auto-balance
+teams** or add/remove server bots while the match runs. The creator may promote
+any other human to admin (and demote them) from the same panel; a leaving
+creator passes the crown to the next human so the room never ends up admin-less.
+When auto-balance is OFF, adding a bot respects the side you choose — `+` for
+auto (the smaller side), `+ AZURE` / `+ EMBER` for a specific one — so a 3-human
+group can stack AZURE and add the opposition to EMBER without ever leaving the
+match, and removing a bot prefers the larger side. When auto-balance is ON,
+manual team chips are disabled, per-side bot buttons hide, and `+ Bot` / `− Bot`
+keep both humans and bots split evenly between sides.
 
 Non-admins see the same panel but with disabled controls and the roster still
 readable, so everybody can see who is on which side and who can manage the

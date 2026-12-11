@@ -283,6 +283,8 @@ export function createGameServer(options: GameServerOptions = {}): GameServer {
 		 * sent back.
 		 */
 		map?: unknown;
+		/** Opt-in team auto-balance (`?autoBalance=true`). Creator-only at launch. */
+		autoBalance?: unknown;
 	}
 
 	function clamp(
@@ -394,6 +396,7 @@ export function createGameServer(options: GameServerOptions = {}): GameServer {
 			probe?: boolean;
 			password?: string | null;
 			unlisted?: boolean;
+			autoBalance?: boolean;
 		},
 	): GameRoom {
 		const room = new GameRoom(id, rules);
@@ -569,6 +572,7 @@ export function createGameServer(options: GameServerOptions = {}): GameServer {
 					// A passworded room is unlisted either way; `GameRoom` enforces
 					// the implication, so this only carries the creator's own ask.
 					unlisted: msg.private === true,
+					autoBalance: msg.autoBalance === true,
 				});
 			} else if (!room.checkPassword(msg.password)) {
 				// A locked room answers with the lock, not with a seat — and not with

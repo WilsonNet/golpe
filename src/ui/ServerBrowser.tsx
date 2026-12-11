@@ -463,6 +463,7 @@ export function ServerBrowser({
 													map: null,
 													password: null,
 													isPrivate: false,
+													autoBalance: false,
 												})
 											}
 										>

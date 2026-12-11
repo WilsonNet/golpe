@@ -9,6 +9,7 @@
  * `scripts/tdm-probe.ts` against a real server.
  */
 
+import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
 import {
 	buildWorld,
@@ -19,13 +20,16 @@ import {
 import {
 	aliveCounts,
 	balanceTeam,
+	balanceTeamFor,
 	hostile,
+	planAutoBalance,
 	ROUND_FREEZE_MS,
 	ROUND_RESET_DELAY_MS,
 	roundResult,
 	sameTeam,
 	TDM_MIN_SCREENS,
 	TDM_SCORE_LIMIT,
+	type TeamBalanceMember,
 	type TeamId,
 	teamAhead,
 	teamCounts,
@@ -77,6 +81,165 @@ describe("balancing", () => {
 		}
 		const [a, b] = teamCounts(members);
 		expect(Math.abs((a ?? 0) - (b ?? 0))).toBe(1);
+	});
+});
+
+describe("auto-balance (humans with humans, bots with bots)", () => {
+	const bMember = (
+		id: string,
+		team: TeamId | null,
+		bot: boolean,
+		alive = true,
+		locked = false,
+	): TeamBalanceMember => ({ id, team, bot, alive, locked });
+
+	const applyMoves = (
+		members: TeamBalanceMember[],
+		moves: ReturnType<typeof planAutoBalance>,
+	) => {
+		const next = members.map((m) => ({ ...m }));
+		for (const mv of moves) {
+			const target = next.find((m) => m.id === mv.id);
+			if (target) target.team = mv.to;
+		}
+		return next;
+	};
+
+	it("splits 2 humans and 2 bots into 1 human + 1 bot per team on arrival", () => {
+		const arrived: TeamBalanceMember[] = [];
+		for (const [id, bot] of [
+			["h1", false],
+			["h2", false],
+			["b1", true],
+			["b2", true],
+		] as const) {
+			const team = balanceTeamFor(arrived, bot);
+			arrived.push(bMember(id, team, bot));
+		}
+		expect(arrived.filter((m) => m.team === 0 && !m.bot)).toHaveLength(1);
+		expect(arrived.filter((m) => m.team === 0 && m.bot)).toHaveLength(1);
+		expect(arrived.filter((m) => m.team === 1 && !m.bot)).toHaveLength(1);
+		expect(arrived.filter((m) => m.team === 1 && m.bot)).toHaveLength(1);
+	});
+
+	it("rebalances 2 stacked humans vs 2 bots into half human, half bot per team", () => {
+		const members = [
+			bMember("h1", 0, false),
+			bMember("h2", 0, false),
+			bMember("b1", 1, true),
+			bMember("b2", 1, true),
+		];
+		const moves = planAutoBalance(members);
+		const after = applyMoves(members, moves);
+		expect(after.filter((m) => m.team === 0 && !m.bot)).toHaveLength(1);
+		expect(after.filter((m) => m.team === 0 && m.bot)).toHaveLength(1);
+		expect(after.filter((m) => m.team === 1 && !m.bot)).toHaveLength(1);
+		expect(after.filter((m) => m.team === 1 && m.bot)).toHaveLength(1);
+		expect(planAutoBalance(after)).toEqual([]);
+	});
+
+	it("balances 3 humans + 1 bot into 2H vs 1H+1B with minimal human moves", () => {
+		const members = [
+			bMember("h1", 0, false),
+			bMember("h2", 0, false),
+			bMember("h3", 1, false),
+			bMember("b1", 0, true),
+		];
+		const after = applyMoves(members, planAutoBalance(members));
+		// Optimal: 0 human moves (2H on AZURE, 1H+1B on EMBER) -> only b1 moves.
+		expect(after.filter((m) => m.team === 0)).toHaveLength(2);
+		expect(after.filter((m) => m.team === 1)).toHaveLength(2);
+		expect(after.find((m) => m.id === "b1")?.team).toBe(1);
+		expect(after.find((m) => m.id === "h1")?.team).toBe(0);
+		expect(after.find((m) => m.id === "h2")?.team).toBe(0);
+		expect(after.find((m) => m.id === "h3")?.team).toBe(1);
+	});
+
+	it("balances 3 humans + 3 bots into 2H+1B vs 1H+2B", () => {
+		const members = [
+			bMember("h1", 0, false),
+			bMember("h2", 0, false),
+			bMember("h3", 0, false),
+			bMember("b1", 1, true),
+			bMember("b2", 1, true),
+			bMember("b3", 1, true),
+		];
+		const after = applyMoves(members, planAutoBalance(members));
+		const t0H = after.filter((m) => m.team === 0 && !m.bot).length;
+		const t1H = after.filter((m) => m.team === 1 && !m.bot).length;
+		const t0B = after.filter((m) => m.team === 0 && m.bot).length;
+		const t1B = after.filter((m) => m.team === 1 && m.bot).length;
+		expect(t0H).toBe(2);
+		expect(t1H).toBe(1);
+		expect(t0B).toBe(1);
+		expect(t1B).toBe(2);
+		expect(t0H + t0B).toBe(3);
+		expect(t1H + t1B).toBe(3);
+	});
+
+	it("prefers moving dead fighters before alive ones and skips locked fighters", () => {
+		const members = [
+			bMember("h1", 0, false, true, true),
+			bMember("h2", 0, false, true, false),
+			bMember("h3", 0, false, false, false),
+			bMember("h4", 0, false, true, false),
+		];
+		const moves = planAutoBalance(members);
+		// Need 2 moves from team 0 -> 1. Dead h3 moves first, then later-seated alive h4. Locked h1 stays.
+		expect(moves.map((m) => m.id)).toEqual(["h3", "h4"]);
+		expect(moves.some((m) => m.id === "h1")).toBe(false);
+	});
+
+	test.prop([
+		fc.array(
+			fc.record({
+				team: fc.constantFrom<TeamId>(0, 1),
+				bot: fc.boolean(),
+				alive: fc.boolean(),
+			}),
+			{ maxLength: 16 },
+		),
+	])(
+		"always balances humans, bots, and totals within 1 and is idempotent",
+		(raw) => {
+			const members: TeamBalanceMember[] = raw.map((r, i) => ({
+				id: `p${i}`,
+				team: r.team,
+				bot: r.bot,
+				alive: r.alive,
+			}));
+			const after = applyMoves(members, planAutoBalance(members));
+			const h0 = after.filter((m) => m.team === 0 && !m.bot).length;
+			const h1 = after.filter((m) => m.team === 1 && !m.bot).length;
+			const b0 = after.filter((m) => m.team === 0 && m.bot).length;
+			const b1 = after.filter((m) => m.team === 1 && m.bot).length;
+			expect(Math.abs(h0 - h1)).toBeLessThanOrEqual(1);
+			expect(Math.abs(b0 - b1)).toBeLessThanOrEqual(1);
+			expect(Math.abs(h0 + b0 - (h1 + b1))).toBeLessThanOrEqual(1);
+			expect(planAutoBalance(after)).toEqual([]);
+		},
+	);
+
+	test.prop([
+		fc.array(
+			fc.record({
+				team: fc.constantFrom<TeamId>(0, 1),
+				bot: fc.boolean(),
+				alive: fc.boolean(),
+				locked: fc.boolean(),
+			}),
+			{ maxLength: 16 },
+		),
+	])("never moves locked fighters", (raw) => {
+		const members: TeamBalanceMember[] = raw.map((r, i) => ({
+			id: `p${i}`,
+			...r,
+		}));
+		const lockedIds = new Set(members.filter((m) => m.locked).map((m) => m.id));
+		const moves = planAutoBalance(members);
+		for (const mv of moves) {
+			expect(lockedIds.has(mv.id)).toBe(false);
+		}
 	});
 });
 

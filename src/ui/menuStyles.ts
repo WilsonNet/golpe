@@ -1563,6 +1563,12 @@ ${RISO_VARS}
 	opacity: 1;
 	max-width: 70ch;
 }
+:is(.gm-page, .gm-skin) .gd-autobalance-row {
+	margin-top: 12px;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
 :is(.gm-page, .gm-skin) .gd-note {
 	color: var(--gm-ink);
 	font-weight: 700;

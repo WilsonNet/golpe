@@ -441,6 +441,8 @@ declare global {
 		__sendBotRemove?: (team?: TeamId | null) => void;
 		/** Grant or revoke bot rights — creator only. */
 		__sendAdmin?: (targetId: string, admin: boolean) => void;
+		/** Toggle opt-in auto team balance — admins only. */
+		__sendAutoBalance?: (enabled: boolean) => void;
 		/**
 		 * The training room's controller: configure the dummy, drive the local
 		 * fighter, run a scenario, read a structured report.

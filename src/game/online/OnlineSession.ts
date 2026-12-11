@@ -512,6 +512,10 @@ export class OnlineSession {
 		this.manager.sendAdmin(targetId, admin);
 	}
 
+	requestAutoBalance(enabled: boolean) {
+		this.manager.sendAutoBalance(enabled);
+	}
+
 	get roster(): RosterEntry[] {
 		return [...this.nameById.values()];
 	}

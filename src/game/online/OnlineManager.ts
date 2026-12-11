@@ -187,6 +187,8 @@ export interface JoinOptions {
 	 * room properties — ignored by a room that already exists.
 	 */
 	isPrivate?: boolean;
+	/** `?autoBalance=true`: opt-in team auto-balance (humans with humans, bots with bots). */
+	autoBalance?: boolean;
 }
 
 export class OnlineManager {
@@ -281,6 +283,7 @@ export class OnlineManager {
 					...(join.botHero === undefined ? {} : { botHero: join.botHero }),
 					...(join.password === undefined ? {} : { password: join.password }),
 					...(join.isPrivate === undefined ? {} : { private: join.isPrivate }),
+					...(join.autoBalance ? { autoBalance: true } : {}),
 					// The LAN gate reads these; the hosted server ignores both. They
 					// are sent on every join rather than only when asked, because a
 					// stale page cannot know it is stale.
@@ -459,6 +462,12 @@ export class OnlineManager {
 	sendAdmin(targetId: string, admin: boolean) {
 		if (this.channel && this._connected) {
 			this.channel.emit("admin", { targetId, admin }, RELIABLE);
+		}
+	}
+
+	sendAutoBalance(enabled: boolean) {
+		if (this.channel && this._connected) {
+			this.channel.emit("auto-balance", { enabled }, RELIABLE);
 		}
 	}
 

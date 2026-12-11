@@ -437,6 +437,11 @@ export class Match {
 	 */
 	private privateRoom = false;
 	/**
+	 * `?autoBalance=true`: opt-in team auto-balance (humans with humans, bots
+	 * with bots). Creator-only at launch; togglable mid-match by any admin.
+	 */
+	private autoBalance = false;
+	/**
 	 * Which game server this match is played on.
 	 *
 	 * `?server=` names it outright (a cross-region link); otherwise the host
@@ -717,6 +722,7 @@ export class Match {
 			this.roomPassword = launch.password ?? stored;
 		}
 		this.privateRoom = launch.isPrivate;
+		this.autoBalance = launch.autoBalance;
 		const timeLimitSec = launch.timeLimitSec;
 		this.timeLimitMs =
 			timeLimitSec === undefined ? undefined : timeLimitSec * MS_PER_SECOND;
@@ -1074,6 +1080,10 @@ export class Match {
 			if (typeof m?.targetId !== "string" || typeof m?.admin !== "boolean")
 				return;
 			this.online?.requestAdmin(m.targetId, m.admin);
+		}) as never);
+		EventBus.on("auto-balance-toggle", ((enabled: unknown) => {
+			if (typeof enabled !== "boolean") return;
+			this.online?.requestAutoBalance(enabled);
 		}) as never);
 	}
 
@@ -1639,6 +1649,7 @@ export class Match {
 			...(this.botHero === null ? {} : { botHero: this.botHero }),
 			...(this.roomPassword === null ? {} : { password: this.roomPassword }),
 			...(this.privateRoom ? { isPrivate: true } : {}),
+			...(this.autoBalance ? { autoBalance: true } : {}),
 		});
 
 		if (this.trainingMode) {
@@ -1995,6 +2006,8 @@ export class Match {
 			this.online?.requestBotRemove((t as TeamId | null) ?? null);
 		window.__sendAdmin = (id: string, admin: boolean) =>
 			this.online?.requestAdmin(id, admin);
+		window.__sendAutoBalance = (enabled: boolean) =>
+			this.online?.requestAutoBalance(enabled);
 	}
 
 	/** Local fighter's live projectiles with their headings, for the aim probe. */

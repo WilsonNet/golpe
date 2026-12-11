@@ -40,6 +40,7 @@ tsx scripts/diagnose.ts --mode=online --ultCharge=100  # bots cast their ultimat
 tsx scripts/deathmatch-probe.ts                  # sixteen AI fighters, played to a winner (--screens=N for wide arenas)
 tsx scripts/tdm-probe.ts                         # two sides, wipe-out rounds, no friendly fire
 tsx scripts/tdm-probe.ts --ultCharge=100         # ... and the teams throw black holes
+tsx scripts/autobalance-probe.ts                 # opt-in auto team balance: Host form, 2H+2B split, admin toggle mid-match
 tsx scripts/cp-probe.ts                          # five control points: captures, forward spawns, overtime
 tsx scripts/probe-online.ts                      # dump one online client's console
 tsx scripts/verify-modes.ts                      # smoke-check every launch mode

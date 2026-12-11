@@ -49,6 +49,23 @@ export interface TeamMember {
 	alive: boolean;
 }
 
+/** One fighter, as auto-balance sees them: humans balance with humans, bots with bots. */
+export interface TeamBalanceMember {
+	id: string;
+	team: TeamId | null;
+	bot: boolean;
+	alive: boolean;
+	/** True while mid-punish so a mid-round balance never becomes a free escape. */
+	locked?: boolean;
+}
+
+/** A single side reassignment planned by `planAutoBalance`. */
+export interface TeamMove {
+	id: string;
+	from: TeamId;
+	to: TeamId;
+}
+
 /**
  * Are these two on the same side?
  *
@@ -93,6 +110,129 @@ export function balanceTeam(counts: readonly number[]): TeamId {
 		if ((counts[t] ?? 0) < (counts[best] ?? 0)) best = t as TeamId;
 	}
 	return best;
+}
+
+/**
+ * The side a newly arriving fighter joins under opt-in auto-balance:
+ * pick the side with fewer fighters of the same kind (human vs bot), breaking
+ * ties by fewer total fighters, then team 0 (AZURE).
+ */
+export function balanceTeamFor(
+	members: readonly Pick<TeamBalanceMember, "team" | "bot">[],
+	isBot: boolean,
+): TeamId {
+	const sameKind = [0, 0];
+	const totals = [0, 0];
+	for (const m of members) {
+		if (m.team !== 0 && m.team !== 1) continue;
+		totals[m.team] = (totals[m.team] ?? 0) + 1;
+		if (m.bot === isBot) {
+			sameKind[m.team] = (sameKind[m.team] ?? 0) + 1;
+		}
+	}
+	const s0 = sameKind[0] ?? 0;
+	const s1 = sameKind[1] ?? 0;
+	if (s0 !== s1) return s0 < s1 ? 0 : 1;
+	const t0 = totals[0] ?? 0;
+	const t1 = totals[1] ?? 0;
+	if (t0 !== t1) return t0 < t1 ? 0 : 1;
+	return 0;
+}
+
+/**
+ * Plan the minimal team moves to keep humans split evenly with humans, bots
+ * split evenly with bots, and overall side totals within 1 of each other.
+ *
+ * Dead fighters are moved before living ones, and later-seated fighters before
+ * earlier ones. Fighters marked `locked` (mid-stun, root, knockdown, dragon
+ * ride, or plunge-stuck) are skipped so auto-balance never grants a free escape.
+ */
+export function planAutoBalance(
+	members: readonly TeamBalanceMember[],
+): TeamMove[] {
+	const seated = members
+		.map((m, idx) => ({ ...m, idx }))
+		.filter(
+			(m): m is TeamBalanceMember & { team: TeamId; idx: number } =>
+				m.team === 0 || m.team === 1,
+		);
+
+	let h0 = 0;
+	let h1 = 0;
+	let b0 = 0;
+	let b1 = 0;
+	for (const m of seated) {
+		if (m.bot) {
+			if (m.team === 0) b0++;
+			else b1++;
+		} else {
+			if (m.team === 0) h0++;
+			else h1++;
+		}
+	}
+
+	const totalH = h0 + h1;
+	const totalB = b0 + b1;
+	const hOpts =
+		totalH % 2 === 0
+			? [totalH / 2]
+			: [Math.ceil(totalH / 2), Math.floor(totalH / 2)];
+	const bOpts =
+		totalB % 2 === 0
+			? [totalB / 2]
+			: [Math.ceil(totalB / 2), Math.floor(totalB / 2)];
+
+	let bestTarget: {
+		th0: number;
+		tb0: number;
+		totalMoves: number;
+		hMoves: number;
+	} | null = null;
+	for (const th0 of hOpts) {
+		for (const tb0 of bOpts) {
+			const team0 = th0 + tb0;
+			const team1 = totalH - th0 + (totalB - tb0);
+			if (Math.abs(team0 - team1) > 1) continue;
+			const hMoves = Math.abs(h0 - th0);
+			const totalMoves = hMoves + Math.abs(b0 - tb0);
+			if (
+				!bestTarget ||
+				totalMoves < bestTarget.totalMoves ||
+				(totalMoves === bestTarget.totalMoves && hMoves < bestTarget.hMoves) ||
+				(totalMoves === bestTarget.totalMoves &&
+					hMoves === bestTarget.hMoves &&
+					th0 > bestTarget.th0)
+			) {
+				bestTarget = { th0, tb0, totalMoves, hMoves };
+			}
+		}
+	}
+
+	if (!bestTarget) return [];
+
+	const moves: TeamMove[] = [];
+	const collectMoves = (isBot: boolean, current0: number, target0: number) => {
+		const delta = current0 - target0;
+		if (delta === 0) return;
+		const from: TeamId = delta > 0 ? 0 : 1;
+		const to: TeamId = from === 0 ? 1 : 0;
+		const need = Math.abs(delta);
+		const candidates = seated
+			.filter((m) => m.bot === isBot && m.team === from && m.locked !== true)
+			.sort((a, b) => {
+				if (a.alive !== b.alive) return a.alive ? 1 : -1;
+				return b.idx - a.idx;
+			});
+		const count = Math.min(need, candidates.length);
+		for (let i = 0; i < count; i++) {
+			const pick = candidates[i];
+			if (pick) moves.push({ id: pick.id, from, to });
+		}
+	};
+
+	collectMoves(false, h0, bestTarget.th0);
+	collectMoves(true, b0, bestTarget.tb0);
+	return moves;
 }
 
 /** How many fighters each side has, indexed by team id. */

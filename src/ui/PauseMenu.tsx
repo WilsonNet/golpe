@@ -411,6 +411,7 @@ function RoomView({ onBack }: { onBack: () => void }) {
 	const myTeam: TeamId | null = (me?.team as TeamId | null) ?? null;
 	const isAdmin = me?.admin ?? false;
 	const isCreator = me?.creator ?? false;
+	const autoBalance = match?.status.teams?.autoBalance ?? false;
 
 	const humans = roster.filter((r) => !r.bot);
 	const bots = roster.filter((r) => r.bot);
@@ -467,10 +468,17 @@ function RoomView({ onBack }: { onBack: () => void }) {
 						<button
 							type="button"
 							className={`gd-chip${myTeam === 0 ? " gd-chip-on" : ""}`}
-							style={{
-								borderColor: myTeam === 0 ? teamCss(0) : undefined,
-								color: myTeam === 0 ? teamCss(0) : undefined,
-							}}
+							disabled={autoBalance}
+							title={
+								autoBalance
+									? "Turn off auto-balance to switch sides"
+									: undefined
+							}
+							style={
+								myTeam === 0 && !autoBalance
+									? { borderColor: teamCss(0), color: teamCss(0) }
+									: undefined
+							}
 							onClick={() => EventBus.emit("team-select", 0)}
 						>
 							{TEAM_NAMES[0]}
@@ -478,19 +486,45 @@ function RoomView({ onBack }: { onBack: () => void }) {
 						<button
 							type="button"
 							className={`gd-chip${myTeam === 1 ? " gd-chip-on" : ""}`}
-							style={{
-								borderColor: myTeam === 1 ? teamCss(1) : undefined,
-								color: myTeam === 1 ? teamCss(1) : undefined,
-							}}
+							disabled={autoBalance}
+							title={
+								autoBalance
+									? "Turn off auto-balance to switch sides"
+									: undefined
+							}
+							style={
+								myTeam === 1 && !autoBalance
+									? { borderColor: teamCss(1), color: teamCss(1) }
+									: undefined
+							}
 							onClick={() => EventBus.emit("team-select", 1)}
 						>
 							{TEAM_NAMES[1]}
 						</button>
 					</div>
+					<div className="gd-autobalance-row">
+						<label className="gd-field-label" htmlFor="gd-room-autobalance">
+							<input
+								id="gd-room-autobalance"
+								type="checkbox"
+								checked={autoBalance}
+								disabled={!isAdmin}
+								title={
+									!isAdmin
+										? "Only host/admins can toggle auto-balance"
+										: undefined
+								}
+								onChange={(e) =>
+									EventBus.emit("auto-balance-toggle", e.target.checked)
+								}
+							/>{" "}
+							Auto-balance teams
+						</label>
+					</div>
 					<p className="gd-setting-hint">
-						Switching teleports you to your new side's spawn with the same HP —
-						use the freezetime between rounds to stack your side for Player vs
-						Bots.
+						{autoBalance
+							? `Humans and bots stay split evenly between sides.${!isAdmin ? " Only host/admins can toggle this." : ""}`
+							: "Switching teleports you to your new side's spawn with the same HP — use the freezetime between rounds to stack your side for Player vs Bots."}
 					</p>
 				</div>
 			) : (
@@ -540,7 +574,7 @@ function RoomView({ onBack }: { onBack: () => void }) {
 								onClick={() => EventBus.emit("bot-add", null)}
 								style={{ flex: "1 1 110px" }}
 							>
-								+ Bot (auto)
+								{autoBalance ? "+ Bot" : "+ Bot (auto)"}
 							</button>
 							<button
 								className="gd-btn"
@@ -552,52 +586,54 @@ function RoomView({ onBack }: { onBack: () => void }) {
 								− Bot
 							</button>
 						</div>
-						<div
-							style={{
-								display: "flex",
-								gap: 6,
-								flexWrap: "wrap",
-								marginTop: 6,
-							}}
-						>
-							<button
-								className="gd-btn"
-								type="button"
-								disabled={!isAdmin}
-								title={!isAdmin ? "Only host/admins" : undefined}
-								onClick={() => EventBus.emit("bot-add", 0)}
-								style={{ flex: "1 1 110px", borderColor: teamCss(0) }}
+						{autoBalance ? null : (
+							<div
+								style={{
+									display: "flex",
+									gap: 6,
+									flexWrap: "wrap",
+									marginTop: 6,
+								}}
 							>
-								+ {TEAM_NAMES[0]}
-							</button>
-							<button
-								className="gd-btn"
-								type="button"
-								disabled={!isAdmin}
-								onClick={() => EventBus.emit("bot-add", 1)}
-								style={{ flex: "1 1 110px", borderColor: teamCss(1) }}
-							>
-								+ {TEAM_NAMES[1]}
-							</button>
-							<button
-								className="gd-btn"
-								type="button"
-								disabled={!isAdmin || azureBots === 0}
-								onClick={() => EventBus.emit("bot-remove", 0)}
-								style={{ flex: "1 1 110px" }}
-							>
-								− {TEAM_NAMES[0]}
-							</button>
-							<button
-								className="gd-btn"
-								type="button"
-								disabled={!isAdmin || emberBots === 0}
-								onClick={() => EventBus.emit("bot-remove", 1)}
-								style={{ flex: "1 1 110px" }}
-							>
-								− {TEAM_NAMES[1]}
-							</button>
-						</div>
+								<button
+									className="gd-btn"
+									type="button"
+									disabled={!isAdmin}
+									title={!isAdmin ? "Only host/admins" : undefined}
+									onClick={() => EventBus.emit("bot-add", 0)}
+									style={{ flex: "1 1 110px", borderColor: teamCss(0) }}
+								>
+									+ {TEAM_NAMES[0]}
+								</button>
+								<button
+									className="gd-btn"
+									type="button"
+									disabled={!isAdmin}
+									onClick={() => EventBus.emit("bot-add", 1)}
+									style={{ flex: "1 1 110px", borderColor: teamCss(1) }}
+								>
+									+ {TEAM_NAMES[1]}
+								</button>
+								<button
+									className="gd-btn"
+									type="button"
+									disabled={!isAdmin || azureBots === 0}
+									onClick={() => EventBus.emit("bot-remove", 0)}
+									style={{ flex: "1 1 110px" }}
+								>
+									− {TEAM_NAMES[0]}
+								</button>
+								<button
+									className="gd-btn"
+									type="button"
+									disabled={!isAdmin || emberBots === 0}
+									onClick={() => EventBus.emit("bot-remove", 1)}
+									style={{ flex: "1 1 110px" }}
+								>
+									− {TEAM_NAMES[1]}
+								</button>
+							</div>
+						)}
 					</>
 				) : (
 					<div
@@ -627,6 +663,10 @@ function RoomView({ onBack }: { onBack: () => void }) {
 					<p className="gd-setting-hint">
 						Only the host and their admins can add or remove bots mid-match.
 					</p>
+				) : autoBalance ? (
+					<p className="gd-setting-hint">
+						Bots stay split evenly between sides while auto-balance is on.
+					</p>
 				) : (
 					<p className="gd-setting-hint">
 						Bots fill the side you choose — stack your team first, then add the
@@ -641,7 +681,7 @@ function RoomView({ onBack }: { onBack: () => void }) {
 					style={{ borderBottom: "none", paddingBottom: 0 }}
 				>
 					<div className="gd-setting-head">
-						<span>Admins — who can manage bots</span>
+						<span>Admins — bots &amp; auto-balance</span>
 						<span className="gd-team-alive">creator can promote/demote</span>
 					</div>
 					<div

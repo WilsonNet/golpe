@@ -45,6 +45,7 @@ const NOTHING: LaunchParams = {
 	map: null,
 	password: null,
 	isPrivate: false,
+	autoBalance: false,
 };
 
 /** A room id — the kind of string the menu and shared links actually produce. */
@@ -135,6 +136,7 @@ const validParams: fc.Arbitrary<LaunchParams> = fc.record({
 	}),
 	password: passwordArb,
 	isPrivate: fc.boolean(),
+	autoBalance: fc.boolean(),
 });
 
 describe("parseLaunchParams", () => {
@@ -144,7 +146,7 @@ describe("parseLaunchParams", () => {
 
 	it("reads every field from a full link", () => {
 		const parsed = parseLaunchParams(
-			"?room=abc-123&server=sa.golpe.gg&region=sa&ai=true&online=true&offline=true&training=true&tutorial=true&hero=anands&botHero=lia&bots=3&fill=8&scoreLimit=9&timeLimit=120&ultCharge=50&mode=tdm&freezeTime=2&capTime=5&screen=4&map=castle-keep&password=hunter2&private=true",
+			"?room=abc-123&server=sa.golpe.gg&region=sa&ai=true&online=true&offline=true&training=true&tutorial=true&hero=anands&botHero=lia&bots=3&fill=8&scoreLimit=9&timeLimit=120&ultCharge=50&mode=tdm&freezeTime=2&capTime=5&screen=4&map=castle-keep&password=hunter2&private=true&autoBalance=true",
 		);
 		expect(parsed).toEqual({
 			room: "abc-123",
@@ -169,6 +171,7 @@ describe("parseLaunchParams", () => {
 			map: "castle-keep",
 			password: "hunter2",
 			isPrivate: true,
+			autoBalance: true,
 		});
 	});
 
@@ -230,9 +233,11 @@ describe("parseLaunchParams", () => {
 		);
 	});
 
-	it("treats a false private flag as absent", () => {
+	it("treats a false private or autoBalance flag as absent", () => {
 		expect(parseLaunchParams("?private=false").isPrivate).toBe(false);
 		expect(parseLaunchParams("?private=true").isPrivate).toBe(true);
+		expect(parseLaunchParams("?autoBalance=false").autoBalance).toBe(false);
+		expect(parseLaunchParams("?autoBalance=true").autoBalance).toBe(true);
 	});
 
 	it("reads the addressed server, canonically", () => {
@@ -291,6 +296,7 @@ describe("isMenuShape", () => {
 			"screen",
 			"password",
 			"private",
+			"autoBalance",
 		]) {
 			expect(isMenuShape(`?${key}=x`), key).toBe(false);
 		}

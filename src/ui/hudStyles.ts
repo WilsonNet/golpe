@@ -471,6 +471,12 @@ export const HUD_CSS = `
 	line-height: 1.5;
 	margin: 8px 0 0;
 }
+.gd-autobalance-row {
+	margin-top: 10px;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
 /* The Graphics skybox comparison: two real previews, not a dropdown. */
 .gd-sky-grid {
 	display: grid;
