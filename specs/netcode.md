@@ -34,13 +34,14 @@ simulation is deterministic.
 | `/?fill=N` | Whoever turns up, topped up to N with bots |
 | `/?ai=true&bots=1` | A bot, and your own fighter is AI too |
 | `/?room=<id>` | Whoever is in **that** room — this is how two people play together |
+| `/?waiting=true` | A new room held in its waiting room until its host starts (creator-only); later joins only need `?room=<id>` |
 | `/?online=true&ai=true&room=x` | Two AI clients in one room — the canonical netcode test |
 | `/?ai=true&bots=15` | A room full of AI — the canonical deathmatch test |
 | `/?offline=true` | None. Escape hatch, bypasses all of this. Unsupported. |
 | `/?training=true` | A scriptable practice dummy — see [training-room.md](training-room.md) |
 
 The client sends `join {room, password, private, solo, training, ai, name,
-bots, fill, scoreLimit, timeLimitMs}` on connect; the server holds placement until
+bots, fill, scoreLimit, timeLimitMs, waiting}` on connect; the server holds placement until
 it knows which kind of match is wanted (1.5s grace, then it places anyway). `ai`
 is the probe's flag: a room whose **creator** is brain-driven (`?ai=true`) is
 marked as a probe room, and quick match never sends a stranger into it. See
@@ -111,6 +112,17 @@ opened the game landed in the same match whether they meant to or not.
   answers `room-locked` on the same terms — the only answer this connection will
   ever get, so the client knows to ask for the key rather than sit on
   "Connecting…".
+- **`?waiting=true` is creator-only and adds a `waiting` phase before `live`.**
+  The room starts in `phase: "waiting"`; `fixedTick` skips simulation and the
+  match clock while snapshots still go out at 20Hz, and clients run no fixed
+  steps or inputs until the host sends `start-match` (admins only). The match
+  message carries `config: RoomConfigMsg`; the reliable `room-config` message
+  rebroadcasts the full config after any host edit of the rules (mode, map,
+  width, bots, limits, freezetime, ult charge, auto-balance). Clients can
+  change their own name (`name`), hero (`hero`, applied immediately while
+  waiting) and ready flag (`ready`); the roster carries `hero` and the
+  waiting-only `ready` flag, and names stay unique server-side. See
+  [waiting-room.md](waiting-room.md).
 - **Two tabs at the same URL are not in the same match** unless that URL names a
   room. Every multi-client script therefore passes an explicit `room` — and giving
   each one a *fresh* id also stopped consecutive runs joining the room the previous
@@ -127,6 +139,7 @@ two builds of a deterministic simulation do not negotiate.
 - `PROTOCOL_VERSION` in `src/game/online/protocol.ts` is the wire/simulation
   contract. Bump it when `wire.ts` or the message shapes change; the
   `check:protocol` gate fails a pull request that changes one without the other.
+  The waiting room's config and roster additions bumped it from 2 to 3.
 - The client compiles `__GOLPE_BUILD__`; the pack's server reads `build.json`.
   `/health` and `/rooms` report both `build` and `protocol`.
 - The LAN server runs with `strictBuild`. A join whose `build` or `protocol`

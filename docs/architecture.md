@@ -106,6 +106,9 @@ src/ui/           React overlays drawn over the canvas
   NamePrompt.tsx    the name a player enters before their client connects
   Scoreboard.tsx    the held-Tab scoreboard, and the table the podium reuses
   PauseMenu.tsx     the Esc menu and the controls dialog (suspends input, never pauses)
+  WaitingRoom.tsx   the opt-in pre-match lobby: roster card, rename/hero/ready, live host rules, start
+  HostRules.tsx     the host-form/waiting-room rules fields, defaults and summary copy, shared once
+  RisoInks.tsx      the four-ink SVG filters for printed hero faces (menu + waiting room)
   MatchOver.tsx     the winner podium — deferred while the ceremony runs
   PlayOfTheGame.tsx the end-of-match ceremony's title, name card and skip
   FightHud.tsx      the in-match HUD — DOM, fed by the hud-state event

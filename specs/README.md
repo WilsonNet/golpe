@@ -38,6 +38,7 @@ it.
 | [netcode.md](netcode.md) | Online-first model, rollback, reconciliation, the wire format, projectiles, bots |
 | [lan.md](lan.md) | The host pack: one port, mDNS discovery, the LAN badge, the build/protocol gate, and its security boundary |
 | [menu.md](menu.md) | The root menu: when it shows, how choices become URLs, hosting and joining |
+| [waiting-room.md](waiting-room.md) | The opt-in waiting room: lobby, names, heroes, ready, live host rule edits, start |
 | [audio.md](audio.md) | The soundtrack and sound FX: the loops, the bank, the mixer, and what plays when |
 | [training-room.md](training-room.md) | The scriptable practice dummy, its beat format, and the agent API |
 | [tutorial.md](tutorial.md) | The guided course: lessons, live opponents, honest counters, and the campaign layer it is built on |

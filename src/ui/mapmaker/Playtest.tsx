@@ -70,6 +70,7 @@ function playtestUrl(s: PlaytestSettings): string {
 		password: null,
 		isPrivate: true,
 		autoBalance: false,
+		waiting: false,
 	};
 	const own = new URLSearchParams(window.location.search);
 	// A silent editor (a probe, or `?mute`) makes a silent play-test.

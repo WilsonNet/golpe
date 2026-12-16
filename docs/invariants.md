@@ -741,6 +741,39 @@ thirty-two fighters breaks things two never could.
   `attackerId === myId` was correct in a duel and wrong the instant a third fighter
   existed: every hit between two other players punched the local fighter's sprite.
 
+## The waiting room
+
+Full detail in [specs/waiting-room.md](../specs/waiting-room.md). An opt-in lobby
+(`?waiting=true`, creator-only) holds a room in `phase: "waiting"` until its host
+starts the match.
+
+- **Waiting is a phase, not a second simulation mode.** `GameRoom.fixedTick`
+  returns after advancing the tick counter while `phase === "waiting"`; no input
+  is consumed, nothing moves, and the match clock and Play of the Game recorder
+  do not advance. Snapshots still broadcast at 20Hz so the lobby sees names,
+  heroes, readiness and rule edits. On the client `OnlineSession.waiting` makes
+  `Match.updateOnline` drain its accumulator and run zero fixed steps, the same
+  rule as the ultimate's cinematic freeze.
+- **Only the host/admin edits the rules or starts the match, and only while
+  waiting.** `room-config` and `start-match` from anyone else (or in a live
+  room) are ignored server-side. The server clamps every field and broadcasts a
+  reliable full `RoomConfigMsg`; the same object rides the `match` message.
+- **A rule edit rebuilds geometry on both sides through one function.**
+  `GameRoom.applyRoomConfig` rebuilds the world for a mode/map/width change,
+  reassigns sides when the mode changes, resets spawns and rebalances bots;
+  clients apply the config through `Match.applyRoomGeometry`, so a joiner who
+  arrived before the edit predicts against the same arena as one who arrived
+  after it.
+- **Names, heroes and ready flags are server state while waiting.** Renames are
+  sanitised, 16-character capped and de-duplicated (other players only) before
+  the roster echoes; hero picks apply immediately while waiting instead of being
+  queued for the next life; ready flags exist only in the waiting phase and are
+  information for the host, never a gate on starting.
+- **Waiting rooms are gathered by link, not discovered.** `GameRoom.isOpen`
+  still requires `phase === "live"`, so `/rooms` and quick match never route a
+  stranger into someone's lobby. The room link (shown in the lobby with Copy)
+  remains the whole invitation.
+
 ## Play of the Game
 
 Full detail in [specs/play-of-the-game.md](../specs/play-of-the-game.md). These

@@ -2141,4 +2141,570 @@ ${RISO_VARS}
 	font-stretch: 80%;
 	letter-spacing: 0.04em;
 }
+
+/* ---- the waiting room ----
+   A pre-match sheet on the same stock: the card lists every fighter in ruled
+   lines, each player edits their own name and hero, the host keeps editing the
+   rules with everyone watching, and one Sunflower slab starts the fight. */
+.gd-menu-page.gm-wait-page .gd-card.gm-wait-bill {
+	display: flex;
+	flex-direction: column;
+	padding: 30px 52px 26px;
+	max-width: 1360px;
+}
+:is(.gm-page, .gm-skin) .gm-wait-head {
+	flex-direction: row;
+	align-items: center;
+	gap: 28px;
+	padding-bottom: 18px;
+	border-bottom: 2px solid var(--gm-ink);
+}
+:is(.gm-page, .gm-skin) .gm-wait-head .gd-logo-title {
+	font-size: clamp(48px, 5vw, 68px);
+}
+.gm-wait-heading {
+	min-width: 0;
+}
+.gm-wait-title {
+	margin: 0;
+	font: 900 clamp(36px, 4vw, 56px) / 0.95 var(--gm-wide);
+	font-stretch: 125%;
+	letter-spacing: -0.02em;
+	text-transform: uppercase;
+	color: var(--gm-ink);
+	text-shadow: 0.05em 0.045em 0 var(--gm-coral);
+	text-wrap: balance;
+}
+:is(.gm-page, .gm-skin) .gm-wait-head .gd-sub {
+	margin: 6px 0 0;
+	max-width: 44ch;
+	font-size: 15px;
+	color: var(--gm-ink-soft);
+	opacity: 1;
+}
+
+.gm-wait-invite {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 16px 0 10px;
+	border-bottom: 2px solid var(--gm-ink);
+}
+.gm-wait-invite-label,
+.gm-wait-label {
+	font: 800 13px/1.1 var(--gm-wide);
+	font-stretch: 80%;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--gm-ink);
+}
+.gm-wait-invite-row {
+	display: flex;
+	align-items: stretch;
+	gap: 10px;
+}
+.gm-wait-invite-row .gm-wait-link {
+	flex: 1 1 auto;
+	min-width: 0;
+	font: 600 14px/1.3 ui-monospace, "SF Mono", Menlo, monospace;
+	padding: 10px 12px;
+	background: var(--gm-paper);
+	border: 2px solid var(--gm-ink);
+	color: var(--gm-ink);
+}
+.gm-wait-copy {
+	min-width: 0;
+}
+.gm-wait-copy-note {
+	margin: 0;
+	min-height: 1.2em;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--gm-ink);
+}
+
+.gm-wait-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
+	gap: clamp(26px, 3.4vw, 52px);
+	align-items: start;
+	margin-top: 24px;
+}
+.gm-wait-side {
+	display: flex;
+	flex-direction: column;
+	gap: 26px;
+	min-width: 0;
+}
+.gm-wait-panel {
+	min-width: 0;
+}
+.gm-wait-sec-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 6px 14px;
+	margin-bottom: 10px;
+	padding-bottom: 8px;
+	border-bottom: 2px solid var(--gm-ink);
+}
+.gm-wait-sec-head h3 {
+	margin: 0;
+	font: 850 17px/1.1 var(--gm-wide);
+	font-stretch: 75%;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: var(--gm-ink);
+}
+.gm-wait-sec-head span {
+	font: 750 12px/1.2 var(--gm-wide);
+	font-stretch: 80%;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--gm-ink-soft);
+	font-variant-numeric: tabular-nums;
+}
+.gm-wait-hint {
+	margin: 0 0 12px;
+	max-width: 64ch;
+	font-size: 14px;
+	line-height: 1.45;
+	color: var(--gm-ink-soft);
+}
+.gm-wait-hint-foot {
+	margin: 14px 0 0;
+}
+
+/* The card: ruled lines, printed faces, small stamped tags. */
+.gm-wait-roster {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	border-bottom: 2px solid var(--gm-ink);
+}
+.gm-wait-player {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 9px 4px;
+	border-top: 1.5px solid rgba(19, 34, 58, 0.35);
+}
+.gm-wait-roster .gm-wait-player:first-child {
+	border-top: 0;
+}
+.gm-wait-player-you {
+	background: rgba(227, 243, 241, 0.45);
+}
+.gm-wait-face {
+	flex: 0 0 auto;
+	display: block;
+	width: 42px;
+	height: 54px;
+	box-sizing: border-box;
+	object-fit: cover;
+	object-position: var(--gm-face-x, 50%) var(--gm-face-y, 25%);
+	border: 2px solid var(--gm-ink);
+	background: var(--gm-stock-deep);
+}
+.gm-wait-player-main {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+	flex: 1 1 auto;
+}
+.gm-wait-player-name {
+	font: 800 20px/1.1 var(--gm-wide);
+	font-stretch: 92%;
+	letter-spacing: 0.005em;
+	color: var(--gm-ink);
+	overflow-wrap: anywhere;
+}
+.gm-wait-player-meta {
+	font: 650 13px/1.25 var(--gm-wide);
+	font-stretch: 80%;
+	letter-spacing: 0.03em;
+	color: var(--gm-ink-soft);
+	overflow-wrap: anywhere;
+}
+.gm-wait-tags {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	align-items: center;
+	gap: 5px;
+	flex: 0 0 auto;
+	max-width: 55%;
+}
+.gm-wait-tag {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 3px 7px;
+	border: 1.5px solid var(--gm-ink);
+	font: 800 11px/1.1 var(--gm-wide);
+	font-stretch: 80%;
+	letter-spacing: 0.07em;
+	text-transform: uppercase;
+	white-space: nowrap;
+	color: var(--gm-ink);
+	background: none;
+}
+.gm-wait-tag-host {
+	background: var(--gm-ink);
+	color: var(--gm-sun);
+}
+.gm-wait-tag-ready {
+	background: var(--gm-sun);
+	color: var(--gm-ink);
+}
+.gm-wait-tag-idle {
+	border-style: dashed;
+	border-color: var(--gm-ink-soft);
+	color: var(--gm-ink-soft);
+}
+.gm-wait-check {
+	width: 1em;
+	height: 1em;
+	flex: 0 0 auto;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2.4;
+	stroke-linecap: square;
+	stroke-linejoin: miter;
+}
+
+/* Your fighter: a ruled name line, the hero chips, the ready slab. */
+.gm-wait-name {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin-bottom: 12px;
+}
+.gm-wait-name-row {
+	display: flex;
+	align-items: stretch;
+	gap: 8px;
+}
+.gm-wait-name-input {
+	flex: 1 1 auto;
+	min-width: 0;
+	font-size: 18px;
+	padding: 9px 12px;
+	background: var(--gm-paper);
+	border: 2px solid var(--gm-ink);
+}
+.gm-wait-save {
+	min-width: 0;
+	padding: 10px 14px;
+}
+.gm-wait-name-note {
+	margin: 0;
+	min-height: 1.2em;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--gm-ink);
+}
+.gm-wait-heroes {
+	margin: 0 0 14px;
+	padding: 0;
+	border: 0;
+	min-width: 0;
+}
+.gm-wait-heroes .gm-wait-label {
+	display: block;
+	margin-bottom: 8px;
+}
+:is(.gm-page, .gm-skin) .gm-wait-heroes .gd-hero-chip {
+	height: 62px;
+}
+
+.gm-wait-ready {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 4px;
+	width: 100%;
+	box-sizing: border-box;
+	padding: 14px 18px 12px;
+	border: 2px solid var(--gm-ink);
+	border-radius: 0;
+	background: var(--gm-sun);
+	color: var(--gm-ink);
+	font-family: var(--gm-wide);
+	text-align: left;
+	cursor: pointer;
+	transition: background-color 0.2s var(--gm-ease), color 0.2s var(--gm-ease);
+}
+.gm-wait-ready strong {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 28px;
+	font-weight: 900;
+	font-stretch: 118%;
+	line-height: 0.95;
+	letter-spacing: -0.01em;
+	text-transform: uppercase;
+}
+.gm-wait-ready span {
+	font-size: 14px;
+	font-weight: 560;
+	line-height: 1.35;
+	color: var(--gm-ink);
+}
+.gm-wait-ready:hover {
+	background: var(--gm-ink);
+	color: var(--gm-sun);
+}
+.gm-wait-ready:hover span {
+	color: var(--gm-paper);
+}
+.gm-wait-ready-on {
+	background: var(--gm-ink);
+	color: var(--gm-sun);
+}
+.gm-wait-ready-on span {
+	color: var(--gm-paper);
+}
+.gm-wait-ready-on:hover {
+	background: var(--gm-ink-soft);
+}
+/* The host's ready toggle stays a quiet ruled line: the Start slab is the one
+   Sunflower action on the sheet. */
+.gm-wait-ready-host {
+	gap: 2px;
+	padding: 10px 14px 9px;
+	border-width: 2px;
+	background: none;
+	color: var(--gm-ink);
+}
+.gm-wait-ready-host strong {
+	font-size: 20px;
+	font-weight: 850;
+	font-stretch: 85%;
+	letter-spacing: 0.01em;
+}
+.gm-wait-ready-host span {
+	color: var(--gm-ink-soft);
+}
+.gm-wait-ready-host:hover {
+	background: var(--gm-ink);
+	color: var(--gm-sun);
+}
+.gm-wait-ready-host:hover span {
+	color: var(--gm-paper);
+}
+.gm-wait-ready-host.gm-wait-ready-on {
+	background: var(--gm-ink);
+	color: var(--gm-sun);
+}
+.gm-wait-ready-host.gm-wait-ready-on span {
+	color: var(--gm-paper);
+}
+
+/* Match settings: the shared form, compact, live to the room. */
+.gm-wait-settings :is(.gd-field, .gd-field-stack) {
+	padding: 9px 0;
+}
+.gm-wait-settings :is(.gd-field-note) {
+	font-size: 13.5px;
+}
+.gm-wait-settings .gm-wait-summary {
+	margin-top: 14px;
+	padding: 12px 14px;
+	font-size: 14px;
+}
+
+.gm-wait-actions {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+.gm-wait-start {
+	position: relative;
+	isolation: isolate;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	width: 100%;
+	box-sizing: border-box;
+	padding: 20px 24px 18px;
+	border: 0;
+	border-radius: 0;
+	background: var(--gm-sun);
+	color: var(--gm-ink);
+	font-family: var(--gm-wide);
+	text-align: left;
+	cursor: pointer;
+	overflow: hidden;
+	transition: transform 0.25s var(--gm-ease);
+}
+.gm-wait-start::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	opacity: 0;
+	background-image: radial-gradient(circle, var(--gm-coral) 0 1.9px, transparent 2.3px);
+	mix-blend-mode: multiply;
+	background-size: 8px 8px;
+	-webkit-mask-image: linear-gradient(112deg, transparent 66%, #000 100%);
+	mask-image: linear-gradient(112deg, transparent 66%, #000 100%);
+	-webkit-mask-size: 200% 100%;
+	mask-size: 200% 100%;
+	-webkit-mask-position: 100% 0;
+	mask-position: 100% 0;
+	transition:
+		opacity 0.3s var(--gm-ease),
+		-webkit-mask-position 0.5s var(--gm-ease),
+		mask-position 0.5s var(--gm-ease);
+}
+.gm-wait-start:is(:hover, :focus-visible)::before {
+	opacity: 1;
+	-webkit-mask-position: 60% 0;
+	mask-position: 60% 0;
+}
+.gm-wait-start:active {
+	transform: translateY(2px);
+}
+.gm-wait-start strong {
+	font-size: clamp(30px, 3vw, 42px);
+	font-weight: 900;
+	font-stretch: 125%;
+	line-height: 0.95;
+	letter-spacing: -0.02em;
+	text-transform: uppercase;
+	color: var(--gm-ink);
+}
+.gm-wait-start span {
+	font-size: 15px;
+	font-weight: 560;
+	line-height: 1.35;
+	color: var(--gm-ink);
+	max-width: 46ch;
+}
+.gm-wait-waiting {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 16px 20px 15px;
+	background: var(--gm-ink);
+	color: var(--gm-sun);
+}
+.gm-wait-waiting strong {
+	font-size: 24px;
+	font-weight: 850;
+	font-stretch: 100%;
+	line-height: 1;
+	text-transform: uppercase;
+	letter-spacing: 0.01em;
+	color: var(--gm-sun);
+}
+.gm-wait-waiting span {
+	font-size: 14px;
+	font-weight: 560;
+	line-height: 1.4;
+	color: var(--gm-paper);
+}
+
+.gm-wait-leave {
+	border-top: 1.5px solid var(--gm-ink);
+	padding-top: 12px;
+}
+.gm-wait-leave-link {
+	padding: 4px 0;
+	border: 0;
+	background: none;
+	color: var(--gm-ink-soft);
+	font: 750 13px/1.2 var(--gm-wide);
+	font-stretch: 80%;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	text-decoration: underline;
+	text-decoration-thickness: 1.5px;
+	text-underline-offset: 4px;
+	cursor: pointer;
+}
+.gm-wait-leave-link:hover {
+	color: var(--gm-ink);
+	text-decoration-color: var(--gm-coral);
+}
+.gm-wait-leave-ask {
+	margin: 0 0 10px;
+	font-size: 14px;
+	line-height: 1.45;
+	font-weight: 600;
+	color: var(--gm-ink);
+}
+.gm-wait-leave-actions {
+	display: flex;
+	gap: 8px;
+}
+.gm-wait-leave-yes {
+	background: var(--gm-coral);
+	border-color: var(--gm-ink);
+	color: var(--gm-ink);
+}
+.gm-wait-leave-yes:hover:not(:disabled) {
+	background: var(--gm-ink);
+	border-color: var(--gm-ink);
+	color: var(--gm-coral);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.gm-wait-start,
+	.gm-wait-ready:not(.gm-wait-ready-on):not(.gm-wait-ready-host) {
+		animation: gm-roll 0.65s 0.08s var(--gm-ease) both;
+	}
+}
+
+@media (max-width: 1020px) {
+	.gm-wait-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+@media (max-width: 640px) {
+	.gd-menu-page.gm-wait-page .gd-card.gm-wait-bill {
+		padding: 34px 18px 48px;
+	}
+	.gm-wait-head {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 8px;
+	}
+	.gm-wait-invite-row {
+		flex-wrap: wrap;
+	}
+	.gm-wait-invite-row .gm-wait-link {
+		flex-basis: 100%;
+	}
+	.gm-wait-copy {
+		width: 100%;
+	}
+	.gm-wait-name-row {
+		flex-wrap: wrap;
+	}
+	.gm-wait-name-input {
+		flex-basis: 100%;
+	}
+	.gm-wait-save {
+		width: 100%;
+	}
+	.gm-wait-tags {
+		max-width: 100%;
+		flex: 1 1 100%;
+		justify-content: flex-end;
+	}
+	.gm-wait-player {
+		flex-wrap: wrap;
+	}
+	.gm-wait-leave-actions {
+		flex-direction: column;
+	}
+	.gm-wait-leave-actions .gd-btn {
+		width: 100%;
+	}
+}
 `;

@@ -24,7 +24,7 @@ after a commit is exactly the link that boots that match when shared.
 The menu is the root URL: no launch request in the query string. *Presence* of
 any launch key — `room`, `ai`, `offline`, `training`, `training-room`, `bots`,
 `fill`, `scoreLimit`, `timeLimit`, `ultCharge`, `mode`, `freezeTime`, `capTime`,
-`screen`, `map`, `password`, `private`, `autoBalance`
+`screen`, `map`, `password`, `private`, `autoBalance`, `waiting`
 — boots straight into the game, whatever its value. The vestigial `?online=`
 is *not* a launch key: it is the old spelling of the bare URL, which is the
 menu's own page.
@@ -195,7 +195,7 @@ one of those, it belongs behind *More*.
 |---|---|---|
 | Quick match (primary) | joins an open room, or `?bots=1` when none | Asks the game server which room is open (`GET /rooms`), joins the busiest one by link, or creates a duel against a single server bot when no room is open — and that duel is itself an open room for the next player. A playtest funnels into one brawl without anyone pasting links. An open room is one with a human in it and a free seat, that is not a probe, a practice session or mid-ceremony. The room link is the bot's seat — friends replace it. |
 | Your fighter (on home) | `golpe.hero`, and `?hero=` on every launch below | Four portrait chips: Lia, Anands, Jeffs and Ibiriki, each the fighter's own sheet frame. Picking writes the preference immediately; a commit below carries it. |
-| Host a match | `?mode=…&screen=N` (or `map=<id>`) `&bots=N&scoreLimit=N&timeLimit=N` (+ `fill`, `freezeTime`, `ultCharge`, `autoBalance`, `private`, `password`) | Every room-creator choice, defaults pre-filled to the server's own defaults. |
+| Host a match | `?mode=…&screen=N` (or `map=<id>`) `&bots=N&scoreLimit=N&timeLimit=N` (+ `fill`, `freezeTime`, `ultCharge`, `autoBalance`, `private`, `password`, `waiting`) | Every room-creator choice, defaults pre-filled to the server's own defaults. With `waiting=true` the room boots into the **waiting room** instead of straight into the fight — see [waiting-room.md](waiting-room.md). |
 | Join a match | `?room=<id>` | One field accepts the bare id *or* the whole link. |
 | Tutorial (first-time card, and under the hero picker) | `?tutorial=true&hero=<id>` | The guided course for the picked hero — a live opponent, one lesson at a time, and objectives the simulation has to agree happened. It boots the *training room* with a director in front of it, so it is the practice room's dummy and the practice room's netcode. A first-time browser is offered it once in a card. See [tutorial.md](tutorial.md). |
 | Practice (under *More*) | `?training=true` | The training room, one click away — the same room the tutorial runs in, handed to the player instead of to a lesson script. |
@@ -225,8 +225,9 @@ qualifies when a human is in it, a seat is free, and it is not a **probe room**
 mid-run is the last thing it wants), not a **training room** (somebody's
 practice session), not **private** (`?private=true`, or passworded — an
 unlisted room is for the people who hold its link, and a listing has no
-password field to offer them anyway) and not sitting out the post-match
-ceremony. An empty room was reaped the moment its last human left, so it never
+password field to offer them anyway), not a **waiting room** (a group is
+gathering by link before its host starts the match) and not sitting out the
+post-match ceremony. An empty room was reaped the moment its last human left, so it never
 appears. When no room is open, Quick match creates a `?bots=1` duel — which is
 itself an open room, so the next player who clicks Quick match lands in it. A
 playtest funnels into one brawl without anyone pasting links.
@@ -258,13 +259,14 @@ rules are pinned by the URL and cannot drift with a future default change.
 | Mode | Deathmatch | Deathmatch / Team deathmatch / 5 Control Points |
 | Arena width | 1 screen | 1–8; **3 is the floor in a team match**, enforced by the form (the server enforces the same floor). A control room has no width to choose — five screens, one point per screen, is the map |
 | Arena | Classic | The classic arena, or any map in `maps/` (`?map=<id>`). A library map is its own width, so the width field gives way to the map's description; a map under three screens is disabled for team deathmatch, and none applies to 5CP. |
-| Bots to fight | 0 | 0–15 |
+| Bots to fight | 0 | 0–31 |
 | Auto-balance teams | Off (team modes only) | Opt-in (`?autoBalance=true`); hidden in Deathmatch. Keeps humans split evenly with humans and bots with bots; togglable mid-match by any admin |
 | Frags / rounds / captures to win | 21 / 15 / 3 | 1–999 |
 | Match length | 5 minutes | 1–60 |
+| Waiting room | Off | Opt-in (`?waiting=true`); gathers everyone in a lobby first. Players join by link, rename, pick a hero and ready up; the host changes the rules live and starts the match. See [waiting-room.md](waiting-room.md). |
 | Private room | Off | Off / On — hidden from quick match and any listing. A password implies private. |
 | Password | (none) | Up to 64 characters. Disabled until Private room is on — only a private room takes a password, and a passworded room is always private. Hidden from the URL by default; check "Include password in invite link" to make the link carry `?password=`. |
-| Advanced: keep room filled | 0 (off) | 0–16 |
+| Advanced: keep room filled | 0 (off) | 0–32 |
 | Advanced: freezetime | 4s (team modes only) | 0–60 |
 | Advanced: ult charge floor | 0 | 0–100 |
 

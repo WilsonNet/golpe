@@ -21,7 +21,7 @@ import {
 import { EventBus } from "../game/EventBus";
 import { readStoredHero, storeHero } from "../game/heroPref";
 import { roomLink } from "../game/online/room";
-import { MAX_PLAYERS, type RosterEntry } from "../game/online/types";
+import { MAX_PLAYERS } from "../game/online/types";
 import type { HeroId } from "../game/simulation/Heroes";
 import { TEAM_NAMES, type TeamId } from "../game/simulation/Teams";
 import { teamCss } from "../game/teamPalette";
@@ -32,7 +32,13 @@ import { HUD_CSS } from "./hudStyles";
 import { MoveList } from "./MoveList";
 import { MENU_CSS } from "./menuStyles";
 import { SoundMixer } from "./SoundMixer";
-import { copyText, useLocalHero, useMatch, useRoomId } from "./useMatch";
+import {
+	copyText,
+	useLocalHero,
+	useMatch,
+	useRoomId,
+	useRoster,
+} from "./useMatch";
 
 type View =
 	| "menu"
@@ -42,31 +48,6 @@ type View =
 	| "room"
 	| "moves"
 	| "sound";
-
-// Cache last roster so a menu opened after the last broadcast still has data.
-// Updated by the single global listener below — no component needs to request it.
-let cachedRoster: RosterEntry[] = [];
-let rosterListenerInstalled = false;
-function installRosterCache() {
-	if (rosterListenerInstalled) return;
-	rosterListenerInstalled = true;
-	EventBus.on("roster", ((entries: RosterEntry[]) => {
-		cachedRoster = entries;
-	}) as never);
-}
-installRosterCache();
-
-function useRoster(): RosterEntry[] {
-	const [roster, setRoster] = useState<RosterEntry[]>(() => cachedRoster);
-	useEffect(() => {
-		const off = EventBus.on("roster", ((entries: RosterEntry[]) => {
-			cachedRoster = entries;
-			setRoster([...entries]);
-		}) as never);
-		return off;
-	}, []);
-	return roster;
-}
 
 export function PauseMenu({
 	onExitToMenu,
@@ -159,6 +140,9 @@ export function PauseMenu({
 		const onKey = (e: KeyboardEvent) => {
 			if (e.code !== "Escape") return;
 			if (naming.current) return;
+			// The waiting room is its own pre-match screen with its own leave
+			// control; Escape does not open an Esc menu on top of it.
+			if (document.querySelector(".gm-wait-page")) return;
 			e.preventDefault();
 			setOpen(!openRef.current);
 		};
@@ -168,6 +152,7 @@ export function PauseMenu({
 		// also have to be kept out of the rebind capture and out of the canvas.
 		const offToggle = EventBus.on("menu-toggle", (() => {
 			if (naming.current) return;
+			if (document.querySelector(".gm-wait-page")) return;
 			setOpen(!openRef.current);
 		}) as never);
 		return () => {
@@ -411,7 +396,18 @@ function RoomView({ onBack }: { onBack: () => void }) {
 	const myTeam: TeamId | null = (me?.team as TeamId | null) ?? null;
 	const isAdmin = me?.admin ?? false;
 	const isCreator = me?.creator ?? false;
-	const autoBalance = match?.status.teams?.autoBalance ?? false;
+	const serverAutoBalance = match?.status.teams?.autoBalance ?? false;
+	// The checkbox answers the click immediately; the server's snapshot settles
+	// it a moment later. Without this the roster broadcast that lands first
+	// re-rendered the controlled box back to unchecked for a beat.
+	const [pendingAutoBalance, setPendingAutoBalance] = useState<boolean | null>(
+		null,
+	);
+	useEffect(() => {
+		if (pendingAutoBalance === null) return;
+		if (serverAutoBalance === pendingAutoBalance) setPendingAutoBalance(null);
+	}, [serverAutoBalance, pendingAutoBalance]);
+	const autoBalance = pendingAutoBalance ?? serverAutoBalance;
 
 	const humans = roster.filter((r) => !r.bot);
 	const bots = roster.filter((r) => r.bot);
@@ -514,9 +510,10 @@ function RoomView({ onBack }: { onBack: () => void }) {
 										? "Only host/admins can toggle auto-balance"
 										: undefined
 								}
-								onChange={(e) =>
-									EventBus.emit("auto-balance-toggle", e.target.checked)
-								}
+								onChange={(e) => {
+									setPendingAutoBalance(e.target.checked);
+									EventBus.emit("auto-balance-toggle", e.target.checked);
+								}}
 							/>{" "}
 							Auto-balance teams
 						</label>

@@ -464,6 +464,7 @@ export function ServerBrowser({
 													password: null,
 													isPrivate: false,
 													autoBalance: false,
+													waiting: false,
 												})
 											}
 										>

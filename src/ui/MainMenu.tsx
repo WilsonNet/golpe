@@ -56,7 +56,6 @@ import { ROOM_ID_RE } from "../game/online/room";
 import { MAX_PASSWORD_LENGTH, MAX_PLAYERS } from "../game/online/types";
 import { MAX_NAME, readStoredName, storeName } from "../game/playerName";
 import { HERO_IDS, HEROES, type HeroId } from "../game/simulation/Heroes";
-import type { MatchMode } from "../game/simulation/Teams";
 import { mapScreens } from "../game/simulation/Tilemap";
 import {
 	dismissTutorialPromptForever,
@@ -65,27 +64,26 @@ import {
 	tutorialPromptSkippedThisSession,
 } from "../game/tutorialPrompt";
 import { CP_SCREENS } from "../tweakables/control";
-import { ULT_MAX_CAP } from "../tweakables/ultimate";
 import { ControlsDialog } from "./ControlsDialog";
 import { GraphicsSettings } from "./GraphicsSettings";
 import { HalftoneSun } from "./HalftoneSun";
+import {
+	DEFAULT_HOST_RULES,
+	HostRulesFields,
+	type HostRules,
+	NumberStepper,
+	rulesSummary,
+} from "./HostRules";
 import { HUD_CSS } from "./hudStyles";
 import { MoveList } from "./MoveList";
 import { MENU_CSS } from "./menuStyles";
 import { RepoLink } from "./RepoLink";
+import { RisoInks } from "./RisoInks";
 import { ServerBrowser } from "./ServerBrowser";
 import { portraitUrl } from "./portrait";
 import { SoundMixer } from "./SoundMixer";
 import { ULTIMATE_CARDS } from "./ultimateCards";
 import { Wordmark } from "./Wordmark";
-
-/** The requested room's defaults, as the server would create them. */
-const SCORE_LIMIT_FFA = 21;
-const SCORE_LIMIT_TDM = 15;
-/** Full-line captures to win a control match. */
-const SCORE_LIMIT_CP = 3;
-const TIME_LIMIT_SEC = 300;
-const FREEZE_TIME_SEC = 4;
 
 type View =
 	| "home"
@@ -97,22 +95,9 @@ type View =
 	| "moves"
 	| "sound";
 
-interface HostSettings {
-	mode: MatchMode;
-	/** Arena width in 800px screens. A team room floors this at 3. */
-	screens: number;
-	/** A library map's id (`maps/<id>/`), or null for the classic arena. */
-	map: string | null;
-	/** Opponents to seat. */
-	bots: number;
+interface HostSettings extends HostRules {
 	/** Keep the room topped up to N fighters, bots as ballast. 0 = off. */
 	fill: number;
-	scoreLimit: number;
-	timeLimitSec: number;
-	/** A team round's countdown, seconds. Only sent in a team match. */
-	freezeTime: number;
-	/** Ultimate charge every fighter starts with, 0..100. 0 = off. */
-	ultCharge: number;
 	/** `?private=true` — an unlisted room, hidden from quick match. */
 	isPrivate: boolean;
 	/**
@@ -133,24 +118,17 @@ interface HostSettings {
 	 * key.
 	 */
 	sharePasswordInLink: boolean;
-	/** `?autoBalance=true` — keep humans and bots split evenly between sides. */
-	autoBalance: boolean;
+	/** `?waiting=true` — gather everyone in a lobby before the match starts. */
+	waitingRoom: boolean;
 }
 
 const DEFAULT_SETTINGS: HostSettings = {
-	mode: "ffa",
-	screens: 1,
-	map: null,
-	bots: 0,
+	...DEFAULT_HOST_RULES,
 	fill: 0,
-	scoreLimit: SCORE_LIMIT_FFA,
-	timeLimitSec: TIME_LIMIT_SEC,
-	freezeTime: FREEZE_TIME_SEC,
-	ultCharge: 0,
 	isPrivate: false,
 	password: "",
 	sharePasswordInLink: false,
-	autoBalance: false,
+	waitingRoom: false,
 };
 
 /** The empty request — the base every menu choice adds one thing to. */
@@ -178,6 +156,7 @@ const NOTHING: LaunchParams = {
 	password: null,
 	isPrivate: false,
 	autoBalance: false,
+	waiting: false,
 };
 
 export function MainMenu({
@@ -741,60 +720,6 @@ export function MainMenu({
 	);
 }
 
-function NumberStepper({
-	value,
-	min,
-	max,
-	step = 1,
-	onChange,
-	id,
-	"aria-label": ariaLabel,
-}: {
-	value: number;
-	min: number;
-	max: number;
-	step?: number;
-	onChange: (val: number) => void;
-	id?: string;
-	"aria-label"?: string;
-}) {
-	return (
-		<div className="gd-stepper">
-			<button
-				type="button"
-				className="gd-stepper-btn"
-				disabled={value <= min}
-				aria-label={`Decrease ${ariaLabel ?? "value"}`}
-				onClick={() => onChange(Math.max(min, value - step))}
-			>
-				−
-			</button>
-			<input
-				id={id}
-				type="number"
-				min={min}
-				max={max}
-				step={step}
-				value={value}
-				aria-label={ariaLabel}
-				onChange={(e) => {
-					const n = Number.parseInt(e.target.value, 10);
-					onChange(Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : min);
-				}}
-			/>
-			<button
-				type="button"
-				className="gd-stepper-btn"
-				disabled={value >= max}
-				aria-label={`Increase ${ariaLabel ?? "value"}`}
-				onClick={() => onChange(Math.min(max, value + step))}
-			>
-				+
-			</button>
-		</div>
-	);
-}
-
 /**
  * The host form: every choice a room's creator can make, defaults first.
  *
@@ -813,12 +738,7 @@ function HostForm({
 	hero: HeroId;
 }) {
 	const [settings, setSettings] = useState(DEFAULT_SETTINGS);
-	const [showAdvanced, setShowAdvanced] = useState(false);
 	const [showPassword, setShowPassword] = useState(false);
-	const [arenaNotice, setArenaNotice] = useState<{
-		text: string;
-		switchToMap: string | null;
-	} | null>(null);
 
 	const set = (patch: Partial<HostSettings>) =>
 		setSettings((s) => ({ ...s, ...patch }));
@@ -867,249 +787,59 @@ function HostForm({
 			password: shareInUrl ? password : null,
 			isPrivate,
 			autoBalance: settings.mode !== "ffa" && settings.autoBalance,
+			waiting: settings.waitingRoom,
 		});
 	};
 
 	const isPrivate = settings.isPrivate || settings.password.trim() !== "";
-	const balanceTag =
-		settings.mode !== "ffa" && settings.autoBalance ? " · auto-balance" : "";
-
-	const summary = isControl
-		? `5 control points · first side to ${settings.scoreLimit} captures · ${formatMinutes(settings.timeLimitSec)}${settings.bots > 0 ? ` · ${settings.bots} bots` : ""}${balanceTag}${isPrivate ? " · private" : ""}${settings.password.trim() !== "" ? " · passworded" : ""}`
-		: settings.mode === "tdm"
-			? `Team deathmatch · ${screens} screens · first side to ${settings.scoreLimit} rounds · ${settings.timeLimitSec}s of play per round fight, ${settings.freezeTime}s freezetime${settings.bots > 0 ? ` · ${settings.bots} bots` : ""}${balanceTag}${isPrivate ? " · private" : ""}${settings.password.trim() !== "" ? " · passworded" : ""}`
-			: `Deathmatch · ${libraryMap ? `${libraryMap.spec.meta?.name} · ` : ""}${screens} ${screens === 1 ? "screen" : "screens"} · first to ${settings.scoreLimit} frags, or best score in ${formatMinutes(settings.timeLimitSec)}${settings.bots > 0 ? ` · ${settings.bots} bots` : ""}${isPrivate ? " · private" : ""}${settings.password.trim() !== "" ? " · passworded" : ""}`;
+	const summary = rulesSummary({
+		rules: settings,
+		mapName: libraryMap?.spec.meta?.name ?? null,
+		isPrivate,
+		passworded: settings.password.trim() !== "",
+		waitingRoom: settings.waitingRoom,
+		screens,
+	});
 
 	return (
 		<>
 			<h2 className="gd-title">Host a match</h2>
 
-			<div className="gd-field">
-				<span className="gd-field-label">Mode</span>
-				<div className="gd-choice">
-					<button
-						type="button"
-						aria-pressed={settings.mode === "ffa"}
-						className={`gd-chip${settings.mode === "ffa" ? " gd-chip-on" : ""}`}
-						onClick={() => {
-							setArenaNotice(null);
-							set({ mode: "ffa", scoreLimit: SCORE_LIMIT_FFA });
-						}}
-					>
-						Deathmatch
-					</button>
-					<button
-						type="button"
-						aria-pressed={settings.mode === "tdm"}
-						className={`gd-chip${settings.mode === "tdm" ? " gd-chip-on" : ""}`}
-						onClick={() => {
-							const mapTooNarrow =
-								settings.map !== null &&
-								LIBRARY.some(
-									(m) => m.id === settings.map && mapScreens(m.spec) < 3,
-								);
-							set({
-								mode: "tdm",
-								scoreLimit: SCORE_LIMIT_TDM,
-								screens: Math.max(3, settings.screens),
-								map: mapTooNarrow ? null : settings.map,
-							});
-							if (mapTooNarrow) {
-								setArenaNotice({
-									text: "Team deathmatch requires at least 3 screens — switched back to Classic.",
-									switchToMap: null,
-								});
-							} else {
-								setArenaNotice(null);
-							}
-						}}
-					>
-						Team deathmatch
-					</button>
-					<button
-						type="button"
-						aria-pressed={isControl}
-						className={`gd-chip${isControl ? " gd-chip-on" : ""}`}
-						onClick={() => {
-							setArenaNotice(null);
-							set({ mode: "5cp", scoreLimit: SCORE_LIMIT_CP, map: null });
-						}}
-					>
-						5 Control Points
-					</button>
-				</div>
-			</div>
-			<p className="gd-field-note">
-				{isControl
-					? `Five points in a line between two bases. Stand on a pad to take it; a round is won at the enemy's last point. First side to ${settings.scoreLimit} captures.`
-					: settings.mode === "tdm"
-						? "Two sides, no friendly fire, wipe-out rounds. A team room always plays on at least three screens."
-						: "Everyone for themselves. First to 21 frags or the best score in five minutes."}
-			</p>
-
-			{isControl || LIBRARY.length === 0 ? null : (
-				<div className="gd-field">
-					<span className="gd-field-label">Arena</span>
-					<div className="gd-choice">
-						<button
-							type="button"
-							aria-pressed={libraryMap === null}
-							className={`gd-chip${libraryMap ? "" : " gd-chip-on"}`}
-							onClick={() => {
-								setArenaNotice(null);
-								set({ map: null });
-							}}
-						>
-							Classic
-						</button>
-						{LIBRARY.map((m) => {
-							const mapS = mapScreens(m.spec);
-							const tooNarrow = settings.mode === "tdm" && mapS < minScreens;
-							return (
-								<button
-									key={m.id}
-									type="button"
-									aria-pressed={libraryMap?.id === m.id}
-									aria-disabled={tooNarrow}
-									title={
-										tooNarrow
-											? `${m.spec.meta?.name ?? m.id} is ${mapS} ${mapS === 1 ? "screen" : "screens"} wide — Team deathmatch requires at least 3 screens`
-											: (m.spec.meta?.description ?? "")
-									}
-									className={`gd-chip${libraryMap?.id === m.id ? " gd-chip-on" : ""}${tooNarrow ? " gd-chip-disabled" : ""}`}
-									onClick={() => {
-										if (tooNarrow) {
-											setArenaNotice({
-												text: `${m.spec.meta?.name ?? m.id} is ${mapS} ${mapS === 1 ? "screen" : "screens"} wide — Team deathmatch requires at least 3 screens.`,
-												switchToMap: m.id,
-											});
-											return;
-										}
-										setArenaNotice(null);
-										set({ map: m.id });
-									}}
-								>
-									{m.spec.meta?.name ?? m.id}
-									{tooNarrow ? ` (${mapS}s)` : ""}
-								</button>
-							);
-						})}
+			<HostRulesFields
+				rules={settings}
+				onChange={set}
+				advancedExtra={
+					<div className="gd-field">
+						<label className="gd-field-label" htmlFor="gd-fill">
+							Keep room filled to (0 = off)
+						</label>
+						<NumberStepper
+							id="gd-fill"
+							min={0}
+							max={MAX_PLAYERS}
+							value={settings.fill}
+							aria-label="Keep room filled to"
+							onChange={(val) => set({ fill: val })}
+						/>
 					</div>
-				</div>
-			)}
-			{arenaNotice ? (
-				<p className="gd-field-note gd-field-warn">
-					{arenaNotice.text}
-					{arenaNotice.switchToMap ? (
-						<button
-							type="button"
-							className="gd-link-btn"
-							onClick={() => {
-								const mapId = arenaNotice.switchToMap;
-								setArenaNotice(null);
-								set({ mode: "ffa", scoreLimit: SCORE_LIMIT_FFA, map: mapId });
-							}}
-						>
-							Switch to Deathmatch to play it
-						</button>
-					) : null}
-				</p>
-			) : settings.mode === "tdm" &&
-				LIBRARY.some((m) => mapScreens(m.spec) < minScreens) ? (
-				<p className="gd-field-note">
-					Team deathmatch requires at least 3 screens — 1- and 2-screen maps are
-					disabled.
-				</p>
-			) : null}
+				}
+			/>
 
-			{isControl ? (
+			<div className="gd-field">
+				<label className="gd-field-label" htmlFor="gd-waiting-room">
+					<input
+						id="gd-waiting-room"
+						type="checkbox"
+						checked={settings.waitingRoom}
+						onChange={(e) => set({ waitingRoom: e.target.checked })}
+					/>{" "}
+					Waiting room
+				</label>
 				<p className="gd-field-note">
-					The control arena is five screens — one point per screen — so the
-					width is the map, not a setting.
+					Gather everyone before the fight. Players join a lobby, pick a name
+					and hero, and you can change the rules and start the match when
+					everyone is ready.
 				</p>
-			) : libraryMap ? (
-				<p className="gd-field-note">
-					{libraryMap.spec.meta?.description ?? ""} {screens}{" "}
-					{screens === 1 ? "screen" : "screens"} wide
-					{libraryMap.spec.meta?.author
-						? ` · by ${libraryMap.spec.meta.author}`
-						: ""}
-					.
-				</p>
-			) : (
-				<div className="gd-field">
-					<label className="gd-field-label" htmlFor="gd-screens">
-						Arena width {settings.mode === "tdm" ? "(min 3 for teams)" : ""}
-					</label>
-					<NumberStepper
-						id="gd-screens"
-						min={minScreens}
-						max={8}
-						value={screens}
-						aria-label="Arena width"
-						onChange={(val) => set({ screens: val })}
-					/>
-				</div>
-			)}
-			<div className="gd-field">
-				<label className="gd-field-label" htmlFor="gd-bots">
-					Bots to fight
-				</label>
-				<NumberStepper
-					id="gd-bots"
-					min={0}
-					max={MAX_PLAYERS - 1}
-					value={settings.bots}
-					aria-label="Bots to fight"
-					onChange={(val) => set({ bots: val })}
-				/>
-			</div>
-			{settings.mode !== "ffa" ? (
-				<div className="gd-field">
-					<label className="gd-field-label" htmlFor="gd-autobalance">
-						<input
-							id="gd-autobalance"
-							type="checkbox"
-							checked={settings.autoBalance}
-							onChange={(e) => set({ autoBalance: e.target.checked })}
-						/>{" "}
-						Auto-balance teams
-					</label>
-					<p className="gd-field-note">
-						Keep humans and bots split evenly between sides. Admins can toggle
-						this mid-match.
-					</p>
-				</div>
-			) : null}
-			<div className="gd-field">
-				<label className="gd-field-label" htmlFor="gd-score-limit">
-					{isControl
-						? "Captures to win"
-						: settings.mode === "tdm"
-							? "Rounds to win"
-							: "Frags to win"}
-				</label>
-				<NumberStepper
-					id="gd-score-limit"
-					min={1}
-					max={999}
-					value={settings.scoreLimit}
-					aria-label="Score limit"
-					onChange={(val) => set({ scoreLimit: val })}
-				/>
-			</div>
-			<div className="gd-field">
-				<label className="gd-field-label" htmlFor="gd-time-limit">
-					Match length (minutes)
-				</label>
-				<NumberStepper
-					id="gd-time-limit"
-					min={1}
-					max={60}
-					value={Math.round(settings.timeLimitSec / 60)}
-					aria-label="Match length in minutes"
-					onChange={(val) => set({ timeLimitSec: val * 60 })}
-				/>
 			</div>
 
 			<div className="gd-field">
@@ -1198,64 +928,6 @@ function HostForm({
 						</>
 					)}
 				</p>
-			</div>
-
-			<div className="gd-advanced">
-				<button
-					className="gd-advanced-toggle"
-					type="button"
-					aria-expanded={showAdvanced}
-					onClick={() => setShowAdvanced(!showAdvanced)}
-				>
-					<Chevron open={showAdvanced} />
-					Advanced — for practice and probes
-				</button>
-				{showAdvanced ? (
-					<>
-						<div className="gd-field">
-							<label className="gd-field-label" htmlFor="gd-fill">
-								Keep room filled to (0 = off)
-							</label>
-							<NumberStepper
-								id="gd-fill"
-								min={0}
-								max={MAX_PLAYERS}
-								value={settings.fill}
-								aria-label="Keep room filled to"
-								onChange={(val) => set({ fill: val })}
-							/>
-						</div>
-						{settings.mode !== "ffa" ? (
-							<div className="gd-field">
-								<label className="gd-field-label" htmlFor="gd-freeze-time">
-									Freezetime (seconds)
-								</label>
-								<NumberStepper
-									id="gd-freeze-time"
-									min={0}
-									max={60}
-									value={settings.freezeTime}
-									aria-label="Freezetime in seconds"
-									onChange={(val) => set({ freezeTime: val })}
-								/>
-							</div>
-						) : null}
-						<div className="gd-field">
-							<label className="gd-field-label" htmlFor="gd-ult-charge">
-								Ultimate charge floor (0–{ULT_MAX_CAP})
-							</label>
-							<NumberStepper
-								id="gd-ult-charge"
-								min={0}
-								max={ULT_MAX_CAP}
-								step={5}
-								value={settings.ultCharge}
-								aria-label="Ultimate charge floor"
-								onChange={(val) => set({ ultCharge: val })}
-							/>
-						</div>
-					</>
-				) : null}
 			</div>
 
 			<p className="gd-summary">{summary}</p>
@@ -1607,124 +1279,6 @@ function useFitName(hero: HeroId) {
 	return setEl;
 }
 
-/**
- * The bill's four inks, as SVG filters the roster chips are printed through.
- *
- * A riso print has no full colour: the drum lays down flat inks and the stock
- * shows where none falls. So the portrait's luminance is mapped, in discrete
- * bands, onto Midnight (shadows and line), Coral, Sunflower and the unprinted
- * paper — the same four colours as the rest of the bill. A chip that is picked
- * or pointed at drops the filter: the proof comes back in colour, which is the
- * selection. The big plate is not inked: printed in four inks every hero came
- * out the same yellow figure, and a hero shooter's front page is its cast.
- *
- * One curve does not fit four heroes: Jeffs is a dark coat and printed as one
- * Midnight blob, Ibiriki a bright green body that never reached the shadow
- * ink. So each hero gets its own filter (`gm-riso-<hero>`), whose tones are
- * equalised from the portrait's own histogram before banding — every fighter
- * spends all four inks, whatever its palette.
- */
-function RisoInks() {
-	const [curves, setCurves] = useState<Partial<Record<HeroId, string>>>({});
-	useEffect(() => {
-		let live = true;
-		for (const id of HERO_IDS) {
-			const img = new Image();
-			img.onload = () => {
-				const curve = toneCurve(img);
-				if (live && curve) setCurves((c) => ({ ...c, [id]: curve }));
-			};
-			img.src = portraitUrl(id);
-		}
-		return () => {
-			live = false;
-		};
-	}, []);
-	return (
-		<svg className="gm-inks" width="0" height="0" aria-hidden="true">
-			{HERO_IDS.map((id) => (
-				<filter key={id} id={`gm-riso-${id}`} colorInterpolationFilters="sRGB">
-					<feColorMatrix
-						type="matrix"
-						values="0.3 0.59 0.11 0 0  0.3 0.59 0.11 0 0  0.3 0.59 0.11 0 0  0 0 0 1 0"
-					/>
-					<feComponentTransfer>
-						<feFuncR type="table" tableValues={curves[id] ?? "0 1"} />
-						<feFuncG type="table" tableValues={curves[id] ?? "0 1"} />
-						<feFuncB type="table" tableValues={curves[id] ?? "0 1"} />
-					</feComponentTransfer>
-					<feComponentTransfer>
-						<feFuncR type="discrete" tableValues={RISO_TABLE.r} />
-						<feFuncG type="discrete" tableValues={RISO_TABLE.g} />
-						<feFuncB type="discrete" tableValues={RISO_TABLE.b} />
-					</feComponentTransfer>
-				</filter>
-			))}
-		</svg>
-	);
-}
-
-/**
- * Luminance bands, darkest first: Midnight, Deep Water, Coral, Sunflower,
- * Paper, Paper. Sunflower used to take two of five bands and the unpicked
- * roster read as four yellow tiles; now it is one of six, the Deep Water band
- * sinks the mid-shadows into the chip's own stock, and the light tones are
- * unprinted paper — so the yellow chip is the picked one.
- */
-const RISO_STOPS: readonly (readonly [number, number, number])[] = [
-	[19, 34, 58],
-	[47, 154, 169],
-	[255, 91, 79],
-	[255, 194, 26],
-	[227, 243, 241],
-	[227, 243, 241],
-];
-const riso = (i: 0 | 1 | 2) =>
-	RISO_STOPS.map((c) => (c[i] / 255).toFixed(3)).join(" ");
-const RISO_TABLE = { r: riso(0), g: riso(1), b: riso(2) };
-const CURVE_POINTS = 32;
-/** How far each portrait is pulled toward an even spread of the four inks. */
-const EQUALISE = 0.5;
-
-/**
- * The portrait's cumulative tone distribution over its opaque pixels, sampled
- * as an feFunc table: feeding a luminance through its own CDF spreads it
- * evenly, so the four bands each take about a quarter of the figure.
- */
-function toneCurve(img: HTMLImageElement): string | null {
-	const w = 64;
-	const h = 96;
-	const canvas = document.createElement("canvas");
-	canvas.width = w;
-	canvas.height = h;
-	const ctx = canvas.getContext("2d");
-	if (!ctx) return null;
-	ctx.drawImage(img, 0, 0, w, h);
-	const px = ctx.getImageData(0, 0, w, h).data;
-	const bins = new Array<number>(CURVE_POINTS).fill(0);
-	let total = 0;
-	for (let k = 0; k + 3 < px.length; k += 4) {
-		if ((px[k + 3] ?? 0) < 128) continue;
-		const lum =
-			(0.3 * (px[k] ?? 0) + 0.59 * (px[k + 1] ?? 0) + 0.11 * (px[k + 2] ?? 0)) /
-			255;
-		const bin = Math.min(CURVE_POINTS - 1, Math.floor(lum * CURVE_POINTS));
-		bins[bin] = (bins[bin] ?? 0) + 1;
-		total++;
-	}
-	if (total === 0) return null;
-	// Half equalised, half the portrait's own tones: fully equalised, a
-	// quarter of every figure went to paper and the faces washed out.
-	let run = 0;
-	const table = ["0"];
-	bins.forEach((n, i) => {
-		run += n;
-		const own = (i + 1) / CURVE_POINTS;
-		table.push((EQUALISE * (run / total) + (1 - EQUALISE) * own).toFixed(3));
-	});
-	return table.join(" ");
-}
-
 /** The bill's arrow: one drawn stroke, so every line ends the same way. */
 function Arrow() {
 	return (
@@ -1761,12 +1315,6 @@ function roomIdFromInput(raw: string): string | null {
 		// Not a URL at all — treat it as a bare id.
 	}
 	return text;
-}
-
-/** 300 → "5 minutes". */
-function formatMinutes(sec: number): string {
-	const m = Math.round(sec / 60);
-	return `${m} ${m === 1 ? "minute" : "minutes"}`;
 }
 
 /**

@@ -687,6 +687,55 @@ export interface RosterEntry {
 	admin?: boolean;
 	/** True for the room's creator (the first human to join). */
 	creator?: boolean;
+	/** The hero this fighter plays, so the waiting room can draw the card. */
+	hero?: HeroId;
+	/** Ready to start, in a room waiting for its host. Absent once live. */
+	ready?: boolean;
+}
+
+/**
+ * The room's rules, as the server holds them, for the waiting room and for
+ * any config change. One full snapshot rather than incremental updates: a
+ * reliable message sent on join and on every change, so the client's view of
+ * the room can never drift from the server's.
+ */
+export interface RoomConfigMsg {
+	mode: MatchMode;
+	/** Arena width in 800px screens. Always five in 5CP. */
+	screens: number;
+	/** The sanitised authored map, or null for the generated arena. */
+	map: TilemapSpec | null;
+	scoreLimit: number;
+	timeLimitMs: number;
+	freezeTimeMs: number;
+	startUltCharge: number;
+	autoBalance: boolean;
+	/** Number of server-hosted bots currently seated. */
+	bots: number;
+	/** True while the room is gathering before the match starts. */
+	waiting: boolean;
+	/** Unlisted room (quick match never sends strangers here). */
+	private: boolean;
+	/** The room has a password lock. */
+	passworded: boolean;
+}
+
+/**
+ * The host's edit to a waiting room's rules. Every field optional: the client
+ * sends only what changed, the server clamps and validates each one and
+ * broadcasts the resulting full `RoomConfigMsg`.
+ */
+export interface RoomConfigPatch {
+	mode?: MatchMode;
+	screens?: number;
+	map?: TilemapSpec | null;
+	scoreLimit?: number;
+	timeLimitMs?: number;
+	freezeTimeMs?: number;
+	startUltCharge?: number;
+	autoBalance?: boolean;
+	/** Exact number of bots to seat now, clamped to the free human seats. */
+	bots?: number;
 }
 
 /**
@@ -767,6 +816,12 @@ export interface MatchMessage {
 	 * the first one lands.
 	 */
 	mode?: MatchMode;
+	/**
+	 * The room's full rules at the moment of seating, including whether it is
+	 * still in its waiting room. Sent reliably here and on every change, so a
+	 * latecomer learns the host's edits without waiting for a heartbeat.
+	 */
+	config?: RoomConfigMsg;
 }
 
 /**

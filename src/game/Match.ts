@@ -79,6 +79,8 @@ import {
 	GAME_SERVER_PORT,
 	type KillCause,
 	type MatchOverMsg,
+	type RoomConfigMsg,
+	type RoomConfigPatch,
 } from "./online/types";
 import { readStoredName, storeName } from "./playerName";
 import { fetchPotgClip } from "./potg/clipSource";
@@ -442,6 +444,11 @@ export class Match {
 	 */
 	private autoBalance = false;
 	/**
+	 * `?waiting=true`: create the room in its waiting room. Creator-only; the
+	 * server answers with the room's actual state in `match.config`.
+	 */
+	private waitingRoom = false;
+	/**
 	 * Which game server this match is played on.
 	 *
 	 * `?server=` names it outright (a cross-region link); otherwise the host
@@ -723,6 +730,7 @@ export class Match {
 		}
 		this.privateRoom = launch.isPrivate;
 		this.autoBalance = launch.autoBalance;
+		this.waitingRoom = launch.waiting;
 		const timeLimitSec = launch.timeLimitSec;
 		this.timeLimitMs =
 			timeLimitSec === undefined ? undefined : timeLimitSec * MS_PER_SECOND;
@@ -1061,6 +1069,21 @@ export class Match {
 	}
 
 	private installRoomControls() {
+		EventBus.on("room-rename", ((name: unknown) => {
+			if (typeof name !== "string") return;
+			this.online?.requestName(name);
+		}) as never);
+		EventBus.on("waiting-ready", ((ready: unknown) => {
+			if (typeof ready !== "boolean") return;
+			this.online?.requestReady(ready);
+		}) as never);
+		EventBus.on("room-config-change", ((patch: unknown) => {
+			if (patch === null || typeof patch !== "object") return;
+			this.online?.requestRoomConfig(patch as RoomConfigPatch);
+		}) as never);
+		EventBus.on("start-match", (() => {
+			this.online?.requestStartMatch();
+		}) as never);
 		EventBus.on("team-select", ((team: unknown) => {
 			if (team !== 0 && team !== 1) return;
 			this.online?.requestTeam(team as TeamId);
@@ -1085,6 +1108,62 @@ export class Match {
 			if (typeof enabled !== "boolean") return;
 			this.online?.requestAutoBalance(enabled);
 		}) as never);
+	}
+
+	/**
+	 * Adopt the room's authoritative arena geometry.
+	 *
+	 * The server decides the arena's size and map — a latecomer's `?screen=` is
+	 * ignored, and a waiting-room host may change the mode, width or map before
+	 * the match starts. Rebuilding the shared world in place keeps every holder
+	 * (physics, AI, renderer, diagnostics) on the corrected geometry, then the
+	 * arena is redrawn.
+	 *
+	 * **The mode can change the map, not just its width.** A control room plays
+	 * the five-screen line whatever `?screen=` said, and a client that joined one
+	 * by link must rebuild the whole map — the physics it predicts against has to
+	 * be the room's, not the classic arena's at the same width.
+	 *
+	 * The comparison is against the *map*, not `screens`: a classic arena at
+	 * `?screen=5` and the control map are both five screens wide and share no
+	 * geometry, so keying on the width left exactly that client predicting
+	 * against the wrong colliders forever.
+	 *
+	 * An authored map is the same argument again: the room's map arrives from the
+	 * server, so a joiner who followed a link to a map room builds it here
+	 * without ever having seen the file.
+	 */
+	private applyRoomGeometry(
+		mode: MatchMode,
+		screens: number,
+		map: TilemapSpec | null,
+	) {
+		const key = arenaKeyOf(mode, map);
+		if (key !== this.arenaKey) {
+			if (mode === "5cp") applyControlWorld(this.arena);
+			else if (map) applyTilemapWorld(this.arena, map);
+			else applyWorld(this.arena, screens);
+			this.arenaKey = key;
+			this.redrawArena();
+			console.log(
+				mode === "5cp"
+					? "[ONLINE] room arena rebuilt as the control map"
+					: map
+						? `[ONLINE] room arena rebuilt as the map "${map.meta?.name}"`
+						: `[ONLINE] room arena resized to ${screens} screens`,
+			);
+		} else if (key === "classic" && screens !== this.arena.screens) {
+			applyWorld(this.arena, screens);
+			this.redrawArena();
+			console.log(`[ONLINE] room arena resized to ${screens} screens`);
+		}
+	}
+
+	/** Adopt the room's rules and tell the waiting-room UI. */
+	private applyRoomConfig(config: RoomConfigMsg) {
+		this.mode = config.mode;
+		this.applyRoomGeometry(config.mode, config.screens, config.map);
+		EventBus.emit("room-config", config);
 	}
 
 	private startOnline(name: string) {
@@ -1518,45 +1597,7 @@ export class Match {
 					// The server decides the id, so the address bar follows it rather
 					// than the proposal. They agree unless the proposal was malformed.
 					this.roomId = roomId;
-					// The server also decides the arena's size — a latecomer's
-					// `?screen=` is ignored, and the client must simulate the room's
-					// geometry, not the one it asked for. Rebuilding the shared world
-					// in place keeps every holder (physics, AI, renderer, diagnostics)
-					// on the corrected geometry, then the arena is redrawn.
-					//
-					// **The mode can change the map, not just its width.** A control
-					// room plays the five-screen line whatever `?screen=` said, and a
-					// client that joined one by link must rebuild the whole map — the
-					// physics it predicts against has to be the room's, not the
-					// classic arena's at the same width.
-					//
-					// The comparison is against the *map*, not `screens`: a classic
-					// arena at `?screen=5` and the control map are both five screens
-					// wide and share no geometry, so keying on the width left exactly
-					// that client predicting against the wrong colliders forever.
-					//
-					// An authored map is the same argument again: the room's map
-					// arrives in this message, so a joiner who followed a link to a
-					// map room builds it here without ever having seen the file.
-					const key = arenaKeyOf(mode, map);
-					if (key !== this.arenaKey) {
-						if (mode === "5cp") applyControlWorld(this.arena);
-						else if (map) applyTilemapWorld(this.arena, map);
-						else applyWorld(this.arena, screens);
-						this.arenaKey = key;
-						this.redrawArena();
-						console.log(
-							mode === "5cp"
-								? "[ONLINE] room arena rebuilt as the control map"
-								: map
-									? `[ONLINE] room arena rebuilt as the map "${map.meta?.name}"`
-									: `[ONLINE] room arena resized to ${screens} screens`,
-						);
-					} else if (key === "classic" && screens !== this.arena.screens) {
-						applyWorld(this.arena, screens);
-						this.redrawArena();
-						console.log(`[ONLINE] room arena resized to ${screens} screens`);
-					}
+					this.applyRoomGeometry(mode, screens, map);
 					if (!this.trainingMode) {
 						showRoomInUrl(roomId);
 						EventBus.emit("room-id", roomId);
@@ -1565,9 +1606,12 @@ export class Match {
 						// name. One named by the menu (or a previous match) never
 						// sees it, so the link is said once here instead. It waits
 						// out the FIGHT banner's 3.5s so the two narrations do not
-						// fight — the message window is last-write-wins.
+						// fight — the message window is last-write-wins. A waiting
+						// room prints its own invite link, so the narration is
+						// skipped there.
 						if (readStoredName()) {
 							this.shareHintTimer = window.setTimeout(() => {
+								if (this.online?.waiting) return;
 								EventBus.emit(
 									HUD_EVENTS.status,
 									"Your room link is in the address bar — send it to play together.",
@@ -1576,6 +1620,15 @@ export class Match {
 						}
 					}
 					console.log(`[ONLINE] room ${roomId}`);
+				},
+				onRoomConfig: (config) => this.applyRoomConfig(config),
+				onLocalName: (name) => {
+					if (!name) return;
+					this.playerName = name;
+					this.local.fighter.name = name;
+					storeName(name);
+					this.emitHud(true);
+					EventBus.emit("local-name", name);
 				},
 				onConnectionLost: () => {
 					// Nothing reconnects a WebRTC seat; the server has already let
@@ -1650,6 +1703,7 @@ export class Match {
 			...(this.roomPassword === null ? {} : { password: this.roomPassword }),
 			...(this.privateRoom ? { isPrivate: true } : {}),
 			...(this.autoBalance ? { autoBalance: true } : {}),
+			...(this.waitingRoom ? { waiting: true } : {}),
 		});
 
 		if (this.trainingMode) {
@@ -1800,6 +1854,8 @@ export class Match {
 				myName: this.playerName,
 				fighterCount: 1 + this.remotes.size,
 				phase: status?.phase ?? "live",
+				waiting: status?.phase === "waiting",
+				config: this.online?.roomConfig ?? null,
 				elapsedMs: status?.elapsedMs ?? 0,
 				timeLeftMs: status
 					? timeLeftMs(status.elapsedMs, status.timeLimitMs)
@@ -2008,6 +2064,13 @@ export class Match {
 			this.online?.requestAdmin(id, admin);
 		window.__sendAutoBalance = (enabled: boolean) =>
 			this.online?.requestAutoBalance(enabled);
+		// Waiting-room controls for probes, mirroring the panels' events.
+		window.__sendName = (name: string) => this.online?.requestName(name);
+		window.__sendReady = (ready: boolean) =>
+			this.online?.requestReady(ready);
+		window.__sendRoomConfig = (patch: RoomConfigPatch) =>
+			this.online?.requestRoomConfig(patch);
+		window.__startMatch = () => this.online?.requestStartMatch();
 	}
 
 	/** Local fighter's live projectiles with their headings, for the aim probe. */
@@ -3905,7 +3968,11 @@ export class Match {
 		// cast was silently swallowed — zero of zero in a room where the bots
 		// chained cinematics. Deciding only in the gaps makes the client brain
 		// pause its hold mid-freeze and release it the moment inputs flow again.
-		if (session.frozen) {
+		if (session.frozen || session.waiting) {
+			// A waiting room holds every fighter still: the server runs no ticks
+			// and sends no inputs until the host starts the match. Like the
+			// cinematic freeze this drains the accumulator, so the first live
+			// frame does not fire a burst of steps that were never played.
 			this.accumulator = 0;
 			this.diagSteps = 0;
 			this.local.body = session.predicted.state;

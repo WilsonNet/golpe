@@ -54,6 +54,7 @@ tsx scripts/training-probe.ts --hero=anands      # ... as the dagger (its rows a
 tsx scripts/ibiriki-probe.ts                     # Ibiriki: hews, Sunder through a guard, axes, bloodlust, Rupture
 tsx scripts/tutorial-probe.ts                    # guided course: staging and persisted progress (--play for all drills)
 tsx scripts/menu-probe.ts                        # root menu: riso bill, every click a URL, boots a match
+tsx scripts/waiting-room-probe.ts                # waiting room: opt-in, roster, rename/ready/hero, live host rules, start
 tsx scripts/movelist-probe.ts                    # move list: every preview lands its move on target dummies
 tsx scripts/dash-probe.ts                        # double-tap dash delivery at a forced frame rate
 tsx scripts/connection-probe.ts                  # server dies mid-match: lost-connection prompt and Rejoin

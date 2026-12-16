@@ -23,6 +23,7 @@ import { TrainingPanel } from "./ui/TrainingPanel";
 import { Tutorial } from "./ui/Tutorial";
 import { UltimateCinematic } from "./ui/UltimateCinematic";
 import { VictoryCard } from "./ui/VictoryCard";
+import { WaitingRoom } from "./ui/WaitingRoom";
 
 /**
  * Both spellings of the flag, matched exactly as `Match` matches them.
@@ -196,6 +197,10 @@ function App() {
 			<NamePrompt />
 			<RoomPassword />
 			<ConnectionLost />
+			{/* The opt-in lobby a room can boot into instead of straight into the
+			    fight. It covers the frozen arena while the room gathers, edits its
+			    card and rules, and disappears the moment the host starts the match. */}
+			<WaitingRoom onExitToMenu={exitToMenu} />
 			{/* Last, so it draws over the podium: a player who wants to rebind
 			    something at the end of a match should not have to wait for the next
 			    one to start. */}

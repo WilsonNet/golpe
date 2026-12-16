@@ -124,6 +124,13 @@ export interface LaunchParams {
 	 * with bots). Creator-only at launch; togglable mid-match by any admin.
 	 */
 	autoBalance: boolean;
+	/**
+	 * `?waiting=true` — start in a waiting room instead of straight into the
+	 * fight. Creator-only, like the other room properties: everyone gathers,
+	 * edits their name and hero, and the host changes the rules and starts the
+	 * match when the room is ready.
+	 */
+	waiting: boolean;
 }
 
 /**
@@ -166,6 +173,7 @@ const LAUNCH_KEYS = [
 	"password",
 	"private",
 	"autoBalance",
+	"waiting",
 ] as const;
 
 const LAUNCH_KEY_SET = new Set<string>(LAUNCH_KEYS);
@@ -239,6 +247,7 @@ export function parseLaunchParams(search: string): LaunchParams {
 		password: parsePassword(params.get("password")),
 		isPrivate: params.get("private") === "true",
 		autoBalance: params.get("autoBalance") === "true",
+		waiting: params.get("waiting") === "true",
 	};
 }
 
@@ -331,5 +340,6 @@ export function serializeLaunchParams(params: LaunchParams): string {
 	if (params.password !== null) url.set("password", params.password);
 	if (params.isPrivate) url.set("private", "true");
 	if (params.autoBalance) url.set("autoBalance", "true");
+	if (params.waiting) url.set("waiting", "true");
 	return url.toString();
 }

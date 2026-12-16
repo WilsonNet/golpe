@@ -63,6 +63,8 @@ import type {
 	MatchStatus,
 	MeleeEventMsg,
 	PingsMsg,
+	RoomConfigMsg,
+	RoomConfigPatch,
 	RootedMsg,
 	RosterEntry,
 	RoundLiveMsg,
@@ -259,6 +261,10 @@ export interface OnlineCallbacks {
 		mode: MatchMode,
 		map: TilemapSpec | null,
 	) => void;
+	/** The room's rules, on seating and whenever the host changes them. */
+	onRoomConfig: (msg: RoomConfigMsg) => void;
+	/** The server's authoritative name for this client, after a rename. */
+	onLocalName: (name: string) => void;
 	/** The room asked for is full of humans. */
 	onRoomFull: (roomId: string) => void;
 	/**
@@ -352,6 +358,12 @@ export class OnlineSession {
 	/** The open Death Blossom, copied from the newest snapshot. */
 	private latestBlossom: Blossom | null = null;
 	private _matchStatus: MatchStatus | undefined;
+	/** The room's rules, from the match message or a host edit. */
+	private _roomConfig: RoomConfigMsg | null = null;
+	/** True while the room is gathering in its waiting room. */
+	private _waiting = false;
+	/** The last local name the roster announced, so renames fire once. */
+	private announcedLocalName = "";
 	/**
 	 * The server's median round trip per human fighter, ms.
 	 *
@@ -454,6 +466,19 @@ export class OnlineSession {
 		return this._matchStatus;
 	}
 
+	/** The room's rules as the server last announced them. */
+	get roomConfig(): RoomConfigMsg | null {
+		return this._roomConfig;
+	}
+
+	/**
+	 * True while the room is in its waiting room. The local simulation must run
+	 * no fixed steps: the server holds every fighter still until the host starts.
+	 */
+	get waiting(): boolean {
+		return this._waiting;
+	}
+
 	/** The latest server-measured round trips, by fighter id. */
 	get pings(): Readonly<Record<string, number>> {
 		return this._pings;
@@ -523,6 +548,22 @@ export class OnlineSession {
 
 	requestAutoBalance(enabled: boolean) {
 		this.manager.sendAutoBalance(enabled);
+	}
+
+	requestName(name: string) {
+		this.manager.sendName(name);
+	}
+
+	requestReady(ready: boolean) {
+		this.manager.sendReady(ready);
+	}
+
+	requestRoomConfig(patch: RoomConfigPatch) {
+		this.manager.sendRoomConfig(patch);
+	}
+
+	requestStartMatch() {
+		this.manager.sendStartMatch();
 	}
 
 	get roster(): RosterEntry[] {
@@ -826,6 +867,7 @@ export class OnlineSession {
 				onControlOvertime: (msg) => this.callbacks.onControlOvertime(msg),
 				onSeated: (roomId, screens, mode, map) =>
 					this.callbacks.onSeated(roomId, screens, mode, map),
+				onRoomConfig: (msg) => this.onRoomConfig(msg),
 				onRoomFull: (roomId) => this.callbacks.onRoomFull(roomId),
 				onRoomLocked: (roomId) => this.callbacks.onRoomLocked(roomId),
 				onBuildMismatch: (msg) => this.callbacks.onBuildMismatch(msg),
@@ -870,7 +912,22 @@ export class OnlineSession {
 	private onRoster(entries: RosterEntry[]) {
 		this.nameById.clear();
 		for (const entry of entries) this.nameById.set(entry.id, entry);
+		const mine = this.nameById.get(this.manager.myId);
+		if (mine && mine.name !== this.announcedLocalName) {
+			this.announcedLocalName = mine.name;
+			this.callbacks.onLocalName(mine.name);
+		}
 		EventBus.emit("roster", entries);
+	}
+
+	/**
+	 * Adopt the room's rules as the server states them, and tell the session
+	 * whether the waiting room still owns the clock.
+	 */
+	private onRoomConfig(msg: RoomConfigMsg) {
+		this._roomConfig = msg;
+		this._waiting = msg.waiting;
+		this.callbacks.onRoomConfig(msg);
 	}
 
 	/**
@@ -1303,6 +1360,7 @@ export class OnlineSession {
 		}
 
 		this._matchStatus = snap.match;
+		this._waiting = snap.match.phase === "waiting";
 		this.callbacks.onMatch(snap.match, this.standings());
 
 		// One fighter is a valid, if lonely, deathmatch — and an empty room is how

@@ -282,7 +282,8 @@ LAN pack (`pnpm run lan:package`), asset/audio/map generators, and URL flags:
 - **Heroes, items, modes & end-of-match:** Lia, Anands, Jeffs, Ibiriki (`bloodlust`,
   throwing axes, Sunder, Rupture); `?mode=tdm`, `?mode=5cp`, `?screen=N`,
   `?bots=N`, `?fill=N`, `?ai=true` (skips name prompt), `?training=true`,
-  `?tutorial=true`, `?mapmaker=true`, `?private=true`/`?password=`. See `specs/`
+  `?tutorial=true`, `?mapmaker=true`, `?private=true`/`?password=`,
+  `?waiting=true` (opt-in lobby — `specs/waiting-room.md`). See `specs/`
   linked in **Where to look**.
 - **Graphics & audio:** `?sky=off` and `?tiles=flat` are independent; theme
   panoramas fall back to procedural `ThemeSky`. Audio is MIDI-first

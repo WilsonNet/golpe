@@ -20,6 +20,8 @@ import {
 	type PlayerInput,
 	RELIABLE,
 	type RespawnMsg,
+	type RoomConfigMsg,
+	type RoomConfigPatch,
 	type RosterMsg,
 	type RoundLiveMsg,
 	type RoundWonMsg,
@@ -68,6 +70,8 @@ export interface OnlineHandlers {
 		mode: MatchMode,
 		map: TilemapSpec | null,
 	) => void;
+	/** The room's full rules, on seating and whenever the host edits them. */
+	onRoomConfig: (msg: RoomConfigMsg) => void;
 	/** The room asked for is full of humans. Nothing more will arrive. */
 	onRoomFull: (roomId: string) => void;
 	/**
@@ -189,6 +193,8 @@ export interface JoinOptions {
 	isPrivate?: boolean;
 	/** `?autoBalance=true`: opt-in team auto-balance (humans with humans, bots with bots). */
 	autoBalance?: boolean;
+	/** `?waiting=true`: hold the new room in a waiting room until its host starts. */
+	waiting?: boolean;
 }
 
 export class OnlineManager {
@@ -284,6 +290,7 @@ export class OnlineManager {
 					...(join.password === undefined ? {} : { password: join.password }),
 					...(join.isPrivate === undefined ? {} : { private: join.isPrivate }),
 					...(join.autoBalance ? { autoBalance: true } : {}),
+					...(join.waiting ? { waiting: true } : {}),
 					// The LAN gate reads these; the hosted server ignores both. They
 					// are sent on every join rather than only when asked, because a
 					// stale page cannot know it is stale.
@@ -314,7 +321,14 @@ export class OnlineManager {
 					msg.map ?? null,
 				);
 			}
+			if (msg?.config) handlers.onRoomConfig(msg.config);
 			handlers.onStatus("");
+		});
+
+		// The host edited the room's rules in the waiting room. Reliable, full
+		// config, so every client's lobby and arena update together.
+		channel.on("room-config", (data: unknown) => {
+			handlers.onRoomConfig(data as RoomConfigMsg);
 		});
 
 		// Sixteen humans already. Said out loud rather than left as a client that
@@ -468,6 +482,34 @@ export class OnlineManager {
 	sendAutoBalance(enabled: boolean) {
 		if (this.channel && this._connected) {
 			this.channel.emit("auto-balance", { enabled }, RELIABLE);
+		}
+	}
+
+	/** Waiting room: change this fighter's display name. */
+	sendName(name: string) {
+		if (this.channel && this._connected) {
+			this.channel.emit("name", { name }, RELIABLE);
+		}
+	}
+
+	/** Waiting room: mark self ready / not ready. */
+	sendReady(ready: boolean) {
+		if (this.channel && this._connected) {
+			this.channel.emit("ready", { ready }, RELIABLE);
+		}
+	}
+
+	/** Waiting room host: change the room's rules. */
+	sendRoomConfig(patch: RoomConfigPatch) {
+		if (this.channel && this._connected) {
+			this.channel.emit("room-config", patch, RELIABLE);
+		}
+	}
+
+	/** Waiting room host: start the match everyone has been waiting for. */
+	sendStartMatch() {
+		if (this.channel && this._connected) {
+			this.channel.emit("start-match", {}, RELIABLE);
 		}
 	}
 

@@ -286,6 +286,11 @@ export function createGameServer(options: GameServerOptions = {}): GameServer {
 		map?: unknown;
 		/** Opt-in team auto-balance (`?autoBalance=true`). Creator-only at launch. */
 		autoBalance?: unknown;
+		/**
+		 * Opt-in waiting room (`?waiting=true`). Creator-only: the room gathers
+		 * everyone before the host starts the match. Ignored by an existing room.
+		 */
+		waiting?: unknown;
 	}
 
 	function clamp(
@@ -404,6 +409,7 @@ export function createGameServer(options: GameServerOptions = {}): GameServer {
 			password?: string | null;
 			unlisted?: boolean;
 			autoBalance?: boolean;
+			waitingRoom?: boolean;
 		},
 	): GameRoom {
 		const room = new GameRoom(id, rules);
@@ -414,7 +420,7 @@ export function createGameServer(options: GameServerOptions = {}): GameServer {
 				? ", private"
 				: "";
 		console.log(
-			`[MATCH] Created room ${id} (${room.mode}, fill ${room.fillTarget}, ${room.world.screens} screens${privacy}${room.map ? `, map "${room.map.meta?.name}"` : ""})`,
+			`[MATCH] Created room ${id} (${room.mode}, fill ${room.fillTarget}, ${room.world.screens} screens${rules.waitingRoom ? ", waiting room" : ""}${privacy}${room.map ? `, map "${room.map.meta?.name}"` : ""})`,
 		);
 		return room;
 	}
@@ -442,6 +448,7 @@ export function createGameServer(options: GameServerOptions = {}): GameServer {
 				screens: room.world.screens,
 				mode: room.mode,
 				...(room.map ? { map: room.map } : {}),
+				config: room.roomConfig(),
 			},
 			RELIABLE,
 		);
@@ -598,6 +605,7 @@ export function createGameServer(options: GameServerOptions = {}): GameServer {
 					// the implication, so this only carries the creator's own ask.
 					unlisted: msg.private === true,
 					autoBalance: msg.autoBalance === true,
+					waitingRoom: msg.waiting === true,
 				});
 			} else if (!room.checkPassword(msg.password)) {
 				// A locked room answers with the lock, not with a seat — and not with
@@ -619,6 +627,9 @@ export function createGameServer(options: GameServerOptions = {}): GameServer {
 				console.log(
 					`[MATCH] Player ${channel.id} joined ${room.id} (${room.playerCount} fighters, ${room.humanCount} human)`,
 				);
+				// A waiting room's bot ballast can change as humans replace bots;
+				// let everyone already in the lobby see the new count and seats.
+				if (room.roomConfig().waiting) room.broadcastConfig();
 				seated(room, channel);
 				return;
 			}

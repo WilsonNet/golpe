@@ -20,6 +20,8 @@ import type { AimScheme, DeckAssist, DeckSetting } from "../game/input/Scheme";
 import type { MapIssue } from "../game/maps/checks";
 import type {
 	NetReportMsg,
+	RoomConfigMsg,
+	RoomConfigPatch,
 	RosterEntry,
 	TeamStatus,
 } from "../game/online/types";
@@ -99,6 +101,10 @@ export interface MatchStateSnapshot {
 	myName: string;
 	fighterCount: number;
 	phase: MatchPhase;
+	/** True while the room is still in its waiting room. */
+	waiting: boolean;
+	/** The room's rules, from the server's latest config announcement. */
+	config: RoomConfigMsg | null;
 	elapsedMs: number;
 	timeLeftMs: number;
 	scoreLimit: number;
@@ -458,6 +464,14 @@ declare global {
 		__sendAdmin?: (targetId: string, admin: boolean) => void;
 		/** Toggle opt-in auto team balance — admins only. */
 		__sendAutoBalance?: (enabled: boolean) => void;
+		/** Waiting room: change the local fighter's name. */
+		__sendName?: (name: string) => void;
+		/** Waiting room: mark the local fighter ready / not ready. */
+		__sendReady?: (ready: boolean) => void;
+		/** Waiting room host: change the room's rules. */
+		__sendRoomConfig?: (patch: RoomConfigPatch) => void;
+		/** Waiting room host: start the match. */
+		__startMatch?: () => void;
 		/**
 		 * The training room's controller: configure the dummy, drive the local
 		 * fighter, run a scenario, read a structured report.

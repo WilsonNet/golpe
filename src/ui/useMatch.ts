@@ -10,7 +10,12 @@
 
 import { useEffect, useState } from "react";
 import { EventBus } from "../game/EventBus";
-import type { MatchOverMsg, MatchStatus } from "../game/online/types";
+import type {
+	MatchOverMsg,
+	MatchStatus,
+	RoomConfigMsg,
+	RosterEntry,
+} from "../game/online/types";
 import type { HeroId } from "../game/simulation/Heroes";
 import type { Standing } from "../game/simulation/Deathmatch";
 
@@ -77,6 +82,88 @@ export function useMatch(): MatchView | null {
 	return view;
 }
 
+/**
+ * The match while it is in its waiting room, or null the rest of the time.
+ *
+ * The 20Hz snapshot stream must not re-render an always-mounted component once
+ * the fight is live, so this only updates React state while a room is actually
+ * waiting — and clears it once when the host starts the match.
+ */
+export function useWaitingMatch(): MatchView | null {
+	const [view, setView] = useState<MatchView | null>(null);
+
+	useEffect(
+		() =>
+			EventBus.on("match-status", ((next: MatchView) => {
+				setView((prev) => {
+					if (next.status.phase === "waiting") return next;
+					return prev === null ? prev : null;
+				});
+			}) as never),
+		[],
+	);
+
+	return view;
+}
+
+/**
+ * The room's roster (names, sides, admins, heroes, ready state).
+ *
+ * Cached module-side because a panel opened after the last roster broadcast
+ * still has to paint the people in the room — the cache is updated by one
+ * global listener, not one per component.
+ */
+let cachedRoster: RosterEntry[] = [];
+let rosterListenerInstalled = false;
+function installRosterCache() {
+	if (rosterListenerInstalled) return;
+	rosterListenerInstalled = true;
+	EventBus.on("roster", ((entries: RosterEntry[]) => {
+		cachedRoster = entries;
+	}) as never);
+}
+installRosterCache();
+
+export function useRoster(): RosterEntry[] {
+	const [roster, setRoster] = useState<RosterEntry[]>(() => cachedRoster);
+	useEffect(() => {
+		installRosterCache();
+		const off = EventBus.on("roster", ((entries: RosterEntry[]) => {
+			cachedRoster = entries;
+			setRoster([...entries]);
+		}) as never);
+		return off;
+	}, []);
+	return roster;
+}
+
+/** The room's rules (mode, arena, limits, bots, phase), cached across mounts. */
+let cachedRoomConfig: RoomConfigMsg | null = null;
+let roomConfigListenerInstalled = false;
+function installRoomConfigCache() {
+	if (roomConfigListenerInstalled) return;
+	roomConfigListenerInstalled = true;
+	EventBus.on("room-config", ((next: RoomConfigMsg) => {
+		cachedRoomConfig = next;
+	}) as never);
+}
+installRoomConfigCache();
+
+export function useRoomConfig(): RoomConfigMsg | null {
+	const [config, setConfig] = useState<RoomConfigMsg | null>(
+		() => cachedRoomConfig,
+	);
+	useEffect(() => {
+		installRoomConfigCache();
+		const off = EventBus.on("room-config", ((next: RoomConfigMsg) => {
+			cachedRoomConfig = next;
+			setConfig(next);
+		}) as never);
+		return off;
+	}, []);
+	return config;
+}
+
 /** The final standings, once the match is over. Null while it is still running. */
 export function useMatchOver(): MatchOverMsg | null {
 	const [over, setOver] = useState<MatchOverMsg | null>(null);
@@ -134,7 +221,7 @@ export function useKeyHeld(code: string): boolean {
 			// A menu is a keyboard surface too: Tab must move focus through it, or
 			// the dialog cannot be operated without a mouse. Only the game surface
 			// swallows Tab to keep the scoreboard from stealing the keyboard.
-			if (document.querySelector(".gd-veil")) return;
+			if (document.querySelector(".gd-veil, .gm-wait-page")) return;
 			// Tab moves focus by default, which would pull the keyboard off the canvas
 			// and leave WASD going into whatever it landed on.
 			e.preventDefault();

@@ -37,7 +37,7 @@ export {
 	VICTORY_HOLD_MS,
 };
 
-export type MatchPhase = "live" | "over";
+export type MatchPhase = "waiting" | "live" | "over";
 
 /** Why the match ended. `null` while it is still running. */
 export type MatchEndReason = "score" | "time" | null;
