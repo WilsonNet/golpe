@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /potg/
 
-Sitemap: https://golpe.gg/sitemap.xml
+Sitemap: https://golpe.quest/sitemap.xml

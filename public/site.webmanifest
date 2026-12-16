@@ -1,13 +1,17 @@
 {
+  "id": "/",
   "name": "golpe",
   "short_name": "golpe",
-  "description": "Free online 2D swordfighting: GunZ's K-Style rebuilt in two dimensions.",
+  "description": "Free online 2D swordfighting in your browser: GunZ K-Style duels for up to 16 players.",
+  "lang": "en",
+  "dir": "ltr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "landscape",
-  "background_color": "#14121c",
-  "theme_color": "#14121c",
+  "background_color": "#43b3c1",
+  "theme_color": "#43b3c1",
+  "categories": ["games", "entertainment"],
   "icons": [
     {
       "src": "/assets/icon-192.png",
@@ -20,6 +24,12 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/assets/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

@@ -527,6 +527,7 @@ pnpm map:pr <id>                                   # open a PR for maps/<id>/ wi
 python3 scripts/make-audio.py                      # re-render music loops from MIDI sources -> public/audio/
 python3 scripts/make-potg-art.py                   # regenerate PotG ceremony sunburst and medal
 .venv/bin/python scripts/make-logo.py              # regenerate solarpunk badge (public/assets/logo*.png + art/logo/)
+pnpm exec tsx scripts/make-seo-art.ts              # regenerate riso share card, favicons and PWA icons
 python3 scripts/make-anands-art.py                 # cut Anands' dragon ride from boards (--legacy for old strips)
 python3 scripts/make-hero-art.py <hero>            # render hero from art/<hero>/<hero>.blend (lia|jeffs|anands|ibiriki, needs Blender)
 python3 scripts/make-smoke-grenade-art.py          # render Jeffs' smoke canister -> tumble strip smoke-grenade.png

@@ -3,8 +3,9 @@
 
 <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/favicon.png" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <!-- `user-scalable=no` and `viewport-fit=cover` are what make this playable
          on a phone: pinch-zoom on the move pad is a lost exchange, a double tap meant
@@ -12,7 +13,7 @@
          bottom edge under a notch. -->
     <meta name="viewport"
         content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#14121c" />
+    <meta name="theme-color" content="#43b3c1" />
     <meta name="color-scheme" content="dark" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -22,65 +23,102 @@
     <meta name="format-detection" content="telephone=no" />
     <link rel="stylesheet" href="/style.css">
 
-    <!-- Primary SEO -->
-    <title>golpe — online 2D swordfighting</title>
+    <title>golpe — free online 2D swordfighting in your browser</title>
     <meta name="description"
-        content="Free online 2D swordfighting: GunZ's K-Style rebuilt in two dimensions. Dash, chain, parry and cast ultimates in your browser. No install — the link is the invitation." />
+        content="Free online 2D swordfighting in your browser. Dash, chain, block and cast ultimates in GunZ K-Style duels for up to 16 players. No install — share a link." />
     <meta name="author" content="Wilson Neto" />
     <meta name="keywords"
         content="golpe, 2D fighting game, sword fighting game, online fighting game, browser game, GunZ K-Style, multiplayer sword game, free browser game, fighting game no download" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-    <link rel="canonical" href="https://golpe.gg/" />
+    <link rel="canonical" href="https://golpe.quest/" />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="golpe" />
-    <meta property="og:title" content="golpe — online 2D swordfighting" />
+    <meta property="og:title" content="golpe — free online 2D swordfighting in your browser" />
     <meta property="og:description"
-        content="Free online 2D swordfighting: GunZ's K-Style rebuilt in two dimensions. Dash, chain, parry and cast ultimates in your browser. No install — the link is the invitation." />
-    <meta property="og:url" content="https://golpe.gg/" />
-    <meta property="og:image" content="https://golpe.gg/assets/og-image.jpg" />
+        content="Free online 2D swordfighting in your browser. Dash, chain, block and cast ultimates in GunZ K-Style duels for up to 16 players. No install — share a link." />
+    <meta property="og:url" content="https://golpe.quest/" />
+    <meta property="og:image" content="https://golpe.quest/assets/og-card.jpg" />
+    <meta property="og:image:secure_url" content="https://golpe.quest/assets/og-card.jpg" />
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt"
-        content="golpe — a 2D swordfight in a painted waterfront arena, with fighters duelling under the HUD." />
+        content="golpe — free online 2D swordfighting. A riso-printed teal fight bill with the sliced golpe wordmark, a halftone sun and four pixel-art heroes: Lia, Anands, Jeffs and Ibiriki." />
     <meta property="og:locale" content="en_US" />
 
     <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="golpe — online 2D swordfighting" />
+    <meta name="twitter:title" content="golpe — free online 2D swordfighting in your browser" />
     <meta name="twitter:description"
-        content="Free online 2D swordfighting: GunZ's K-Style rebuilt in two dimensions. Dash, chain, parry and cast ultimates in your browser. No install — the link is the invitation." />
-    <meta name="twitter:image" content="https://golpe.gg/assets/og-image.jpg" />
+        content="Free online 2D swordfighting in your browser. Dash, chain, block and cast ultimates in GunZ K-Style duels for up to 16 players. No install — share a link." />
+    <meta name="twitter:image" content="https://golpe.quest/assets/og-card.jpg" />
     <meta name="twitter:image:alt"
-        content="golpe — a 2D swordfight in a painted waterfront arena, with fighters duelling under the HUD." />
+        content="golpe — free online 2D swordfighting. A riso-printed teal fight bill with the sliced golpe wordmark, a halftone sun and four pixel-art heroes: Lia, Anands, Jeffs and Ibiriki." />
 
     <!-- Structured data -->
     <script type="application/ld+json">
     {
         "@context": "https://schema.org",
-        "@type": "VideoGame",
-        "name": "golpe",
-        "url": "https://golpe.gg/",
-        "description": "Free online 2D swordfighting: GunZ's K-Style rebuilt in two dimensions. Dash, chain, parry and cast ultimates in your browser.",
-        "image": "https://golpe.gg/assets/og-image.jpg",
-        "genre": ["Fighting", "Action", "Platformer"],
-        "gamePlatform": ["Web browser"],
-        "playMode": ["SinglePlayer", "MultiPlayer"],
-        "applicationCategory": "Game",
-        "operatingSystem": "Any (web browser)",
-        "numberOfPlayers": { "@type": "QuantitativeValue", "minValue": 1, "maxValue": 16 },
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-        "author": { "@type": "Person", "name": "Wilson Neto" },
-        "sameAs": ["https://github.com/WilsonNet/golpe"],
-        "inLanguage": "en"
+        "@graph": [
+            {
+                "@type": "WebSite",
+                "@id": "https://golpe.quest/#website",
+                "url": "https://golpe.quest/",
+                "name": "golpe",
+                "description": "Free online 2D swordfighting in your browser: GunZ K-Style duels for up to 16 players.",
+                "inLanguage": "en",
+                "publisher": { "@id": "https://golpe.quest/#author" }
+            },
+            {
+                "@type": "VideoGame",
+                "@id": "https://golpe.quest/#game",
+                "name": "golpe",
+                "url": "https://golpe.quest/",
+                "description": "Free online 2D swordfighting in your browser. Dash, chain, block and cast ultimates in GunZ K-Style duels for up to 16 players.",
+                "image": "https://golpe.quest/assets/og-card.jpg",
+                "genre": ["Fighting", "Action", "Platformer"],
+                "gamePlatform": ["Web browser"],
+                "playMode": ["SinglePlayer", "MultiPlayer"],
+                "applicationCategory": "Game",
+                "operatingSystem": "Any (web browser)",
+                "numberOfPlayers": { "@type": "QuantitativeValue", "minValue": 1, "maxValue": 16 },
+                "offers": {
+                    "@type": "Offer",
+                    "price": "0",
+                    "priceCurrency": "USD",
+                    "availability": "https://schema.org/InStock"
+                },
+                "isAccessibleForFree": true,
+                "author": { "@id": "https://golpe.quest/#author" },
+                "creator": { "@id": "https://golpe.quest/#author" },
+                "isPartOf": { "@id": "https://golpe.quest/#website" },
+                "sameAs": ["https://github.com/WilsonNet/golpe"],
+                "inLanguage": "en"
+            },
+            {
+                "@type": "Person",
+                "@id": "https://golpe.quest/#author",
+                "name": "Wilson Neto",
+                "url": "https://github.com/WilsonNet"
+            }
+        ]
     }
     </script>
 </head>
 
 <body>
     <div id="root"></div>
+    <noscript>
+        <main style="max-width: 640px; margin: 12vh auto; padding: 0 24px; line-height: 1.5;">
+            <h1>golpe — free online 2D swordfighting in your browser</h1>
+            <p>Dash, chain, block and cast ultimates in GunZ K-Style duels for up to 16 players.
+                No install — share a link.</p>
+            <p>golpe needs JavaScript to run. <a href="https://github.com/WilsonNet/golpe"
+                    style="color: #ffc21a;">View the source on GitHub</a>.</p>
+        </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
 
 </body>
