@@ -14,6 +14,7 @@
  * both sides of the wire.
  */
 
+import { MAX_PLAYERS } from "../../tweakables/match.js";
 import type { TilemapSpec } from "./Tilemap.js";
 
 export interface Rect {
@@ -115,8 +116,8 @@ const BASE_LEDGES: readonly Rect[] = [
 /**
  * Where fighters enter the arena.
  *
- * Seventeen points for sixteen slots, so a respawn always has somewhere to go
- * that is not the point somebody is standing on. Every one sits on top of a
+ * Thirty-nine points for thirty-two slots, so a respawn always has somewhere to
+ * go that is not the point somebody is standing on. Every one sits on top of a
  * platform and clear of the pillars — a spawn inside geometry is depenetrated on
  * the first tick, which reads as a teleport on every other client.
  *
@@ -132,35 +133,60 @@ export interface SpawnPoint {
 }
 
 /**
- * One screen's worth of spawn points — seventeen for sixteen slots, so a
+ * One screen's worth of spawn points — thirty-nine for thirty-two slots, so a
  * respawn always has somewhere to go that is not the point somebody is
  * standing on. Every one sits on top of a platform and clear of the pillars —
  * a spawn inside geometry is depenetrated on the first tick, which reads as a
  * teleport on every other client.
+ *
+ * Bodies on the same surface are spaced at least one PLAYER_WIDTH apart, so
+ * seating all thirty-two at once never starts two fighters inside each other.
  */
 const BASE_SPAWN_POINTS: readonly SpawnPoint[] = [
 	// Ground, avoiding the two pillars at x=280..304 and x=496..520.
 	{ x: 40, y: 518, facing: 1 },
+	{ x: 80, y: 518, facing: 1 },
 	{ x: 120, y: 518, facing: 1 },
+	{ x: 160, y: 518, facing: 1 },
 	{ x: 200, y: 518, facing: 1 },
-	{ x: 350, y: 518, facing: 1 },
-	{ x: 450, y: 518, facing: -1 },
+	{ x: 240, y: 518, facing: 1 },
+	{ x: 304, y: 518, facing: 1 },
+	{ x: 344, y: 518, facing: 1 },
+	{ x: 384, y: 518, facing: 1 },
+	{ x: 424, y: 518, facing: -1 },
+	{ x: 464, y: 518, facing: -1 },
+	{ x: 520, y: 518, facing: -1 },
+	{ x: 560, y: 518, facing: -1 },
 	{ x: 600, y: 518, facing: -1 },
+	{ x: 640, y: 518, facing: -1 },
 	{ x: 680, y: 518, facing: -1 },
+	{ x: 720, y: 518, facing: -1 },
 	{ x: 760, y: 518, facing: -1 },
 	// Low ledges.
-	{ x: 110, y: 400, facing: 1 },
-	{ x: 175, y: 400, facing: 1 },
-	{ x: 600, y: 400, facing: -1 },
-	{ x: 665, y: 400, facing: -1 },
+	{ x: 90, y: 400, facing: 1 },
+	{ x: 122, y: 400, facing: 1 },
+	{ x: 154, y: 400, facing: 1 },
+	{ x: 186, y: 400, facing: 1 },
+	{ x: 580, y: 400, facing: -1 },
+	{ x: 612, y: 400, facing: -1 },
+	{ x: 644, y: 400, facing: -1 },
+	{ x: 676, y: 400, facing: -1 },
 	// Mid.
-	{ x: 345, y: 310, facing: 1 },
-	{ x: 425, y: 310, facing: -1 },
+	{ x: 330, y: 310, facing: 1 },
+	{ x: 366, y: 310, facing: 1 },
+	{ x: 402, y: 310, facing: -1 },
+	{ x: 438, y: 310, facing: -1 },
 	// High ledges.
-	{ x: 85, y: 200, facing: 1 },
-	{ x: 645, y: 200, facing: -1 },
+	{ x: 60, y: 200, facing: 1 },
+	{ x: 104, y: 200, facing: 1 },
+	{ x: 148, y: 200, facing: 1 },
+	{ x: 620, y: 200, facing: -1 },
+	{ x: 664, y: 200, facing: -1 },
+	{ x: 708, y: 200, facing: -1 },
 	// The peak.
-	{ x: 375, y: 120, facing: 1 },
+	{ x: 350, y: 120, facing: 1 },
+	{ x: 386, y: 120, facing: 1 },
+	{ x: 418, y: 120, facing: -1 },
 ];
 
 /**
@@ -265,6 +291,77 @@ export const platforms: readonly Rect[] = DEFAULT_WORLD.platforms;
  */
 export const SPAWN_POINTS: readonly SpawnPoint[] = DEFAULT_WORLD.spawnPoints;
 
+/** One more spawn than the room's fighter cap, so the last seat has a choice. */
+const SPAWN_POOL_SIZE = MAX_PLAYERS + 1;
+/** Overflow spawns sit this far above their platform, matching authored maps. */
+const SPAWN_OVERFLOW_CLEARANCE_PX = 2;
+/** Grid stride of generated overflow spawns, one body wide. */
+const SPAWN_OVERFLOW_STEP_PX = PLAYER_WIDTH;
+/** Coarse enough to keep the grid aligned with the 8px map format. */
+const SPAWN_OVERFLOW_GRID_PX = 8;
+
+/**
+ * Spawn candidates inside a horizontal band: the world's authored points plus
+ * deterministic overflow points on its standable surfaces.
+ *
+ * Authored and library maps can declare fewer points than a 32-fighter room
+ * needs. Rather than editing every map (and rejecting every old custom map),
+ * the shared world derives extra floor and ledge slots when the authored list
+ * runs short. Both sides call this same pure function, so client and server
+ * agree on every overflow spawn.
+ */
+export function spawnCandidates(
+	world: World,
+	x0: number = world.left,
+	x1: number = world.right,
+): readonly SpawnPoint[] {
+	const left = Math.max(world.left, Math.min(x0, x1));
+	const right = Math.min(world.right, Math.max(x0, x1));
+	const out: SpawnPoint[] = world.spawnPoints.filter(
+		(p) => p.x >= left && p.x <= right,
+	);
+	if (out.length >= SPAWN_POOL_SIZE) return out;
+
+	const centerX = (left + right) / 2;
+	const overlaps = (x: number, y: number): boolean =>
+		out.some(
+			(s) =>
+				Math.abs(s.x - x) < PLAYER_WIDTH && Math.abs(s.y - y) < PLAYER_HEIGHT,
+		);
+
+	const addSurface = (surfaceX0: number, surfaceX1: number, top: number) => {
+		if (out.length >= SPAWN_POOL_SIZE) return;
+		const lo = Math.max(left, surfaceX0);
+		const hi = Math.min(right, surfaceX1);
+		if (hi - lo < PLAYER_WIDTH) return;
+		const start =
+			Math.ceil(lo / SPAWN_OVERFLOW_GRID_PX) * SPAWN_OVERFLOW_GRID_PX;
+		const y = top - PLAYER_HEIGHT - SPAWN_OVERFLOW_CLEARANCE_PX;
+		for (
+			let x = start;
+			x + PLAYER_WIDTH <= hi && out.length < SPAWN_POOL_SIZE;
+			x += SPAWN_OVERFLOW_STEP_PX
+		) {
+			if (overlaps(x, y)) continue;
+			if (penetrationDepth(x, y, world) > 0) continue;
+			out.push({
+				x,
+				y,
+				facing: x + PLAYER_WIDTH / 2 < centerX ? 1 : -1,
+			});
+		}
+	};
+
+	// Every solid's top, in the deterministic order the renderer already reads
+	// them. The ground itself is a platform whose top sits above `world.bottom`,
+	// so it is included here along with every ledge.
+	for (const p of world.platforms) {
+		if (p.y >= world.bottom || p.w < PLAYER_WIDTH) continue;
+		addSurface(p.x, p.x + p.w, p.y);
+	}
+	return out;
+}
+
 /**
  * The spawn point furthest from everyone in `occupied`.
  *
@@ -276,7 +373,7 @@ export function pickSpawn(
 	occupied: readonly { x: number; y: number }[],
 	world: World = DEFAULT_WORLD,
 ): SpawnPoint {
-	return pickSpawnFrom(world.spawnPoints, occupied);
+	return pickSpawnFrom(spawnCandidates(world), occupied);
 }
 
 /** `pickSpawn`, over an arbitrary candidate list. Ties go to the earlier point. */
@@ -329,8 +426,8 @@ export function teamSpawnPoints(
 ): readonly SpawnPoint[] {
 	const lo = team === 0 ? world.left : world.right - SCREEN_W;
 	const hi = team === 0 ? world.left + SCREEN_W : world.right;
-	const zone = world.spawnPoints.filter((p) => p.x >= lo && p.x <= hi);
-	return zone.length > 0 ? zone : world.spawnPoints;
+	const zone = spawnCandidates(world, lo, hi);
+	return zone.length > 0 ? zone : spawnCandidates(world);
 }
 
 /**

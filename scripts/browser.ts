@@ -65,7 +65,11 @@ function assertLocalProbeTarget(): void {
 export const GPU_ARGS = [
 	"--enable-gpu",
 	"--ignore-gpu-blocklist",
-	"--use-angle=gl",
+	// ANGLE's OpenGL backend falls back to SwiftShader in headless Chromium on
+	// macOS, which turned every probe into a 10-17fps measurement of the CPU
+	// rasteriser. Metal is the real GPU on macOS; GL is still the backend on
+	// the Linux CI boxes.
+	process.platform === "darwin" ? "--use-angle=metal" : "--use-angle=gl",
 ];
 
 export async function launchBrowser(

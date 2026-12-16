@@ -203,7 +203,7 @@ randomised per match so no two fights are identical.
 - Aim is jittered by accuracy; a perfect bot would be unplayable.
 - The brain will not fire without line of sight.
 - **It reasons about exactly one enemy.** That was the whole world at two
-  fighters; at sixteen the caller chooses, and the choice is *the nearest living
+  fighters; at thirty-two the caller chooses, and the choice is *the nearest living
   opponent* — recomputed every tick, on the server for bots and on the client for
   `?ai=true`. Any fixed choice reads as commuting across the arena rather than
   fighting.

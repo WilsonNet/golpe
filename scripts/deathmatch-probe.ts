@@ -4,9 +4,9 @@ import type { Page } from "playwright";
  * Deathmatch feedback loop: a room full of AI, played to a winner.
  *
  * `diagnose.ts` answers "is the physics clean in a duel?". This answers the
- * questions a duel cannot ask at all — does a sixteen-fighter room stay
- * consistent, does rollback predict fifteen strangers well enough to be worth
- * having, does the scoreboard add up, and does the match actually *end*.
+ * questions a duel cannot ask at all — does a thirty-two-fighter room stay
+ * consistent, does rollback predict thirty-one strangers well enough to be
+ * worth having, does the scoreboard add up, and does the match actually *end*.
  *
  * The rules are shortened so a win condition is observable in seconds rather
  * than five minutes. Everything else is the real path: real server, real
@@ -27,7 +27,7 @@ function arg(name: string, fallback: string): string {
 	return hit ? (hit.split("=")[1] ?? fallback) : fallback;
 }
 
-const FIGHTERS = Number(arg("fighters", "16"));
+const FIGHTERS = Number(arg("fighters", "32"));
 const SCORE_LIMIT = Number(arg("scoreLimit", "5"));
 const TIME_LIMIT_SEC = Number(arg("timeLimit", "120"));
 /** How long the physics diagnostic samples for, inside the match. */
@@ -44,7 +44,7 @@ const BOT_HERO = arg("botHero", "");
 const SERVER = arg("server", "");
 /** `--netsim=40/10/2` shapes the probe client's link: one-way ms / jitter ms / loss %. */
 const NETSIM = arg("netsim", "");
-/** `--map=castle-keep` plays a map from `maps/` — sixteen bots on authored geometry. */
+/** `--map=castle-keep` plays a map from `maps/` — thirty-one bots on authored geometry. */
 const MAP = arg("map", "");
 
 function sinkConsole(page: Page, lines: string[] = []): string[] {
@@ -174,16 +174,31 @@ function assess(
 	if (deaths > kills) notes.push(`${deaths - kills} unattributed death(s)`);
 
 	// A clean run is not a good run: all of the above holds in a room where
-	// sixteen fighters stood still.
+	// thirty-two fighters stood still.
 	if (kills === 0) failures.push("nobody scored — the fight never happened");
 
 	const net = diagnostic?.netSummary ?? state.net;
 	if (!net || net.snapshots === 0) {
 		failures.push("no snapshots arrived — the client simulated alone");
 	}
+	if (net && net.fightersInSnapshot !== FIGHTERS) {
+		failures.push(
+			`${net.fightersInSnapshot} fighters in the snapshot, wanted ${FIGHTERS}`,
+		);
+	}
+	if (net?.link) {
+		if (net.link.lost > 0) failures.push(`${net.link.lost} inputs lost`);
+		if (net.link.overflow > 0)
+			failures.push(`${net.link.overflow} inputs overflowed`);
+		if (net.link.throttled > 0)
+			failures.push(`${net.link.throttled} input packets throttled`);
+	}
 	const rollback = net?.rollback;
 	if (rollback && rollback.rollbacks === 0) {
 		failures.push("no rollbacks — remote fighters were never corrected");
+	}
+	if (diagnostic?.verdict?.startsWith("FAIL")) {
+		failures.push(`physics diagnostic: ${diagnostic.verdict}`);
 	}
 
 	const errors = lines.filter((l) => /\[PAGEERROR\]/.test(l));

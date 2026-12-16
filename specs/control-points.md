@@ -173,9 +173,11 @@ the map *fair by construction* rather than by hand-checking two halves.
   `CONTROL_PADS`),
   sat on the ground, 180px wide and 64px tall: a jump clears it, a fighter
   standing on the floor inside it captures.
-- Each module carries **8+ spawn points across its platforms**, so a full side
-  can always spawn spread on its front-line screen, and `pickFrom`'s
-  furthest-from-the-fight rule still applies inside that screen.
+- Each module carries **17 spawn points across its platforms**, enough for a
+  full 16-fighter side at 32 capacity with one spare, and `pickFrom`'s
+  furthest-from-the-fight rule still applies inside that screen. Stacked sides
+  overflow onto deterministic extra slots from the shared `spawnCandidates()`
+  pool.
 - Platform layout per module follows the arena's reachability rule: every
   surface within one jump of the one below it (the `Physics.test.ts` ladder),
   no narrow pockets, spawns resting exactly on platform tops.

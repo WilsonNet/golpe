@@ -1,6 +1,6 @@
 # Deathmatch
 
-**Intent:** sixteen fighters in one arena, everybody against everybody, first to
+**Intent:** thirty-two fighters in one arena, everybody against everybody, first to
 twenty-one frags. This is the default mode; `?mode=tdm` plays the same arena in
 two sides with wipe-out rounds instead — see
 [team-deathmatch.md](team-deathmatch.md), which states only what *differs* from
@@ -16,7 +16,7 @@ why the match ends with a podium instead of a number.
 
 | | |
 |---|---|
-| Fighters per room | **16** (`MAX_PLAYERS`) |
+| Fighters per room | **32** (`MAX_PLAYERS`) |
 | Frag limit | **21** (`SCORE_LIMIT`) |
 | Time limit | **5 minutes** (`TIME_LIMIT_MS`) |
 | Respawn delay | **2s** (`RESPAWN_DELAY_MS`) |
@@ -91,7 +91,7 @@ brawl, and a probe measuring one fighter had to remember to opt *out*.
 |---|---|
 | `?bots=N` | "Give me N opponents." Room is topped up to `1 + N` fighters |
 | `?fill=N` | "Keep this room at N fighters", whoever they turn out to be |
-| neither | **No bots.** Humans only, still up to sixteen of them |
+| neither | **No bots.** Humans only, still up to thirty-two of them |
 
 Asking for none does not make the room smaller: `MAX_PLAYERS` humans can always
 join. The target is a floor on activity, never a cap on people.
@@ -105,7 +105,7 @@ join. The target is a floor on activity, never a cap on people.
   within a room. Two `SilentWolf`s on a scoreboard is indistinguishable from a
   scoring bug.
 - **A bot fights the nearest living opponent.** `EnemyBrain` reasons about
-  exactly one enemy, so at sixteen somebody has to choose which — and "whoever is
+  exactly one enemy, so at thirty-two somebody has to choose which — and "whoever is
   closest and still standing" is the choice that reads as fighting rather than as
   commuting across the arena at a fixed rival.
 - **A bot uses the whole moveset.** The brain is four modules over one `decide` —
@@ -113,7 +113,7 @@ join. The target is a floor on activity, never a cap on people.
   double-jumps to high ground, throws the black hole (hold, aim a solved lob,
   release) and climbs ledges a single jump cannot reach. `?ultCharge=N` lets a
   probe watch the casts without waiting out the ~285s passive.
-- **Each bot gets a fresh personality every match**, so sixteen of them do not
+- **Each bot gets a fresh personality every match**, so thirty-two of them do not
    replay the same fight every five minutes.
 - **Bots can be managed mid-match.** The room's creator is its first admin; any
    admin may add or remove server bots from the Esc menu's **Room & Bots** (FFA)
@@ -226,7 +226,7 @@ everybody else is already playing.
 ## Verification
 
 ```bash
-node scripts/deathmatch-probe.ts                       # 16 bots, to a winner
+node scripts/deathmatch-probe.ts                       # 31 bots, to a winner
 node scripts/deathmatch-probe.ts --scoreLimit=999 --timeLimit=20   # the clock
 ```
 
@@ -235,7 +235,7 @@ first, places form a total order 1..n, every fighter has a unique name, frags ne
 exceed deaths, snapshots arrived, and remote fighters were actually corrected.
 
 **And that somebody scored.** Every other check above holds in a room where
-sixteen fighters stood still, which is exactly the run a probe must not call a
+thirty-two fighters stood still, which is exactly the run a probe must not call a
 pass.
 
 ## Not implemented

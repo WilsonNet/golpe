@@ -21,6 +21,7 @@ import {
 	type KillCause,
 	type KillEventMsg,
 	type MatchStatus,
+	MAX_PLAYERS,
 	type MeleeEventMsg,
 	type PingsMsg,
 	type PlayerInput,
@@ -497,13 +498,6 @@ interface ConnectedPlayer {
 
 const START_Y = 480;
 
-/**
- * Sixteen fighters per room.
- *
- * The arena has seventeen spawn points, one more than the cap, so a respawn
- * always has somewhere to go that nobody is standing on.
- */
-const MAX_PLAYERS = 16;
 const TICK_RATE = MS_PER_SECOND / 60;
 const BROADCAST_HZ = 20;
 const BROADCAST_RATE = MS_PER_SECOND / BROADCAST_HZ;
@@ -1164,7 +1158,9 @@ export class GameRoom {
 	get isOpen(): boolean {
 		return (
 			this.humanCount > 0 &&
-			!this.isFull &&
+			// Bots give up their seats to arriving humans, so a room filled to 32
+			// with bots is still open while a human seat remains.
+			this.humanCount < MAX_PLAYERS &&
 			!this.probe &&
 			!this.isTrainingRoom &&
 			!this.unlisted &&
@@ -1690,6 +1686,10 @@ export class GameRoom {
 
 		channel.onDisconnect(() => {
 			this.removePlayer(id);
+			// A fill room stays at its target when a human leaves: bots are the
+			// ballast for exactly this seat. Skip it once the last human is gone —
+			// the server is about to reap the empty room anyway.
+			if (this.humanCount > 0) this.rebalanceBots(this.fillTarget);
 		});
 
 		if (this.autoBalance) this.applyAutoBalance();
@@ -2231,6 +2231,11 @@ export class GameRoom {
 		// thrower's life, so a departing slot takes them off the floor too.
 		this.bullets = this.bullets.filter((b) => b.ownerId !== id);
 		this.axes = sweepAxesOf(this.axes, id);
+		// Per-fighter hit latches are keyed by id: a room with 32-player churn
+		// would otherwise keep the last sweep of every fighter that ever left.
+		this.thrustSweepLatches.delete(id);
+		this.dragonSweepLatches.delete(id);
+		this.plungeCatches.delete(id);
 		if (this.autoBalance && this.mode !== "ffa" && this.phase === "live") {
 			this.applyAutoBalance();
 		}
@@ -5491,8 +5496,15 @@ export class GameRoom {
 				bot: p?.brain !== null && p?.brain !== undefined,
 			};
 		});
+		// Serialize once for the room, then hand the exact wire JSON to every
+		// channel as a raw string. `channel.emit("state", snap)` would make Geckos
+		// run `JSON.stringify` once per human at 20Hz — at 32 humans that is 32
+		// identical full-snapshot serializations per broadcast. The client's
+		// parser reads `{"state":...}` from the raw string into the same "state"
+		// event, so the protocol bytes on the wire are unchanged.
+		const wire = JSON.stringify({ state: snap });
 		for (const player of this.players.values()) {
-			player.channel?.emit("state", snap);
+			if (player.channel !== null) player.channel.raw.emit(wire);
 			player.cushion = Number.POSITIVE_INFINITY;
 		}
 		// Melee events are one-shot. Cleared unconditionally, so a room with no

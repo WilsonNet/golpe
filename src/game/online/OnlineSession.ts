@@ -83,6 +83,9 @@ import type {
 import { GAME_SERVER_PORT, type NetReportMsg, type PlayerInput } from "./types";
 import { unpackAxe, unpackIntent, unpackState } from "./wire";
 
+/** Shared empty trap list: avoids rebuilding an empty filter for every fighter. */
+const EMPTY_TRAPS: readonly Trap[] = [];
+
 /** Cap on ballistic extrapolation, so a bad clock estimate cannot fling a bullet. */
 const MAX_EXTRAPOLATION_MS = 250;
 /** The server broadcasts snapshots at this rate; used for byte-per-second math. */
@@ -329,6 +332,12 @@ export class OnlineSession {
 	private latestSnapshot: GameSnapshot | undefined;
 	/** The room's traps, trap canisters and HE grenades, as the newest snapshot reports them. */
 	private latestTraps: SnapshotTrap[] = [];
+	/**
+	 * Per-fighter trap filter cache, invalidated when a snapshot's trap list
+	 * arrives. `fixedStep` asks at 60Hz and rollback asks again at 20Hz; without
+	 * this every remote rebuilt the same filtered array four times per snapshot.
+	 */
+	private readonly trapCache = new Map<string, readonly Trap[]>();
 	private latestTrapCanisters: SnapshotTrapCanister[] = [];
 	private latestHeGrenades: SnapshotHeGrenade[] = [];
 	/** Jeffs' smoke canisters and clouds, as the newest snapshot reports them. */
@@ -888,6 +897,7 @@ export class OnlineSession {
 		this.info.delete(id);
 		this.authoritative.delete(id);
 		this.pendingTeleports.delete(id);
+		this.trapCache.delete(id);
 		this.callbacks.onFighterRemoved(id);
 	}
 
@@ -917,6 +927,7 @@ export class OnlineSession {
 		this.field = null;
 		this._cinematic = null;
 		this.announcedCast = null;
+		this.trapCache.clear();
 		this.smoother.reset();
 		this.bulletPool.releaseAll();
 		this.bulletSprites.clear();
@@ -978,6 +989,7 @@ export class OnlineSession {
 	 * place on the client and it is the same shared predicate the server uses.
 	 */
 	private fieldOn(id: string): Singularity | null {
+		if (this.field === null) return null;
 		return fieldFor(this.field, id, this.teamOf(id));
 	}
 
@@ -991,18 +1003,13 @@ export class OnlineSession {
 	 * `latestTraps` (the newest snapshot's word on the room) so a trap placed or
 	 * cleared after the last reconcile is still applied to the next prediction.
 	 */
-	private trapsOn(id: string): Trap[] {
-		return trapFor(
-			this.latestTraps.map((t) => ({
-				id: t.id,
-				ownerId: t.ownerId,
-				ownerTeam: t.ownerTeam,
-				x: t.x,
-				y: t.y,
-			})),
-			id,
-			this.teamOf(id),
-		);
+	private trapsOn(id: string): readonly Trap[] {
+		if (this.latestTraps.length === 0) return EMPTY_TRAPS;
+		const cached = this.trapCache.get(id);
+		if (cached !== undefined) return cached;
+		const list = trapFor(this.latestTraps, id, this.teamOf(id));
+		this.trapCache.set(id, list);
+		return list;
 	}
 
 	/**
@@ -1413,6 +1420,7 @@ export class OnlineSession {
 	 */
 	private absorbItems(snap: GameSnapshot) {
 		this.latestTraps = (snap.traps ?? []).map((t) => ({ ...t }));
+		this.trapCache.clear();
 		this.latestTrapCanisters = (snap.trapCanisters ?? []).map((c) => ({
 			...c,
 		}));

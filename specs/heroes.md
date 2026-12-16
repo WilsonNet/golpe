@@ -167,7 +167,7 @@ item do I have left" at a glance.
 A bot's hero is **random per bot** by default, so a busy room exercises every
 kit and the AI-vs-AI loop covers all three heroes' brains. `?botHero=`
 (creator-only) pins the room's bots to one hero — how a probe measures the
-dagger or the shotgun at sixteen fighters. The bot brain is constructed with
+dagger or the shotgun at thirty-two fighters. The bot brain is constructed with
 its hero, and `EnemyBrain` picks its melee module (`MeleeBrain` for the sword,
 `DaggerBrain` for the dagger), its ultimate module (`UltimateBrain` for the
 hole, `DragonBrain` for the thrust, `BlossomBrain` for the storm, `RuptureBrain`

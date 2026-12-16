@@ -111,18 +111,18 @@ const MODES: Mode[] = [
 		fighters: 2,
 	},
 	/**
-	 * A room full of AI. The mode the deathmatch exists for, and the one where
-	 * everything that only breaks at scale breaks: sixteen fighters, sixteen
-	 * predicted bodies, a quadratic hitbox pass and a snapshot big enough to care
-	 * about. `scripts/deathmatch-probe.ts` measures it properly; this only asks
-	 * whether it stands up.
+	 * A room full of AI at the 32-fighter cap. The mode the deathmatch exists
+	 * for, and the one where everything that only breaks at scale breaks:
+	 * thirty-two fighters, thirty-two predicted bodies, a quadratic hitbox pass
+	 * and a snapshot big enough to care about. `scripts/deathmatch-probe.ts`
+	 * measures it properly; this only asks whether it stands up.
 	 */
 	{
-		label: "16-fighter deathmatch",
-		url: "/?ai=true&bots=15",
+		label: "32-fighter deathmatch",
+		url: "/?ai=true&bots=31",
 		tabs: 1,
 		needsFight: true,
-		fighters: 16,
+		fighters: 32,
 	},
 	{
 		label: "offline escape hatch",
@@ -205,7 +205,7 @@ for (const [modeIndex, mode] of MODES.entries()) {
 	const fighting = hps.size > 1;
 	// Exact, not "at least".
 	//
-	// A room asked for sixteen and seated three is a matchmaking failure every
+	// A room asked for thirty-two and seated three is a matchmaking failure every
 	// other check here passes right through — and now that bots are opt-in, a room
 	// that seated a bot *nobody asked for* is the failure worth catching, which
 	// only an exact count can see.

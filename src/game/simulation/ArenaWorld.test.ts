@@ -1,20 +1,25 @@
 import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
+import { MAX_PLAYERS } from "../../tweakables/match.js";
 import {
 	applyWorld,
 	buildWorld,
 	MAX_SCREENS,
 	narrowGaps,
+	PLAYER_HEIGHT,
 	PLAYER_WIDTH,
 	penetrationDepth,
 	type Rect,
 	SCREEN_W,
+	SPAWN_POINTS,
+	spawnCandidates,
 	WORLD_BOTTOM,
 } from "./Arena.js";
+import { sanitizeTilemap, worldFromTilemap } from "./Tilemap.js";
 
 /** The base layout for one screen: ground + eight ledges/pillars. */
 const BASE_PLATFORM_COUNT = 1 + 8;
-const BASE_SPAWN_COUNT = 17;
+const BASE_SPAWN_COUNT = 39;
 
 /** A screen count the arena is allowed to be built as. */
 const screenCount = fc.integer({ min: 1, max: MAX_SCREENS });
@@ -137,5 +142,68 @@ describe("buildWorld", () => {
 		expect(w.right).toBe(2 * SCREEN_W);
 		expect(w.platforms).toHaveLength(1 + 8 * 2);
 		expect(w.spawnPoints).toHaveLength(BASE_SPAWN_COUNT * 2);
+	});
+
+	it("offers every spawn a slot is distinct and non-overlapping", () => {
+		// The classic one-screen layout must seat a full 32-fighter party.
+		expect(SPAWN_POINTS.length).toBeGreaterThanOrEqual(MAX_PLAYERS);
+		for (let i = 0; i < SPAWN_POINTS.length; i++) {
+			for (let j = i + 1; j < SPAWN_POINTS.length; j++) {
+				const a = SPAWN_POINTS[i] as { x: number; y: number };
+				const b = SPAWN_POINTS[j] as { x: number; y: number };
+				const overlap =
+					Math.abs(a.x - b.x) < PLAYER_WIDTH &&
+					Math.abs(a.y - b.y) < PLAYER_HEIGHT;
+				expect(overlap).toBe(false);
+			}
+		}
+	});
+});
+
+describe("spawnCandidates overflow", () => {
+	it("tops up an authored map with too few declared spawns", () => {
+		// Two screens of floor with one authored spawn: the overflow generator
+		// has to find the rest on the floor alone.
+		const map = sanitizeTilemap({
+			format: "golpe-tilemap",
+			version: 1,
+			tileSize: 8,
+			width: 200,
+			height: 75,
+			layers: [
+				{
+					name: "platforms",
+					type: "platforms",
+					objects: [{ x: 0, y: 568, w: 1600, h: 32 }],
+				},
+				{
+					name: "spawns",
+					type: "spawns",
+					objects: [{ x: 40, y: 518, facing: 1 }],
+				},
+			],
+		});
+		expect(map).not.toBeNull();
+		const world = worldFromTilemap(map as NonNullable<typeof map>);
+		const candidates = spawnCandidates(world);
+		expect(candidates.length).toBeGreaterThanOrEqual(MAX_PLAYERS + 1);
+		const unique = new Set(candidates.map((s) => `${s.x},${s.y}`));
+		expect(unique.size).toBe(candidates.length);
+		for (const s of candidates) {
+			expect(penetrationDepth(s.x, s.y, world)).toBe(0);
+			expect(s.x).toBeGreaterThanOrEqual(0);
+			expect(s.x + PLAYER_WIDTH).toBeLessThanOrEqual(world.right);
+			expect(s.y + PLAYER_HEIGHT).toBeLessThanOrEqual(world.bottom);
+		}
+		for (let i = 0; i < candidates.length; i++) {
+			for (let j = i + 1; j < candidates.length; j++) {
+				const a = candidates[i] as { x: number; y: number };
+				const b = candidates[j] as { x: number; y: number };
+				const overlap =
+					Math.abs(a.x - b.x) < PLAYER_WIDTH &&
+					Math.abs(a.y - b.y) < PLAYER_HEIGHT;
+				expect(overlap).toBe(false);
+			}
+		}
 	});
 });

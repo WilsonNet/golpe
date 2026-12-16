@@ -44,6 +44,7 @@
     "diagnose": "tsx scripts/diagnose.ts",
     "deck-probe": "tsx scripts/deck-probe.ts",
     "deathmatch": "tsx scripts/deathmatch-probe.ts",
+    "bench:party": "tsx scripts/party-bench.ts",
     "map:pr": "tsx scripts/map-pr.ts",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json && tsc -p tsconfig.scripts.json && tsc -p tsconfig.directory.json && tsc -p tsconfig.lan.json",
     "verify": "pnpm run typecheck && pnpm run test && pnpm run build && pnpm run knip",

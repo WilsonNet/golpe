@@ -122,8 +122,8 @@ const validParams: fc.Arbitrary<LaunchParams> = fc.record({
 	tutorial: fc.boolean(),
 	hero: heroArb,
 	botHero: heroArb,
-	bots: optNum(fc.nat({ max: 16 })),
-	fill: optNum(fc.integer({ min: 1, max: 16 })),
+	bots: optNum(fc.nat({ max: 32 })),
+	fill: optNum(fc.integer({ min: 1, max: 32 })),
 	scoreLimit: optNum(fc.integer({ min: 1, max: 999 })),
 	timeLimitSec: optNum(fc.integer({ min: 1, max: 3600 })),
 	ultCharge: optNum(fc.nat({ max: 100 })),
@@ -211,6 +211,11 @@ describe("parseLaunchParams", () => {
 		expect(parseLaunchParams("?ultCharge=0").ultCharge).toBe(0);
 		expect(parseLaunchParams("?freezeTime=0").freezeTime).toBe(0);
 		expect(parseLaunchParams("?bots=garbage").bots).toBeUndefined();
+	});
+
+	it("reads a full 32-fighter party request", () => {
+		expect(parseLaunchParams("?bots=31").bots).toBe(31);
+		expect(parseLaunchParams("?fill=32").fill).toBe(32);
 	});
 
 	it("drops nonsense from the positive-integer fields", () => {

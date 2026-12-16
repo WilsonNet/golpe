@@ -69,7 +69,7 @@ function cleanTo(raw: string): string {
 
 describe("botName", () => {
 	test.prop([
-		fc.set(fc.string({ minLength: 1, maxLength: MAX }), { maxLength: 15 }),
+		fc.set(fc.string({ minLength: 1, maxLength: MAX }), { maxLength: 31 }),
 	])("never repeats a name already in the room, whatever the room", (taken) => {
 		const name = botName(taken);
 		expect(taken.has(name)).toBe(false);
@@ -77,14 +77,14 @@ describe("botName", () => {
 		expect(name).toMatch(tagShape);
 	});
 
-	it("fills a full room of sixteen without a collision", () => {
+	it("fills a full room of thirty-two without a collision", () => {
 		const taken = new Set<string>();
-		for (let i = 0; i < 16; i++) {
+		for (let i = 0; i < 32; i++) {
 			const name = botName(taken);
 			expect(taken.has(name)).toBe(false);
 			taken.add(name);
 		}
-		expect(taken.size).toBe(16);
+		expect(taken.size).toBe(32);
 	});
 
 	/**

@@ -8,7 +8,7 @@ everybody was going to talk about.
 The reference is **Overwatch**, and the important half of that reference is not
 the replay — it is the **pre-roll**. A replay run with the ordinary follow
 camera answers "what happened" and nothing else: you watch a fight you just
-watched, from the same distance, with no idea which of the sixteen fighters on
+watched, from the same distance, with no idea which of the thirty-two fighters on
 screen the ceremony is about. The camera has to say who to look at before the
 play starts.
 

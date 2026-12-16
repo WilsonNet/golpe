@@ -24,7 +24,7 @@ is the canonical run. An offline PASS proves nothing about prediction,
 reconciliation or projectiles, which is where the real bugs live.
 
 **And test in a room full of AI.** `tsx scripts/deathmatch-probe.ts` plays
-sixteen bots to a winner. A duel cannot see what only breaks at scale — snapshot
+thirty-two AI fighters to a winner. A duel cannot see what only breaks at scale — snapshot
 size, a quadratic hitbox pass, fighters joining mid-match, or a metric assuming
 one opponent.
 
@@ -237,7 +237,7 @@ pnpm run check:protocol   # fail a wire change that forgot PROTOCOL_VERSION
 
 git push origin main:deploy                      # PUBLIC DEPLOY — explicit request only
 tsx scripts/diagnose.ts --mode=online --runs=3   # canonical duel (--screens=N, --ultCharge=100)
-tsx scripts/deathmatch-probe.ts                  # 16 AI fighters to a winner (--screens=N)
+tsx scripts/deathmatch-probe.ts                  # 32 AI fighters to a winner (--screens=N)
 tsx scripts/tdm-probe.ts                         # TDM wipe-out rounds (--ultCharge=100)
 tsx scripts/cp-probe.ts                          # 5CP captures, forward spawns, overtime
 tsx scripts/verify-modes.ts                      # smoke-check every mode

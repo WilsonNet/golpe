@@ -37,7 +37,8 @@ pnpm run dev:herdr                               # both servers in visible panes
 tsx scripts/diagnose.ts                          # offline + online, 8s each
 tsx scripts/diagnose.ts --mode=online --runs=3   # the canonical duel (--screens=N for wide arenas)
 tsx scripts/diagnose.ts --mode=online --ultCharge=100  # bots cast their ultimates
-tsx scripts/deathmatch-probe.ts                  # sixteen AI fighters, played to a winner (--screens=N for wide arenas)
+tsx scripts/deathmatch-probe.ts                  # thirty-two AI fighters, played to a winner (--screens=N for wide arenas)
+pnpm run bench:party                              # server room CPU/serialization benchmark at 32 fighters (--fighters=N)
 tsx scripts/tdm-probe.ts                         # two sides, wipe-out rounds, no friendly fire
 tsx scripts/tdm-probe.ts --ultCharge=100         # ... and the teams throw black holes
 tsx scripts/autobalance-probe.ts                 # opt-in auto team balance: Host form, 2H+2B split, admin toggle mid-match
@@ -128,7 +129,7 @@ answers at scale:
 | Question | Tool |
 |---|---|
 | Is prediction, reconciliation, projectile flight clean? | `diagnose.ts --mode=online` |
-| Does a sixteen-fighter room stay consistent, score honestly, and end? | `deathmatch-probe.ts` |
+| Does a thirty-two-fighter room stay consistent, score honestly, and end? | `deathmatch-probe.ts` |
 | Do sides hold: even split, no friendly fire, rounds that end by wipe-out? | `tdm-probe.ts` |
 | Does the line move: locks, captures, forward spawns, overtime? | `cp-probe.ts` |
 
@@ -155,7 +156,7 @@ that only exist once fighters have sides.
 
 ```bash
 node scripts/tdm-probe.ts                                # 8 bots, two sides, to a winner
-node scripts/tdm-probe.ts --fighters=16 --scoreLimit=2   # a full room
+node scripts/tdm-probe.ts --fighters=32 --scoreLimit=2   # a full room
 ```
 
 **It watches the match rather than reading the end of it.** A wipe-out is a
@@ -193,10 +194,10 @@ bot actually casts — `ultimateSummary.localCasts` must be ≥ 1.
 It also fails on: a room the server did not make `tdm`, an arena narrower than
 three screens **that nobody asked to be wide**, a fighter with no side, teams more
 than one apart, a match that ended without a winning side, and — as ever — no
-wipe, no reset and no frag, because a room of sixteen fighters standing still
+wipe, no reset and no frag, because a room of thirty-two fighters standing still
 passes every correctness check there is.
 That last one is the important one: every other check passes in a room where
-sixteen fighters stood still.
+thirty-two fighters stood still.
 
 ## The control points probe
 
@@ -240,10 +241,10 @@ for occasional misprediction and a trade has to be measured or it is a preferenc
 | Field | Meaning |
 |---|---|
 | `snapshots` | **0 means the client simulated alone** — every other number is about nothing |
-| `avgSnapshotBytes` / `estBytesPerSec` | what forced the packed wire format; ~800B/16KBps for a duel, ~6.6KB/130KBps at sixteen |
+| `avgSnapshotBytes` / `estBytesPerSec` | what forced the packed wire format; ~6.6KB/132KBps at sixteen, ~12.5KB/250KBps at thirty-two |
 | `rollback.avgErrorPx` | how wrong remote prediction usually is. 2-8px observed |
 | `rollback.maxErrorPx` | worst single correction. 57-99px observed; past 100px is a discontinuity, not an error |
-| `rollback.visibleCorrections` | corrections over 1px. ~12% of rollbacks in a duel, ~20% at sixteen |
+| `rollback.visibleCorrections` | corrections over 1px. ~12% of rollbacks in a duel, ~20% at sixteen, ~12-33% at thirty-two |
 | `rollback.avgResimTicks` / `maxLeadTicks` | prediction depth, in 60Hz ticks. Capped at 9 |
 | `rollback.frozenRemoteTicks` | ticks the server had starved a fighter, and so did we |
 | `rollback.teleports` | announced discontinuities — respawns and spawns. Not errors |
@@ -701,7 +702,7 @@ violation counter stays at zero.
 **A lone marginal event is the bot-variance band, not a signal.** Random bot
 personalities occasionally throw one event just over a threshold — an airborne
 combo link, or a `player_y`/`enemy_x` correction at severity ~1.1–1.3 (a
-12-second window of a random sixteen-fighter brawl is the best place to catch
+12-second window of a random thirty-two-fighter brawl is the best place to catch
 one). Baseline runs on `main` produce them too, so chase the failure class, not
 the run: the same type in every run, or severity climbing past ~1.5, is a
 regression; one marginal event in a handful of runs is not.
@@ -726,7 +727,7 @@ moves the whole time, so this proves scroll never reads as jitter):
 | `arenaSummary.xSpanPct` | 50-95% of the *wider* world — the bots must cross screen 0 |
 | `arenaSummary.surfacesAvailable` | `1 + 8 × screens` |
 
-Healthy for a sixteen-fighter deathmatch run:
+Healthy for a thirty-two-fighter deathmatch run:
 
 | Metric | Healthy |
 |---|---|
@@ -735,9 +736,9 @@ Healthy for a sixteen-fighter deathmatch run:
 | `jitterSummary.total` | **0** |
 | `collisionSummary.penetrationFrames` | **0** |
 | `net.rollback.avgErrorPx` | 2-8px |
-| `net.rollback.primarySwitches` | 2 in a duel; low and explainable at sixteen |
-| `net.estBytesPerSec` | ~66,000 at sixteen fighters |
-| `meleeSummary` hits/backstabs/parries | all non-zero — sixteen fighters should produce a lot of each |
+| `net.rollback.primarySwitches` | 2 in a duel; low and explainable at thirty-two |
+| `net.estBytesPerSec` | ~245,000 at thirty-two fighters (~132,000 at sixteen) |
+| `meleeSummary` hits/backstabs/parries | all non-zero — thirty-two fighters should produce a lot of each |
 
 Healthy for the training battery:
 

@@ -38,6 +38,8 @@ import type { PackedIntent, PackedState } from "./wire.js";
 /** The Geckos signalling port — the number both the server binds and every client dials. */
 export const GAME_SERVER_PORT = 9208;
 
+export { MAX_PLAYERS } from "../../tweakables/match.js";
+
 export const RELIABLE = { reliable: true } as const;
 
 /**

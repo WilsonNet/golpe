@@ -152,7 +152,7 @@ deploy/         the distributable game part: `Dockerfile.game-server` (one
                 game image, composed together and shipped from the `deploy`
                 branch by `.github/workflows/deploy.yml`
 
-scripts/          diagnose.ts (Playwright harness), deathmatch-probe.ts (sixteen
+scripts/          diagnose.ts (Playwright harness), deathmatch-probe.ts (thirty-two
                   AI fighters played to a winner), tdm-probe.ts (two sides,
                   wipe-out rounds, and friendly fire caught from the scoreboard),
                   cp-probe.ts (the five-point line: locks, forward spawns, and an

@@ -53,7 +53,7 @@ import type { LaunchParams } from "../game/online/launch";
 import { setPendingPassword } from "../game/online/passwordStore";
 import { httpBaseFor, resolveGameEndpoint } from "../game/online/regions";
 import { ROOM_ID_RE } from "../game/online/room";
-import { MAX_PASSWORD_LENGTH } from "../game/online/types";
+import { MAX_PASSWORD_LENGTH, MAX_PLAYERS } from "../game/online/types";
 import { MAX_NAME, readStoredName, storeName } from "../game/playerName";
 import { HERO_IDS, HEROES, type HeroId } from "../game/simulation/Heroes";
 import type { MatchMode } from "../game/simulation/Teams";
@@ -1058,7 +1058,7 @@ function HostForm({
 				<NumberStepper
 					id="gd-bots"
 					min={0}
-					max={15}
+					max={MAX_PLAYERS - 1}
 					value={settings.bots}
 					aria-label="Bots to fight"
 					onChange={(val) => set({ bots: val })}
@@ -1219,7 +1219,7 @@ function HostForm({
 							<NumberStepper
 								id="gd-fill"
 								min={0}
-								max={16}
+								max={MAX_PLAYERS}
 								value={settings.fill}
 								aria-label="Keep room filled to"
 								onChange={(val) => set({ fill: val })}

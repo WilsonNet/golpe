@@ -636,13 +636,31 @@ Verified: `teleportFrames` 0, `frozenFrames` 0, `maxPathDeviationPx` 0,
   and sprite, rebuilding them a frame later, and discarding its prediction. It
   showed up as `rollback.primarySwitches` counting more changes than anybody had
   joined or left, which is the only reason it was found.
-- **A metric about "the opponent" must pin which opponent.** Sixteen fighters
+- **A metric about "the opponent" must pin which opponent.** Thirty-two fighters
   means "the first remote" is a choice, and deriving it per call from a list that
   gets rebuilt made the subject change between frames. `enemy_x`/`enemy_y` compare
   this frame to the last, so they reported the gap between two fighters standing in
   different parts of the arena as 45-75px of jitter from a fighter that had not
   moved. The metric was wrong, not the netcode — and every fix aimed at the netcode
   would have been aimed at nothing.
+- **The snapshot is serialized once per room, not once per client.** Geckos'
+  `channel.emit` JSON-stringifies per channel; a 32-human room was doing 32
+  identical full-snapshot serializations every 50ms. `GameRoom.broadcastState`
+  builds `{"state":...}` once and raw-emits the same string to every channel; the
+  client parser delivers the identical `state` event, so the wire format did not
+  change. `pnpm run bench:party` keeps this measured (`serializeMBps`).
+- **Every playable world can seat a full room.** The classic screen carries 39
+  spawn points for 32 slots, 5CP modules carry 17 for a 16-fighter side, and
+  `spawnCandidates()` deterministically tops up authored/custom maps from their
+  platform tops. Otherwise greedy farthest-from-everyone spawn selection repeats
+  a point once the list runs out and the depenetrator shoves bodies side by side
+  on tick one. The per-fighter trap filter is cached per snapshot; rebuilding it
+  for every remote on every 60Hz step was 240k array allocations a second at 32.
+- **A room of bots still has a human seat.** `isOpen` tests `humanCount <
+  MAX_PLAYERS`, not `!isFull`, because an arriving human evicts a bot. Conversely
+  a disconnect before `join` cancels the join-grace timer, so a closed socket
+  cannot become a phantom human the reaper never collects; a human leaving a
+  `?fill=N` room refills the bot seat up to the room's target.
 - **Judge a state machine's frame data against the authoritative state, never a
   predicted one.** The melee tracker asks whether a move honoured the MOVES table,
   which is only answerable about the state machine that *is* authoritative — a
@@ -684,14 +702,14 @@ Verified: `teleportFrames` 0, `frozenFrames` 0, `maxPathDeviationPx` 0,
 ## The deathmatch
 
 Full detail in [specs/deathmatch.md](../specs/deathmatch.md); these are the ways
-sixteen fighters breaks things two never could.
+thirty-two fighters breaks things two never could.
 
 - **Death is a stun, not a flag.** A killed fighter gets
   `stunTimer = RESPAWN_DELAY_MS`. Stun already discards intent identically on both
   sides, already replays correctly through reconciliation, and is already the one
   legitimate way state changes without the client predicting it. A `dead` field in
   `PlayerPosition` would have needed all three built again.
-- **Respawn one fighter, not the arena.** Resetting sixteen fighters because one
+- **Respawn one fighter, not the arena.** Resetting thirty-two fighters because one
   of them lost a duel is precisely what a deathmatch is not. The whole-arena reset
   survives for a new match and for the training room, which still runs rounds
   because a scenario is the unit of measurement there.
@@ -712,11 +730,11 @@ sixteen fighters breaks things two never could.
   reasons that had nothing to do with aim.
 - **A count assertion must be exact.** `>=` passes a room that seated a bot nobody
   asked for, which is precisely the regression worth catching once bots are opt-in.
-- **A fighter is transient, so its sprites must be destroyed.** Sixteen slots on a
-  server that runs for hours means churn; three leaked effect sprites per departure
+- **A fighter is transient, so its sprites must be destroyed.** Thirty-two slots on
+  a server that runs for hours means churn; three leaked effect sprites per departure
   is a leak nobody finds. `MeleeFx.forget` exists for that.
 - **`fighter.side` was `"local" | "remote"` and was also the effects key.** At
-  sixteen that means every remote fighter's swing trail, guard and impact punch
+  thirty-two that means every remote fighter's swing trail, guard and impact punch
   land on one shared set of sprites. Fighters are keyed by the id the server scores
   them under.
 - **A melee event carries its victim.** Deriving it from

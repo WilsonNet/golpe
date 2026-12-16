@@ -147,6 +147,27 @@ describe("the modules' geometry", () => {
 			}
 		});
 	});
+
+	it("seats a full 16-fighter side on one forward screen without stacking", () => {
+		for (let screen = 0; screen < CP_SCREENS; screen++) {
+			const taken: { x: number; y: number }[] = [];
+			for (let i = 0; i < 16; i++) {
+				const point = pickControlSpawn(taken, 0, screen);
+				expect(taken).not.toContainEqual({ x: point.x, y: point.y });
+				taken.push({ x: point.x, y: point.y });
+			}
+			for (let i = 0; i < taken.length; i++) {
+				for (let j = i + 1; j < taken.length; j++) {
+					const a = taken[i] as { x: number; y: number };
+					const b = taken[j] as { x: number; y: number };
+					expect(
+						Math.abs(a.x - b.x) < PLAYER_WIDTH &&
+							Math.abs(a.y - b.y) < PLAYER_HEIGHT,
+					).toBe(false);
+				}
+			}
+		}
+	});
 });
 
 describe("forward spawns", () => {

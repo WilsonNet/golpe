@@ -140,7 +140,7 @@ a wire error.
 
 ## Playing with real people
 
-The deathmatch is the mode: **sixteen fighters, first to 21 frags, or the best
+The deathmatch is the mode: **thirty-two fighters, first to 21 frags, or the best
 score in five minutes.** Full rules in
 [specs/deathmatch.md](../specs/deathmatch.md).
 
@@ -178,7 +178,7 @@ room — they are named, they play like anyone else, and each one leaves as a hu
 takes its seat:
 
 ```
-http://<host>:8084/?fill=16     # keep the arena at 16 fighters, bots as ballast
+http://<host>:8084/?fill=32     # keep the arena at 32 fighters, bots as ballast
 http://<host>:8084/?fill=8      # ...or 8
 ```
 
@@ -252,8 +252,8 @@ AI vs AI match **in a single tab**. Both brains use randomised configs, so each
 match plays differently. Press **P** to toggle your own fighter's AI, or call
 `window.__toggleAIVsAI()`.
 
-For a whole arena of it, ask for more: `?ai=true&bots=15` is the canonical
-sixteen-fighter test.
+For a whole arena of it, ask for more: `?ai=true&bots=31` is the canonical
+thirty-two-fighter test.
 
 ### 3. Player vs Player
 
@@ -268,7 +268,7 @@ the arena) or **Host a match** for a custom room — and the address bar gains a
 Two tabs at the bare URL are two separate rooms, because rooms are addressed
 rather than matchmade. No bots unless the host asked for them.
 
-The room holds up to sixteen fighters. Add `&fill=16` when creating it if you want
+The room holds up to thirty-two fighters. Add `&fill=32` when creating it if you want
 bots making up the numbers until people arrive — each one gives up its seat as a
 human takes it.
 
@@ -490,7 +490,7 @@ prints a digest:
 
 ```bash
 node scripts/diagnose.ts --mode=online --runs=3  # the canonical duel
-node scripts/deathmatch-probe.ts                 # 16 AI fighters, played to a winner
+node scripts/deathmatch-probe.ts                 # 32 AI fighters, played to a winner
 node scripts/tdm-probe.ts                       # two sides, wipe-out rounds, no friendly fire
 node scripts/cp-probe.ts                        # five control points: captures, forward spawns, overtime
 tsx scripts/menu-probe.ts                       # the root menu: every click a URL, boots a match
@@ -528,6 +528,7 @@ python3 scripts/make-audio.py                      # re-render music loops from 
 python3 scripts/make-potg-art.py                   # regenerate PotG ceremony sunburst and medal
 .venv/bin/python scripts/make-logo.py              # regenerate solarpunk badge (public/assets/logo*.png + art/logo/)
 pnpm exec tsx scripts/make-seo-art.ts              # regenerate riso share card, favicons and PWA icons
+pnpm run bench:party                               # benchmark a 32-fighter server room without a browser
 python3 scripts/make-anands-art.py                 # cut Anands' dragon ride from boards (--legacy for old strips)
 python3 scripts/make-hero-art.py <hero>            # render hero from art/<hero>/<hero>.blend (lia|jeffs|anands|ibiriki, needs Blender)
 python3 scripts/make-smoke-grenade-art.py          # render Jeffs' smoke canister -> tumble strip smoke-grenade.png

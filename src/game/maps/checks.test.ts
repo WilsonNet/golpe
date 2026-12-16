@@ -88,6 +88,13 @@ describe("checkMap", () => {
 		expect(publishable(issues)).toBe(false);
 	});
 
+	it("warns when a map has too few spawns for a 32-fighter room", () => {
+		const issues = checkMap(authored([FLOOR], [onFloor(40), onFloor(700)]));
+		const warning = issues.find((i) => i.code === "few-spawns");
+		expect(warning?.level).toBe("info");
+		expect(warning?.message).toContain("32");
+	});
+
 	it("refuses a spawn inside a platform", () => {
 		const box: Rect = { x: 300, y: 400, w: 100, h: 100 };
 		const issues = checkMap(

@@ -188,5 +188,5 @@ export const CP_AMMO_PACK_REACH_PX = 34;
 export const CP_AMMO_PACK_HOVER_PX = 34;
 export const CP_AMMO_PACK_BOB_PX = 3;
 
-/** Spawn points a module must carry, so a full side can always spawn spread. */
-export const CP_SPAWNS_PER_MODULE = 8;
+/** Spawn points a module must carry, so a full side (16 at 32 capacity) can spawn spread. */
+export const CP_SPAWNS_PER_MODULE = 17;

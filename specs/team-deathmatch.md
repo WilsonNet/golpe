@@ -21,7 +21,7 @@ is also a mode where *knowing* who the wrong person is has to be instant.
 | | |
 |---|---|
 | Sides | **2** — AZURE and EMBER (`TEAM_COUNT`, `TEAM_NAMES`) |
-| Fighters per room | **16** (`MAX_PLAYERS`), split as evenly as they arrive |
+| Fighters per room | **32** (`MAX_PLAYERS`), split as evenly as they arrive |
 | Round limit | **15** round wins (`TDM_SCORE_LIMIT`) |
 | Time limit | **5 minutes** (`TIME_LIMIT_MS`), shared with FFA |
 | Arena width | **at least 3 screens** (`TDM_MIN_SCREENS`) |
@@ -356,7 +356,7 @@ still exactly right there and is unchanged.
 
 ```bash
 node scripts/tdm-probe.ts                                  # 8 bots, two sides, to a winner
-node scripts/tdm-probe.ts --fighters=16 --scoreLimit=2     # a full room
+node scripts/tdm-probe.ts --fighters=32 --scoreLimit=2     # a full room
 node scripts/tdm-probe.ts --freeze=0                       # no countdown at all
 ```
 
@@ -383,7 +383,7 @@ have frags killed itself. That is a failure; the reverse (unattributed deaths) i
 only a note, because a fall or a hole opened by somebody who has left is
 legitimate.
 
-**And that the fight happened at all**: a room where sixteen fighters stood still
+**And that the fight happened at all**: a room where thirty-two fighters stood still
 satisfies every correctness check above, and no wipe, no reset and no frag is a
 failure rather than a clean run.
 

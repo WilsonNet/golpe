@@ -80,18 +80,24 @@ These are enforced by tests, because each was violated by a real bug.
 
 ## Spawns
 
-**Seventeen spawn points per screen for sixteen slots** (`SPAWN_POINTS` names
+**Thirty-nine spawn points per screen for thirty-two slots** (`SPAWN_POINTS` names
 the default world's), so a respawn always has somewhere to go that nobody is
-standing on. Eight on the ground, two on each low ledge pair, two on mid, one on
-each high ledge, one on the peak. Every point faces the middle of the arena
-(mirrored with the layout on odd screens).
+standing on. Eighteen on the ground, four on each low ledge, four on mid, three
+on each high ledge, three on the peak. Same-height bodies sit at least one
+`PLAYER_WIDTH` apart. Every point faces the middle of the arena (mirrored with
+the layout on odd screens).
+
+Authored/library maps with fewer declared points are topped up by the shared
+`spawnCandidates()` generator (deterministic grid slots on their own platform
+tops, up to `MAX_PLAYERS + 1`), so old and small maps still seat a 32-fighter
+room without stacking bodies.
 
 Two rules they must satisfy, both asserted by tests:
 
 - **Nothing spawns inside geometry.** A spawn inside a solid is depenetrated on
   the first tick, which every *other* client sees as a teleport — from a fighter
   that has not done anything yet.
-- **Sixteen fighters placed at once never overlap.** Otherwise the depenetrator
+- **Thirty-two fighters placed at once never overlap.** Otherwise the depenetrator
   shoves one of them sideways on tick one, on every client, simultaneously, before
   anybody has pressed a button. That is why the pillars have no spawn on them and
   why the ground points are spread wider than `PLAYER_WIDTH`.

@@ -144,6 +144,16 @@ describe("packState", () => {
 		},
 	);
 
+	it("round-trips a full 32-fighter state list", () => {
+		const states = Array.from({ length: 32 }, (_, i) =>
+			createPlayerState(40 + (i % 16) * 40, 518 - (i % 3) * 60, i % 2 ? 1 : -1),
+		);
+		const packed = states.map(packState);
+		expect(packed).toHaveLength(32);
+		packed.forEach((p, i) => expect(unpackState(p)).toEqual(states[i]));
+		expect(JSON.stringify(packed).length).toBeLessThan(32 * 500);
+	});
+
 	it("is materially smaller than the object it replaces", () => {
 		// The whole reason this file exists. Sixteen fighters of verbatim JSON is a
 		// datagram nobody's MTU wants; if that stops being true, so does the case

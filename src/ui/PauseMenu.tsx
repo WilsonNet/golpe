@@ -21,7 +21,7 @@ import {
 import { EventBus } from "../game/EventBus";
 import { readStoredHero, storeHero } from "../game/heroPref";
 import { roomLink } from "../game/online/room";
-import type { RosterEntry } from "../game/online/types";
+import { MAX_PLAYERS, type RosterEntry } from "../game/online/types";
 import type { HeroId } from "../game/simulation/Heroes";
 import { TEAM_NAMES, type TeamId } from "../game/simulation/Teams";
 import { teamCss } from "../game/teamPalette";
@@ -537,7 +537,9 @@ function RoomView({ onBack }: { onBack: () => void }) {
 								<span className="gd-tag"> ADMIN</span>
 							) : null}
 						</span>
-						<span className="gd-team-alive">{roster.length}/16 fighters</span>
+						<span className="gd-team-alive">
+							{roster.length}/{MAX_PLAYERS} fighters
+						</span>
 					</div>
 				</div>
 			)}
@@ -551,7 +553,7 @@ function RoomView({ onBack }: { onBack: () => void }) {
 							: ""}
 					</span>
 					<span className="gd-team-alive">
-						{humans.length + bots.length}/16
+						{humans.length + bots.length}/{MAX_PLAYERS}
 					</span>
 				</div>
 				{isTdm ? (

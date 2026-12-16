@@ -25,6 +25,7 @@ import {
 } from "../simulation/Arena";
 import { JUMP_HEIGHT_PX } from "../simulation/Physics";
 import { TDM_MIN_SCREENS } from "../simulation/Teams";
+import { MAX_PLAYERS } from "../../tweakables/match";
 import {
 	spawnsFromTilemap,
 	type TilemapSpec,
@@ -74,7 +75,7 @@ const FALL_REACH_PER_ROOT_PX = 8;
 /** A spawn this far above the nearest surface is a drop, not a landing. */
 const FLOATING_SPAWN_PX = 24;
 /** Fewer spawns than this and a full room respawns on top of itself. */
-const ENOUGH_SPAWNS = 8;
+const ENOUGH_SPAWNS = MAX_PLAYERS + 1;
 
 function issue(
 	level: IssueLevel,
@@ -210,7 +211,7 @@ export function checkMap(map: TilemapSpec): MapIssue[] {
 			issue(
 				"info",
 				"few-spawns",
-				`${declared.length} spawns: a full room of 16 will respawn close together. ${ENOUGH_SPAWNS}+ spreads them out.`,
+				`${declared.length} spawns: a full room of ${MAX_PLAYERS} will respawn close together. ${ENOUGH_SPAWNS}+ spreads them out.`,
 			),
 		);
 	}

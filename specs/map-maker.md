@@ -171,7 +171,7 @@ The play-test is filmed (`src/ui/mapmaker/capture.ts`):
 | gap narrower than 32px | warning | `narrowGaps` — pins the AI |
 | headroom under 48px | warning | a crawlspace nobody fits |
 | surface out of reach | warning | a ledge nobody stands on |
-| fewer than 8 spawns | info | 16 fighters respawn on top of each other |
+| fewer than 33 spawns | info | 32 fighters respawn close together (runtime adds overflow slots) |
 | under 3 screens / no end-screen spawns | info | team deathmatch rules |
 
 **Reach** is a breadth-first walk over surfaces from every spawn's landing:

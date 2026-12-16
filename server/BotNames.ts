@@ -115,8 +115,9 @@ export function botName(taken: ReadonlySet<string>): string {
  */
 export function uniqueName(base: string, taken: ReadonlySet<string>): string {
 	if (!taken.has(base)) return base;
-	// Trimmed so the suffix fits inside the cap rather than pushing past it.
-	const stem = base.slice(0, MAX_NAME - UNIQUE_SUFFIX_SLACK);
+	// Trimmed by code point so the suffix fits inside the cap and never slices
+	// an emoji's surrogate pair into a replacement character.
+	const stem = [...base].slice(0, MAX_NAME - UNIQUE_SUFFIX_SLACK).join("");
 	let n = 2;
 	while (taken.has(`${stem}${n}`) && n < MAX_UNIQUE_SUFFIX) n++;
 	return `${stem}${n}`;

@@ -72,7 +72,7 @@ key press anywhere, and the context resumes on any subsequent one.
 - The music's duck is the volume analog of the cinematic freeze: the most
   theatrical moments (an ultimate, a deny, the podium) lower the music and
   bring it back on their own.
-- SFX rate-limit per name (36ms): a sixteen-fighter room reads as a scuffle,
+- SFX rate-limit per name (36ms): a thirty-two-fighter room reads as a scuffle,
   not as one blur.
 - **The loops are authored around their seam**: the last bar is the
   dominant chord of the top's tonic, fills never land on the wrap, nothing

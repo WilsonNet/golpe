@@ -1,5 +1,6 @@
 import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
+import { MAX_PLAYERS } from "../../tweakables/match.js";
 import { pickSpawn, SPAWN_POINTS } from "./Arena.js";
 import {
 	MVP_BLOCKED_PER_BURST,
@@ -65,7 +66,7 @@ describe("rankScores", () => {
 	 * server's Map and whatever a client rebuilt from a snapshot — so two clients
 	 * would draw two different podiums from identical data.
 	 */
-	test.prop([fc.array(scoreEntryArb, { minLength: 0, maxLength: 16 })])(
+	test.prop([fc.array(scoreEntryArb, { minLength: 0, maxLength: MAX_PLAYERS })])(
 		"is independent of input order, for any scoreboard",
 		(entries) => {
 			const forwards = rankScores(entries).map((r) => r.id);
@@ -87,7 +88,7 @@ describe("rankScores", () => {
 	 * A total order means exactly one of each place: no ties left in the output
 	 * for any generated scoreboard. That is what keeps a podium unambiguous.
 	 */
-	test.prop([fc.array(scoreEntryArb, { minLength: 0, maxLength: 16 })])(
+	test.prop([fc.array(scoreEntryArb, { minLength: 0, maxLength: MAX_PLAYERS })])(
 		"hands out each place exactly once",
 		(entries) => {
 			const ranked = rankScores(entries);
@@ -149,7 +150,7 @@ describe("mvpScore", () => {
 	 * depend on the order the rows arrived in — two clients rebuilt from the
 	 * same data would otherwise name two different MVPs.
 	 */
-	test.prop([fc.array(scoreEntryArb, { minLength: 1, maxLength: 16 })])(
+	test.prop([fc.array(scoreEntryArb, { minLength: 1, maxLength: MAX_PLAYERS })])(
 		"is independent of input order, like rankScores",
 		(entries) => {
 			const winner = mvpOf(entries)?.id;
@@ -192,7 +193,7 @@ describe("matchEndReason", () => {
 
 describe("spawn points", () => {
 	it("has more points than the room has slots, so a respawn always has a choice", () => {
-		expect(SPAWN_POINTS.length).toBeGreaterThan(16);
+		expect(SPAWN_POINTS.length).toBeGreaterThan(MAX_PLAYERS);
 	});
 
 	/**
@@ -241,24 +242,24 @@ describe("pickSpawn", () => {
 		expect(pickSpawn(crowd)).toEqual(pickSpawn(crowd));
 	});
 
-	it("hands out sixteen distinct points when asked one at a time", () => {
+	it("hands out thirty-two distinct points when asked one at a time", () => {
 		const taken: { x: number; y: number }[] = [];
-		for (let i = 0; i < 16; i++) {
+		for (let i = 0; i < MAX_PLAYERS; i++) {
 			const point = pickSpawn(taken);
 			taken.push({ x: point.x, y: point.y });
 		}
 		const unique = new Set(taken.map((p) => `${p.x},${p.y}`));
-		expect(unique.size).toBe(16);
+		expect(unique.size).toBe(MAX_PLAYERS);
 	});
 
 	/**
-	 * Sixteen fighters placed at once must not overlap, or the depenetrator shoves
-	 * one of them sideways on tick one — on every client, simultaneously, before
-	 * anybody has pressed anything.
+	 * Thirty-two fighters placed at once must not overlap, or the depenetrator
+	 * shoves one of them sideways on tick one — on every client, simultaneously,
+	 * before anybody has pressed anything.
 	 */
-	it("never places two of sixteen fighters inside each other", () => {
+	it("never places two of thirty-two fighters inside each other", () => {
 		const taken: { x: number; y: number }[] = [];
-		for (let i = 0; i < 16; i++) {
+		for (let i = 0; i < MAX_PLAYERS; i++) {
 			const point = pickSpawn(taken);
 			taken.push({ x: point.x, y: point.y });
 		}

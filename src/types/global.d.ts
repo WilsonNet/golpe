@@ -18,7 +18,11 @@ import type { ReadabilitySnapshot } from "../game/diagnostics/Readability";
 import type { AimReport } from "../game/input/Aim";
 import type { AimScheme, DeckAssist, DeckSetting } from "../game/input/Scheme";
 import type { MapIssue } from "../game/maps/checks";
-import type { RosterEntry, TeamStatus } from "../game/online/types";
+import type {
+	NetReportMsg,
+	RosterEntry,
+	TeamStatus,
+} from "../game/online/types";
 import type { PotgPhase } from "../game/potg/Director";
 import type { PotgAnnounce, PotgTrackEntry } from "../game/potg/types";
 import type { TilemapDebugState } from "../game/render/PlatformArt";
@@ -136,6 +140,17 @@ export interface MatchStateSnapshot {
 		rollback: RollbackSummary;
 		/** Server-measured round trip per human, ms, by fighter id. */
 		pings: Record<string, number>;
+		/** The server's view of this client's input stream. */
+		link?: NetReportMsg | null;
+		/** Send → first acknowledging snapshot, ms. */
+		inputAck?: {
+			samples: number;
+			avg: number;
+			p50: number;
+			p95: number;
+			max: number;
+		} | null;
+		clockSteer?: { fast: number; normal: number; slow: number };
 	} | null;
 	/** How many 800px screens wide the arena is (`?screen=N`). */
 	worldScreens: number;

@@ -66,12 +66,12 @@ describe("balancing", () => {
 		expect(balanceTeam([3, 4])).toBe(0);
 	});
 
-	it("splits sixteen fighters evenly when they arrive one at a time", () => {
+	it("splits thirty-two fighters evenly when they arrive one at a time", () => {
 		const members: { team: TeamId | null; alive: boolean }[] = [];
-		for (let i = 0; i < 16; i++) {
+		for (let i = 0; i < 32; i++) {
 			members.push(member(balanceTeam(teamCounts(members))));
 		}
-		expect(teamCounts(members)).toEqual([8, 8]);
+		expect(teamCounts(members)).toEqual([16, 16]);
 	});
 
 	it("an odd room is never off by more than one", () => {
@@ -197,7 +197,7 @@ describe("auto-balance (humans with humans, bots with bots)", () => {
 				bot: fc.boolean(),
 				alive: fc.boolean(),
 			}),
-			{ maxLength: 16 },
+			{ maxLength: 32 },
 		),
 	])(
 		"always balances humans, bots, and totals within 1 and is idempotent",
@@ -228,7 +228,7 @@ describe("auto-balance (humans with humans, bots with bots)", () => {
 				alive: fc.boolean(),
 				locked: fc.boolean(),
 			}),
-			{ maxLength: 16 },
+			{ maxLength: 32 },
 		),
 	])("never moves locked fighters", (raw) => {
 		const members: TeamBalanceMember[] = raw.map((r, i) => ({
@@ -354,6 +354,25 @@ describe("team spawns", () => {
 		const first = pickTeamSpawn([], world, 0);
 		const second = pickTeamSpawn([first], world, 0);
 		expect(second.x !== first.x || second.y !== first.y).toBe(true);
+	});
+
+	it("gives a full 16-fighter side distinct, non-overlapping spawns", () => {
+		const taken: { x: number; y: number }[] = [];
+		for (let i = 0; i < 16; i++) {
+			const point = pickTeamSpawn(taken, world, 0);
+			expect(point.x).toBeLessThan(SCREEN_W);
+			expect(taken).not.toContainEqual({ x: point.x, y: point.y });
+			taken.push({ x: point.x, y: point.y });
+		}
+		for (let i = 0; i < taken.length; i++) {
+			for (let j = i + 1; j < taken.length; j++) {
+				const a = taken[i] as { x: number; y: number };
+				const b = taken[j] as { x: number; y: number };
+				expect(
+					Math.abs(a.x - b.x) < 32 && Math.abs(a.y - b.y) < 48,
+				).toBe(false);
+			}
+		}
 	});
 
 	it("is deterministic, so both sides of the wire agree", () => {

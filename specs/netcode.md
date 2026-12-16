@@ -15,7 +15,7 @@ simulation is deterministic.
   local one and up to fifteen others — is simulated at the *present instant* and
   corrected when the server disagrees. Nothing is drawn in the past.
 - **Server authoritative.** `server/GameRoom.ts` owns positions, bullets, damage
-  and match lifecycle. Tick **60Hz**, snapshots **20Hz**. Up to **16 fighters**
+  and match lifecycle. Tick **60Hz**, snapshots **20Hz**. Up to **32 fighters**
   per room.
 - **One simulation.** `src/game/simulation/` is imported unchanged by the server.
   It must never touch the rendering engine, the DOM or wall-clock time —
@@ -106,7 +106,7 @@ opened the game landed in the same match whether they meant to or not.
   a stranger added to the measurement.
 - **A training room always gets its own fresh id** and ignores the one it was
   given. It is single-human by construction.
-- **A room already holding sixteen humans answers `room-full`** rather than
+- **A room already holding thirty-two humans answers `room-full`** rather than
   leaving a client connected, receiving nothing and looking broken. A locked room
   answers `room-locked` on the same terms — the only answer this connection will
   ever get, so the client knows to ask for the key rather than sit on
@@ -162,16 +162,25 @@ second pipeline. `GameRoom` picks between a network queue, an `EnemyBrain` and a
 ## The wire format
 
 At two fighters a snapshot could afford to be the state objects verbatim. At
-sixteen it cannot: a full `PlayerPosition` is ~400 bytes of JSON, so sixteen of
-them at 20Hz is ~128 KB/s per client and a datagram well past any sane MTU.
+thirty-two it cannot: a full `PlayerPosition` is ~400 bytes of JSON, so thirty-two
+of them at 20Hz is ~256 KB/s per client and a datagram well past any sane MTU.
 
-- **A fighter's state is twenty-two numbers**, and its intent is one integer.
-  `online/wire.ts` packs and unpacks; measured cost is ~800 bytes a snapshot for a
-  duel (~16 KB/s) and ~6.6 KB for sixteen fighters (~130 KB/s) once their
-  bullets, traps and events ride along. Server-seated ids are short (`bot-7`,
-  `dummy-1`) because an id repeats in every entry a fighter owns — the old
-  57-character bot id was a quarter of a sixteen-bot snapshot — and projectiles
-  a client only draws travel to a tenth of a pixel.
+- **A fighter's packed state is forty-three array slots** (thirty-nine numbers,
+  three enums and one flag word), and its intent is one integer. `online/wire.ts`
+  packs and unpacks; measured cost is ~6.6 KB a snapshot for sixteen fighters
+  (~132 KB/s), ~12.5 KB for a 32-fighter live room (~250 KB/s) and ~7.3 KB peak
+  at sixteen (~146 KB/s max). Server-seated ids are short (`bot-7`, `dummy-1`) because an id
+  repeats in every entry a fighter owns — the old 57-character bot id was a
+  quarter of a sixteen-bot snapshot — and projectiles a client only draws travel
+  to a tenth of a pixel.
+- **The snapshot is serialized once per room, not once per client.** Geckos'
+  `channel.emit` stringifies per channel; at 32 humans that was 32 identical
+  full-snapshot serializations per 50ms (`party-bench.ts` measured 5.2 MB/s of
+  per-channel JSON at 32 humans). `broadcastState` builds the exact
+  `{"state":...}` wire string once and raw-emits it to every channel; the
+  client's parser still delivers the same `state` event, so the wire bytes are
+  unchanged. `party-bench.ts` shows the per-channel serialization dropping to
+  near zero and the 32-human tick halving.
 - **The field list is checked by the compiler.** `STATE_FIELDS` is asserted to
   cover every key of `PlayerPosition`, so adding a field to the simulation fails
   to build until it is also on the wire. Same guarantee `PlayerInput extends
@@ -242,7 +251,7 @@ not an HTTP request. This is deliberate on three counts:
 3. **It costs almost nothing.** One bare timestamp each way per human per second,
    unreliable in both directions (a lost probe is replaced by the next one, and a
    retransmit would measure the retry rather than the link). The summary is its
-   own once-a-second `pings` message, **not** a `SnapshotPlayer` field: sixteen
+   own once-a-second `pings` message, **not** a `SnapshotPlayer` field: thirty-two
    entries at 20Hz would spend twenty times the bandwidth on a number nobody can
    read that fast.
 
@@ -381,7 +390,7 @@ They are predicted instead, the way GGPO does it:
    the same property the local player relies on.
 
 **The two differences from peer-to-peer GGPO both come from the server being
-authoritative**, and both are why this scales to sixteen where lockstep rollback
+authoritative**, and both are why this scales to thirty-two where lockstep rollback
 does not:
 
 - **Nothing waits.** There is no lockstep and no confirmed frame shared between
@@ -410,13 +419,13 @@ Rollback trades a fixed visual delay for occasional misprediction, so the trade
 has to be measured or it is just a preference. `netSummary.rollback` reports it.
 Observed on localhost:
 
-| | duel | 16 fighters |
-|---|---|---|
-| avg correction | 1.6-8px | 2.8-5.2px |
-| max correction | 57-79px | 90-99px |
-| corrections over 1px | ~12% of rollbacks | ~20% |
-| resim depth | 0-4 ticks | 0-2 ticks |
-| visible jitter | **0** | **0** |
+| | duel | 16 fighters | 32 fighters (measured) |
+|---|---|---|---|
+| avg correction | 1.6-8px | 2.8-5.2px | 1.2-5.8px |
+| max correction | 57-79px | 90-99px | 98-99px |
+| corrections over 1px | ~12% of rollbacks | ~20% | ~12-33% |
+| resim depth | 0-4 ticks | 0-2 ticks | 0-4 ticks |
+| visible jitter | **0** | **0** | **0** |
 
 The corrections are real and the visible jitter is zero because the **render
 smoother** absorbs them: the simulation snaps to the authoritative answer
@@ -527,7 +536,7 @@ of the above:
 
 ```bash
 node scripts/diagnose.ts --mode=online --runs=3     # a duel: prediction, projectiles
-node scripts/deathmatch-probe.ts                    # sixteen fighters, to a winner
+node scripts/deathmatch-probe.ts                    # thirty-two fighters, to a winner
 ```
 
 **Both, because they fail differently.** The duel is where prediction,
@@ -570,7 +579,7 @@ gameplay feature: nothing in the simulation knows which region it runs in.
 
 ## Not implemented
 
-- More than 16 fighters per room. A room that is full turns a client away with
+- More than 32 fighters per room. A room that is full turns a client away with
   `room-full`; there is no queue, and no overflow into a second room.
 - Any matchmaking at all. Rooms are addressed by id — see above.
 - Lag compensation / rewind for hit detection (the server hits against present

@@ -27,6 +27,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { readStoredHero } from "../../game/heroPref";
+import { MAX_PLAYERS } from "../../game/online/types";
 import { checkMap, type MapIssue } from "../../game/maps/checks";
 import { LIBRARY } from "../../game/maps/library";
 import { THEME_SKY } from "../../game/render/ThemeSky";
@@ -1429,7 +1430,7 @@ function TestDialog({
 					<input
 						type="range"
 						min={0}
-						max={15}
+						max={MAX_PLAYERS - 1}
 						value={settings.bots}
 						onChange={(e) =>
 							onChange({ ...settings, bots: Number(e.target.value) })

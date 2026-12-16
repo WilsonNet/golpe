@@ -14,7 +14,11 @@ import { randomUUID } from "node:crypto";
 import http from "node:http";
 import geckos, { type ServerChannel } from "@geckos.io/server";
 import { buildMatches, PROTOCOL_VERSION } from "../src/game/online/protocol.js";
-import { GAME_SERVER_PORT, RELIABLE } from "../src/game/online/types.js";
+import {
+	GAME_SERVER_PORT,
+	MAX_PLAYERS,
+	RELIABLE,
+} from "../src/game/online/types.js";
 import { MAX_SCREENS } from "../src/game/simulation/Arena.js";
 import {
 	type MatchMode,
@@ -130,9 +134,6 @@ export function createGameServer(options: GameServerOptions = {}): GameServer {
 	 * Keeps older clients that never send `join` working.
 	 */
 	const JOIN_GRACE_MS = 1500;
-
-	/** A room's ceiling, and what `?fill` alone means. Matches `MAX_PLAYERS`. */
-	const MAX_FILL = 16;
 
 	/**
 	 * What a room id may look like.
@@ -325,8 +326,14 @@ export function createGameServer(options: GameServerOptions = {}): GameServer {
 	 * the target is a floor on activity, never a cap on people.
 	 */
 	function botFill(msg: JoinMsg): number {
-		if (msg.fill !== undefined) return clamp(msg.fill, 1, MAX_FILL, MAX_FILL);
-		if (msg.bots !== undefined) return 1 + clamp(msg.bots, 0, MAX_FILL - 1, 0);
+		if (msg.fill !== undefined) {
+			// Zero is the form's "off" value: a room created with it is a room with
+			// no bots at all, not a room quietly topped up to one.
+			if (!Number.isFinite(msg.fill) || msg.fill <= 0) return 0;
+			return clamp(msg.fill, 1, MAX_PLAYERS, MAX_PLAYERS);
+		}
+		if (msg.bots !== undefined)
+			return 1 + clamp(msg.bots, 0, MAX_PLAYERS - 1, 0);
 		return 0;
 	}
 
@@ -444,10 +451,28 @@ export function createGameServer(options: GameServerOptions = {}): GameServer {
 		console.log(`[MATCH] New connection: ${channel.id}`);
 
 		let placed = false;
+		let graceTimer: ReturnType<typeof setTimeout> | null = setTimeout(
+			() => place({}),
+			JOIN_GRACE_MS,
+		);
+		const clearGrace = () => {
+			if (graceTimer === null) return;
+			clearTimeout(graceTimer);
+			graceTimer = null;
+		};
+		// A socket that closes before its `join` arrives must never be placed by
+		// the grace timer later: `place` would seat a dead channel as a phantom
+		// human in a room nobody can reap until it is torn down.
+		channel.onDisconnect(() => {
+			if (placed) return;
+			placed = true;
+			clearGrace();
+		});
 
 		const place = (msg: JoinMsg) => {
 			if (placed) return;
 			placed = true;
+			clearGrace();
 
 			// The LAN gate. A mismatch is not a warning: the simulation is
 			// deterministic, and two builds do not negotiate a middle world. The
@@ -609,8 +634,6 @@ export function createGameServer(options: GameServerOptions = {}): GameServer {
 		channel.on("join", (data: unknown) => {
 			place((data as JoinMsg | null) ?? {});
 		});
-
-		setTimeout(() => place({}), JOIN_GRACE_MS);
 	});
 
 	function loop(time: number) {

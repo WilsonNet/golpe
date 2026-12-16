@@ -5,6 +5,9 @@ import { MS_PER_SECOND, SECONDS_PER_MINUTE } from "../game/simulation/units.js";
  * the MVP weights, and team deathmatch's round rules.
  */
 
+/** The most fighters a room can hold, humans and bots together. */
+export const MAX_PLAYERS = 32;
+
 /** Frags that end the match. */
 export const SCORE_LIMIT = 21;
 

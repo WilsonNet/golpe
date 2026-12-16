@@ -14,6 +14,7 @@ import {
 	type Rect,
 	SCREEN_W,
 	type SpawnPoint,
+	spawnCandidates,
 	WORLD_BOTTOM,
 	WORLD_LEFT,
 	WORLD_TOP,
@@ -82,6 +83,13 @@ const BASE_SPAWNS: readonly SpawnPoint[] = [
 	// Toward the yard.
 	{ x: 600, y: 392, facing: 1 },
 	{ x: 660, y: 272, facing: 1 },
+	// Extra floor slots for a full 16-per-side room.
+	{ x: 0, y: 520, facing: 1 },
+	{ x: 80, y: 520, facing: 1 },
+	{ x: 160, y: 520, facing: 1 },
+	{ x: 320, y: 520, facing: 1 },
+	{ x: 480, y: 520, facing: 1 },
+	{ x: 520, y: 520, facing: 1 },
 ];
 
 /**
@@ -115,6 +123,12 @@ const YARD_SPAWNS: readonly SpawnPoint[] = [
 	// The mid perch.
 	{ x: 360, y: 292, facing: 1 },
 	{ x: 430, y: 292, facing: 1 },
+	// Extra floor slots for a full 16-per-side room, clear of the pillars.
+	{ x: 0, y: 520, facing: 1 },
+	{ x: 80, y: 520, facing: 1 },
+	{ x: 160, y: 520, facing: 1 },
+	{ x: 560, y: 520, facing: 1 },
+	{ x: 640, y: 520, facing: 1 },
 ];
 
 /**
@@ -151,6 +165,10 @@ const MID_SPAWNS: readonly SpawnPoint[] = [
 	{ x: 430, y: 292, facing: 1 },
 	{ x: 370, y: 192, facing: 1 },
 	{ x: 410, y: 192, facing: 1 },
+	// Extra floor slots for a full 16-per-side room, clear of the pillars.
+	{ x: 0, y: 520, facing: 1 },
+	{ x: 80, y: 520, facing: 1 },
+	{ x: 640, y: 520, facing: 1 },
 ];
 
 /** The three authored modules; screens 3 and 4 are mirrors of 1 and 0. */
@@ -317,12 +335,19 @@ export function applyControlWorld(target: World): World {
  * `screen` comes from `controlSpawnScreen` — the screen of the team's
  * furthest-forward point — which is the whole of "forward spawns".
  */
+/** The control world once, so overflow spawn candidates do not rebuild it per pick. */
+const CONTROL_SPAWN_WORLD = buildControlWorld();
+
 export function pickControlSpawn(
 	occupied: readonly { x: number; y: number }[],
 	team: 0 | 1,
 	screen: number,
 ): SpawnPoint {
-	const zone = CONTROL_SCREEN_SPAWNS[screen] ?? CONTROL_SCREEN_SPAWNS[0] ?? [];
+	const zone = spawnCandidates(
+		CONTROL_SPAWN_WORLD,
+		screen * SCREEN_W,
+		(screen + 1) * SCREEN_W,
+	);
 	// A module with no spawn points cannot ship — a test asserts every screen has
 	// enough — but a level edit must degrade to a bad spawn, not a crash.
 	const best =
