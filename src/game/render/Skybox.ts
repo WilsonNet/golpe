@@ -280,7 +280,8 @@ export class Skybox {
 					const a = new Sprite(frames[0]);
 					const b = new Sprite(frames[0]);
 					const scale = item.scale ?? 1;
-					const parent = (group || loopGroup) && !def.filtered ? this.inhabitants : this.art;
+					const parent =
+						(group || loopGroup) && !def.filtered ? this.inhabitants : this.art;
 					const atDepth = this.depthParent(parent, item.depth ?? 0);
 					for (const s of [a, b]) {
 						s.anchor.set(0);

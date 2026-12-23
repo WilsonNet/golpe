@@ -36,13 +36,7 @@ const PING_BAD_MS = 200;
  * so they have no round trip, and showing `0ms` would be a lie dressed as a
  * good connection.
  */
-function PingCell({
-	ping,
-	bot,
-}: {
-	ping: number | undefined;
-	bot: boolean;
-}) {
+function PingCell({ ping, bot }: { ping: number | undefined; bot: boolean }) {
 	if (ping === undefined) {
 		return (
 			<td

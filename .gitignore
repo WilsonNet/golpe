@@ -47,3 +47,6 @@ scripts/skybox/*/review/
 *.blend1
 build/
 .impeccable/review/
+
+# Screenshots the probes leave behind
+test-results/

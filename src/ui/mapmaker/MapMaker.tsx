@@ -27,12 +27,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { readStoredHero } from "../../game/heroPref";
-import { MAX_PLAYERS } from "../../game/online/types";
 import { checkMap, type MapIssue } from "../../game/maps/checks";
 import { LIBRARY } from "../../game/maps/library";
+import { PROP_CATALOG, propDef } from "../../game/maps/props";
+import { MAX_PLAYERS } from "../../game/online/types";
 import { THEME_SKY } from "../../game/render/ThemeSky";
 import { PLAYER_WIDTH, type Rect } from "../../game/simulation/Arena";
-import { PROP_CATALOG, propDef } from "../../game/maps/props";
 import { HERO_IDS, HEROES } from "../../game/simulation/Heroes";
 import { TDM_MIN_SCREENS } from "../../game/simulation/Teams";
 import {

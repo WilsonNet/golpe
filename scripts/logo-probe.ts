@@ -107,7 +107,8 @@ async function measure(
 	return sheet as Sheet;
 }
 
-const hex = (rgb: Rgb) => `#${rgb.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+const hex = (rgb: Rgb) =>
+	`#${rgb.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 
 await mkdir(SHOTS, { recursive: true });
 const browser = await launchBrowser();
@@ -136,7 +137,9 @@ for (const [name, variant] of Object.entries(manifest.variants)) {
 		backgrounds: variant.backgrounds,
 	});
 	const xHeight = manifest.glyphs.find((g) => g.letter === "o")?.h ?? 0;
-	console.log(`\n--- ${name}: ${hex(sheet.plate)} plate, ${hex(sheet.letter)} lettering`);
+	console.log(
+		`\n--- ${name}: ${hex(sheet.plate)} plate, ${hex(sheet.letter)} lettering`,
+	);
 	check(
 		sheet.contrast >= 7,
 		`${name}: lettering clears the plate`,
@@ -145,7 +148,9 @@ for (const [name, variant] of Object.entries(manifest.variants)) {
 	check(
 		sheet.glyphs.every((g) => g.ink > 0.12),
 		`${name}: every one of the five letters is drawn`,
-		sheet.glyphs.map((g) => `${g.letter} ${(g.ink * 100).toFixed(0)}%`).join(" "),
+		sheet.glyphs
+			.map((g) => `${g.letter} ${(g.ink * 100).toFixed(0)}%`)
+			.join(" "),
 	);
 	const tight = manifest.glyphs
 		.slice(0, -1)
@@ -221,14 +226,24 @@ const rendered = await measure(page, {
 
 const oHeight = manifest.glyphs.find((g) => g.letter === "o")?.h ?? 0;
 const xHeightCss = (oHeight * logoBox.width) / manifest.grid.w;
-console.log(`\n--- the menu, rendered at ${logoBox.width.toFixed(0)} CSS px on ${cardColour}`);
+console.log(
+	`\n--- the menu, rendered at ${logoBox.width.toFixed(0)} CSS px on ${cardColour}`,
+);
 check(
 	logoBox.width >= manifest.display.width - 1,
 	"the menu draws the badge at its 352px size",
 	`${logoBox.width.toFixed(1)} x ${logoBox.height.toFixed(1)}`,
 );
-check(xHeightCss >= 28, "the o's x-height on screen", `${xHeightCss.toFixed(1)} CSS px`);
-check(rendered.contrast >= 7, "the rendered letters clear the plate", `${rendered.contrast.toFixed(1)}:1`);
+check(
+	xHeightCss >= 28,
+	"the o's x-height on screen",
+	`${xHeightCss.toFixed(1)} CSS px`,
+);
+check(
+	rendered.contrast >= 7,
+	"the rendered letters clear the plate",
+	`${rendered.contrast.toFixed(1)}:1`,
+);
 check(
 	rendered.purity !== undefined && rendered.purity > 0.99,
 	"the sheet is drawn sharp, never resampled",

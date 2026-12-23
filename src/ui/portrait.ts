@@ -14,5 +14,7 @@ const VERSIONS: Record<string, string> =
  */
 export function portraitUrl(hero: HeroId): string {
 	const v = VERSIONS[hero];
-	return v ? `assets/${hero}-portrait.png?v=${v}` : `assets/${hero}-portrait.png`;
+	return v
+		? `assets/${hero}-portrait.png?v=${v}`
+		: `assets/${hero}-portrait.png`;
 }

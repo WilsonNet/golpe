@@ -37,7 +37,11 @@ import {
 	mergeTrainingConfig,
 	type TrainingStateMsg,
 } from "../training/types.js";
-import { completedLessons, markLessonComplete, resumeIndex } from "./progress.js";
+import {
+	completedLessons,
+	markLessonComplete,
+	resumeIndex,
+} from "./progress.js";
 import { LessonTracker } from "./signals.js";
 import type {
 	CampaignModule,

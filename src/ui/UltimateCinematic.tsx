@@ -102,12 +102,10 @@ export function UltimateCinematic() {
 			    line, a six-petal blast or a bleeding wound. It sits before the
 			    letterbox bars on purpose — Ibiriki's drips read as leaking out
 			    from under the top bar rather than painted on top of it. */}
-			<div
-				className={`vu-motif vu-motif-${card.motif}`}
-				aria-hidden="true"
-			>
+			<div className={`vu-motif vu-motif-${card.motif}`} aria-hidden="true">
 				<div className="vu-motif-inner">
 					{Array.from({ length: MOTIF_CHILDREN[card.motif] }, (_, i) => (
+						// biome-ignore lint/suspicious/noArrayIndexKey: identical decorations, fixed count
 						<i key={i} />
 					))}
 				</div>

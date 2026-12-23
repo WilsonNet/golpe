@@ -42,8 +42,8 @@ import {
 	httpBaseFor,
 	parseRegion,
 	parseServerList,
-	resolveGameEndpoint,
 	type RegionEndpoint,
+	resolveGameEndpoint,
 } from "../game/online/regions";
 import { GAME_SERVER_PORT } from "../game/online/types";
 import type { HeroId } from "../game/simulation/Heroes";

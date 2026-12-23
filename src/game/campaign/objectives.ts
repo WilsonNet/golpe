@@ -263,10 +263,16 @@ export const bomb = (target = 1, opts: Opts = {}): Objective =>
 // ---------------------------------------------------------------------------
 
 export const shoot = (target = 1, opts: Opts = {}): Objective =>
-	build("shoot", `Pull the trigger ${target} times`, target, (c) => c.shotsFired, {
-		keys: ["gun", "attack"],
-		...opts,
-	});
+	build(
+		"shoot",
+		`Pull the trigger ${target} times`,
+		target,
+		(c) => c.shotsFired,
+		{
+			keys: ["gun", "attack"],
+			...opts,
+		},
+	);
 
 export const hitShots = (target = 1, opts: Opts = {}): Objective =>
 	build("shots-hit", `Land ${target} shots`, target, (c) => c.bulletHits, {
@@ -275,13 +281,10 @@ export const hitShots = (target = 1, opts: Opts = {}): Objective =>
 	});
 
 export const reload = (target = 1, opts: Opts = {}): Objective =>
-	build(
-		"reload",
-		`Reload the gun${times(target)}`,
-		target,
-		(c) => c.reloads,
-		{ keys: ["attack"], ...opts },
-	);
+	build("reload", `Reload the gun${times(target)}`, target, (c) => c.reloads, {
+		keys: ["attack"],
+		...opts,
+	});
 
 /** Ibiriki: walk back over a thrown axe and take it. */
 export const recoverAxes = (target = 1, opts: Opts = {}): Objective =>

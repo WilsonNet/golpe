@@ -572,7 +572,9 @@ const BATTERY: BatteryRow[] = [
 				// defect, a measurement taken mid-arc. With the dummy idle no
 				// new debt can open, and the wait below lets the one that is
 				// open land or be cancelled.
-				await page.evaluate(() => window.__training!.set({ behaviour: "idle" }));
+				await page.evaluate(() =>
+					window.__training!.set({ behaviour: "idle" }),
+				);
 				await page
 					.waitForFunction(
 						() => {
@@ -1853,13 +1855,11 @@ const BATTERY: BatteryRow[] = [
 						`the dummy never walked onto the trap (dummy x ${window.__training!.state().dummy.x})`,
 					);
 				}
-				const rootAtSpring =
-					window.__gameState!().enemyPhys?.rootTimer ?? null;
+				const rootAtSpring = window.__gameState!().enemyPhys?.rootTimer ?? null;
 				// 2.2s into the 3s lock: still rooted, the held walk moves nobody.
 				await new Promise((r) => setTimeout(r, 2200));
 				const lockedX = window.__training!.state().dummy.x;
-				const rootAtLocked =
-					window.__gameState!().enemyPhys?.rootTimer ?? null;
+				const rootAtLocked = window.__gameState!().enemyPhys?.rootTimer ?? null;
 				// 1.5s later (3.7s after the spring): the lock has lifted and the
 				// walk has resumed.
 				await new Promise((r) => setTimeout(r, 1500));

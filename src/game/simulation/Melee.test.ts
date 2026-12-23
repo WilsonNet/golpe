@@ -1092,11 +1092,7 @@ describe("the knockdown a launch owes the floor", () => {
 		let driftArc = s;
 		let airborne = 0;
 		while (!driftArc.grounded && airborne++ < 600) {
-			steeredArc = tickPlayer(
-				steeredArc,
-				intent({ right: true, dash: 1 }),
-				DT,
-			);
+			steeredArc = tickPlayer(steeredArc, intent({ right: true, dash: 1 }), DT);
 			driftArc = tickPlayer(driftArc, intent(), DT);
 		}
 		expect(driftArc.grounded).toBe(true);

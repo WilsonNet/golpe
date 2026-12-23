@@ -48,7 +48,10 @@ describe("bakeShared", () => {
 	});
 
 	it("keeps the trap pad mine-sized on a 3x display", () => {
-		const standard = bakeShared(fakeRenderer(1, TRAP_W, TRAP_H), new Container());
+		const standard = bakeShared(
+			fakeRenderer(1, TRAP_W, TRAP_H),
+			new Container(),
+		);
 		const retina = bakeShared(fakeRenderer(3, TRAP_W, TRAP_H), new Container());
 
 		expect(retina.width).toBe(standard.width);

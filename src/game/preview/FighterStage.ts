@@ -84,7 +84,6 @@ import { IbirikiFx } from "../render/IbirikiFx";
 import { ItemFx } from "../render/ItemFx";
 import { type ImpactEvent, MeleeFx } from "../render/MeleeFx";
 import { Nameplates } from "../render/Nameplates";
-import type { MeleeMove } from "../simulation/Melee";
 import { Skybox } from "../render/Skybox";
 import { Stage } from "../render/Stage";
 import {
@@ -127,6 +126,7 @@ import {
 	trapCatches,
 	trapFor,
 } from "../simulation/Items";
+import type { MeleeMove } from "../simulation/Melee";
 import { bloodlustFor } from "../simulation/Passive";
 import {
 	applyHitToDefender,
@@ -648,10 +648,7 @@ export class FighterStage {
 		// hides itself. The loop resets the body and the sprite together.
 		for (const d of this.targets) {
 			if (d.entity.fighter.hp <= 0 && d.entity.sprite.alpha > 0) {
-				d.entity.sprite.alpha = Math.max(
-					0,
-					d.entity.sprite.alpha - dtMs / 300,
-				);
+				d.entity.sprite.alpha = Math.max(0, d.entity.sprite.alpha - dtMs / 300);
 			}
 		}
 		stage.update(dtMs);

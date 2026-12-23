@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import { PULSE_MS, storyFor, storyIds } from "../game/preview/stories";
-import { kitFor, HERO_IDS } from "../game/simulation/Heroes";
+import { HERO_IDS, kitFor } from "../game/simulation/Heroes";
 import { MOVES } from "../game/simulation/Melee";
 import { reserveRoundsFor } from "../game/simulation/Physics";
 import { RANGED_WEAPONS } from "../tweakables/ranged";
@@ -54,7 +54,10 @@ describe("the move list data", () => {
 		const used = new Set<string>();
 		for (const { hero, entry } of ALL) {
 			const id = entry.preview ?? entry.id;
-			expect(storyFor(id), `${hero}/${entry.id} has no preview story`).toBeDefined();
+			expect(
+				storyFor(id),
+				`${hero}/${entry.id} has no preview story`,
+			).toBeDefined();
 			used.add(id);
 		}
 		for (const id of storyIds()) {
@@ -71,21 +74,15 @@ describe("the move list data", () => {
 					weapon.moves.includes(entry.move),
 					`${hero}/${entry.id} is not in ${weapon.id}.moves`,
 				).toBe(true);
-				expect(entry.preview, `${hero}/${entry.id} preview`).toBe(
-					entry.move,
-				);
+				expect(entry.preview, `${hero}/${entry.id} preview`).toBe(entry.move);
 			}
 		}
 	});
 
 	it("keeps preview ids unique within a hero", () => {
 		for (const hero of HERO_IDS) {
-			const previews = MOVE_LISTS[hero].entries.map(
-				(e) => e.preview ?? e.id,
-			);
-			expect(new Set(previews).size, `${hero} previews`).toBe(
-				previews.length,
-			);
+			const previews = MOVE_LISTS[hero].entries.map((e) => e.preview ?? e.id);
+			expect(new Set(previews).size, `${hero} previews`).toBe(previews.length);
 		}
 	});
 
@@ -163,9 +160,10 @@ describe("the move list data", () => {
 			const end = Math.max(
 				...story.steps.map((step) => step.at + (step.for ?? PULSE_MS)),
 			);
-			expect(story.loopMs, `${id} cuts off before its last step`).toBeGreaterThanOrEqual(
-				end,
-			);
+			expect(
+				story.loopMs,
+				`${id} cuts off before its last step`,
+			).toBeGreaterThanOrEqual(end);
 		}
 	});
 });

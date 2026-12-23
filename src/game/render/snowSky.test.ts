@@ -49,7 +49,10 @@ interface Manifest {
 
 const manifest = JSON.parse(
 	readFileSync(
-		new URL("../../../public/assets/skybox/snow/manifest.json", import.meta.url),
+		new URL(
+			"../../../public/assets/skybox/snow/manifest.json",
+			import.meta.url,
+		),
 		"utf8",
 	),
 ) as Manifest;

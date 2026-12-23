@@ -73,8 +73,8 @@ async function assertServerUp() {
 }
 
 const smoke = (page: Page): Promise<SmokeDebug> =>
-	page.evaluate(
-		() => (window as unknown as { __smokeDebug: () => SmokeDebug }).__smokeDebug(),
+	page.evaluate(() =>
+		(window as unknown as { __smokeDebug: () => SmokeDebug }).__smokeDebug(),
 	);
 
 async function waitFor<T>(
@@ -137,7 +137,11 @@ async function main() {
 		const chargesBefore = await page.evaluate(
 			() => window.__gameState!().itemCharges,
 		);
-		check(chargesBefore === 2, "Jeffs starts with two smoke canisters", `${chargesBefore}`);
+		check(
+			chargesBefore === 2,
+			"Jeffs starts with two smoke canisters",
+			`${chargesBefore}`,
+		);
 
 		await throwItem(page);
 		const flight = await waitFor(
@@ -168,7 +172,11 @@ async function main() {
 		);
 		check(!!own, "the canister blooms into a cloud");
 		if (own) {
-			check(own.puffs.length === 6, "the cloud is six puff layers", `${own.puffs.length}`);
+			check(
+				own.puffs.length === 6,
+				"the cloud is six puff layers",
+				`${own.puffs.length}`,
+			);
 			const record = own.puffs[0];
 			const drawn = own.puffs.filter((p) => p.visible && p.alpha > 0.01).length;
 			check(drawn === 6, "every puff is drawn", `${drawn}/6`);
@@ -268,7 +276,11 @@ async function main() {
 		);
 		check(!!dummyHidden, "the enemy inside their own smoke is hidden from us");
 
-		check(errors.length === 0, "no page errors", errors.slice(0, 2).join(" | "));
+		check(
+			errors.length === 0,
+			"no page errors",
+			errors.slice(0, 2).join(" | "),
+		);
 	} finally {
 		await browser.close();
 	}

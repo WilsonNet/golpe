@@ -6,17 +6,16 @@ import { type Browser, type BrowserContext, chromium } from "playwright";
 function isLoopbackHost(host: string): boolean {
 	const h = host.replace(/^\[|\]$/g, "").toLowerCase();
 	return (
-		h === "localhost" ||
-		h === "::1" ||
-		h === "0.0.0.0" ||
-		h.startsWith("127.")
+		h === "localhost" || h === "::1" || h === "0.0.0.0" || h.startsWith("127.")
 	);
 }
 
 /** Extract the host from `host:port`, `http://host:port` or `https://host`. */
 function hostOf(value: string): string {
 	try {
-		const url = value.includes("://") ? new URL(value) : new URL(`http://${value}`);
+		const url = value.includes("://")
+			? new URL(value)
+			: new URL(`http://${value}`);
 		return url.hostname;
 	} catch {
 		return value.split(/[:/]/)[0] ?? value;

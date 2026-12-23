@@ -139,8 +139,7 @@ export function Tutorial({ onExitToMenu }: { onExitToMenu: () => void }) {
 			if (e.repeat || e.defaultPrevented) return;
 			// A focused button handles its own Enter; the global shortcut must
 			// not also fire underneath it.
-			if (e.target instanceof HTMLElement && e.target.closest("button"))
-				return;
+			if (e.target instanceof HTMLElement && e.target.closest("button")) return;
 			// The Esc menu is a dialog and owns the keyboard while it is open.
 			if (document.querySelector('[role="dialog"]')) return;
 			command("next");

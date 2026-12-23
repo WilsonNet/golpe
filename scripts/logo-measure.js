@@ -88,7 +88,9 @@ globalThis.logoMeasure = async function logoMeasure(args) {
 	let ringTotal = 0;
 	for (let y = 0; y < sheet.h; y += 1) {
 		for (let x = 0; x < sheet.w; x += 1) {
-			if (!(x < ring || y < ring || x >= sheet.w - ring || y >= sheet.h - ring)) {
+			if (
+				!(x < ring || y < ring || x >= sheet.w - ring || y >= sheet.h - ring)
+			) {
 				continue;
 			}
 			ringTotal += 1;

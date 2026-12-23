@@ -816,8 +816,7 @@ export function tickPlayer(
 	// buffer is still read below, where the fall gate decides whether it is a
 	// recovery or a wasted press during the rise.
 	const canSafeFall = launched && !stunned;
-	const wantsJump =
-		input.up && (!rooted || canSafeFall) && s.blossomTimer <= 0;
+	const wantsJump = input.up && (!rooted || canSafeFall) && s.blossomTimer <= 0;
 	if (wantsJump && !s.jumpHeld) {
 		s.jumpBufferTimer = JUMP_BUFFER_MS;
 	}

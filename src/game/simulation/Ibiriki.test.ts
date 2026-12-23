@@ -226,8 +226,13 @@ describe("bloodlust and berserk", () => {
 		expect(bloodlustFor([])).toBe(0);
 		expect(bloodlustFor([{ fraction: 1, distancePx: 0 }])).toBe(0);
 		expect(bloodlustFor([{ fraction: 0.9, distancePx: 0 }])).toBe(0);
-		expect(bloodlustFor([{ fraction: 0.6, distancePx: 0 }])).toBeCloseTo(0.5, 2);
-		expect(bloodlustFor([{ fraction: BERSERK_FRACTION, distancePx: 0 }])).toBe(1);
+		expect(bloodlustFor([{ fraction: 0.6, distancePx: 0 }])).toBeCloseTo(
+			0.5,
+			2,
+		);
+		expect(bloodlustFor([{ fraction: BERSERK_FRACTION, distancePx: 0 }])).toBe(
+			1,
+		);
 		expect(bloodlustFor([{ fraction: 0.05, distancePx: 0 }])).toBe(1);
 	});
 
@@ -259,9 +264,7 @@ describe("bloodlust and berserk", () => {
 	it("holds the frenzy a little wider once berserk", () => {
 		const beyondReach = BLOODLUST_FULL_RANGE_PX + 50;
 		expect(
-			bloodlustFor([
-				{ fraction: BERSERK_FRACTION, distancePx: beyondReach },
-			]),
+			bloodlustFor([{ fraction: BERSERK_FRACTION, distancePx: beyondReach }]),
 		).toBeLessThan(1);
 		expect(
 			bloodlustFor(

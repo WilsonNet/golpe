@@ -313,11 +313,7 @@ function movementEntries(hero: HeroId): MoveEntry[] {
 
 /** The rows every hero carries, in rail order: system, then movement. */
 function sharedEntries(hero: HeroId): MoveEntry[] {
-	return [
-		...SYSTEM_ENTRIES,
-		...guardEntry(hero),
-		...movementEntries(hero),
-	];
+	return [...SYSTEM_ENTRIES, ...guardEntry(hero), ...movementEntries(hero)];
 }
 
 // ---------------------------------------------------------------------------
@@ -336,8 +332,7 @@ const MELEE_PROSE: Partial<Record<MeleeMove, string>> = {
 	massive:
 		"The payoff for a 1.6s charge or a guard break. Held, it slams the sword into the floor 56px ahead; the swing itself is blockable, and the blast that follows is front *and* back of the slam point, stunning through a guard. Released in the air it becomes the plunge bomb instead.",
 	stab: "The dagger's bread and butter — fast, weak, and cancellable into the thrust. Where the slash is 330ms the stab is 190; where the slash deals 7 the stab deals 5. A dagger in range interrupts the gap between a sword wielder's swings, and trading with the sword still loses.",
-	thrust:
-		`The dagger's whole identity and its lunge: a committed dash that knocks down everyone in its path for ${MOVES.thrust.knockdownMs ?? 1500}ms. It is the answer to having no guard — the ${MOVES.thrust.startupMs}ms wind-up is the tell, and a jump clears the flat line entirely. The dash is unblockable once committed.`,
+	thrust: `The dagger's whole identity and its lunge: a committed dash that knocks down everyone in its path for ${MOVES.thrust.knockdownMs ?? 1500}ms. It is the answer to having no guard — the ${MOVES.thrust.startupMs}ms wind-up is the tell, and a jump clears the flat line entirely. The dash is unblockable once committed.`,
 	shoryuken:
 		"The dagger's anti-air, on the uppercut button. A rising stab with a wide reach that **launches like the sword's uppercut** — the same arc, the same horizontal body, the same 700ms floor time, the same safe fall and Insta Fall to escape or punish it. It only fires while the second jump is still in hand, so it can never be a third jump — and like the sword's uppercut it is unblockable: a guard does not stop it, and the safe fall is the answer.",
 	hew: "The viking sword's opener — heavier than a slash in every way. Slower to start (120ms), 10 damage, and a 300ms stagger instead of a flinch, so a landed hew holds its victim for the next one. Cancellable into the guard, and the first link of the hew chain.",
@@ -514,7 +509,7 @@ export const MOVE_LISTS: Record<HeroId, HeroMoveList> = {
 				category: "ranged",
 				name: "Machine Gun",
 				command: { label: "then attack", actions: ["gun", "attack"] },
-				prose: `About ${Math.round(RANGED_WEAPONS.rifle.cooldownMs / RANGED_WEAPONS.machinegun.cooldownMs * 10) / 10}× the rifle's rate, at ${RANGED_WEAPONS.machinegun.damage} damage a round. Lower per-shot damage so the stream does not out-kill the rifle by double, faster bullets so a stream can actually be landed, and a decent magazine with a whole-magazine rack. The dagger is the lightest weapon in the game; this is its stream.`,
+				prose: `About ${Math.round((RANGED_WEAPONS.rifle.cooldownMs / RANGED_WEAPONS.machinegun.cooldownMs) * 10) / 10}× the rifle's rate, at ${RANGED_WEAPONS.machinegun.damage} damage a round. Lower per-shot damage so the stream does not out-kill the rifle by double, faster bullets so a stream can actually be landed, and a decent magazine with a whole-magazine rack. The dagger is the lightest weapon in the game; this is its stream.`,
 				stats: [
 					{
 						label: "DMG",

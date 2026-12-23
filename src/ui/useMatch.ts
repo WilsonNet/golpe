@@ -16,8 +16,8 @@ import type {
 	RoomConfigMsg,
 	RosterEntry,
 } from "../game/online/types";
-import type { HeroId } from "../game/simulation/Heroes";
 import type { Standing } from "../game/simulation/Deathmatch";
+import type { HeroId } from "../game/simulation/Heroes";
 
 export interface MatchView {
 	status: MatchStatus;

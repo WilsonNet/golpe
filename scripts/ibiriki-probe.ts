@@ -198,7 +198,12 @@ async function main() {
 		["somebody was cursed", report.cursedFrames > 0],
 		["bloodlust rose", report.maxBloodlust > 0],
 		["berserk happened", report.berserkFrames > 0],
-		["bloodlust fades with distance", prey.farBloodlust > 0 && prey.nearBloodlust === 1 && prey.farBloodlust < prey.nearBloodlust],
+		[
+			"bloodlust fades with distance",
+			prey.farBloodlust > 0 &&
+				prey.nearBloodlust === 1 &&
+				prey.farBloodlust < prey.nearBloodlust,
+		],
 		["a bleeding prey gets a pin", prey.farPins > 0 && prey.nearPins > 0],
 		["the pin sits over the prey", prey.farPinOnPrey && prey.nearPinOnPrey],
 		["the frenzy landed", report.frenzyHits + report.frenzyChips > 0],

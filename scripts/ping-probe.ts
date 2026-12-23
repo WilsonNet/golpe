@@ -61,9 +61,7 @@ function gameUrl(
 	netsim: boolean,
 ): string {
 	const server = SERVER ? `&server=${SERVER}` : "";
-	const shape = netsim
-		? `&netsim=${SHAPED_MS}/${SHAPED_JITTER_MS}/0`
-		: "";
+	const shape = netsim ? `&netsim=${SHAPED_MS}/${SHAPED_JITTER_MS}/0` : "";
 	const seats = fill === null ? "" : `&fill=${fill}`;
 	return (
 		`${BASE_URL}/?ai=true&hero=lia&room=${room}&mute=1` +
@@ -127,7 +125,9 @@ async function readBoard(page: Page): Promise<BoardRow[]> {
 }
 
 async function run(browser: Browser, shaped: boolean) {
-	const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+	const ctx = await browser.newContext({
+		viewport: { width: 1200, height: 900 },
+	});
 	const page = await ctx.newPage();
 	const other = await ctx.newPage();
 	const errors: string[] = [];
@@ -164,8 +164,15 @@ async function run(browser: Browser, shaped: boolean) {
 	console.log(
 		`\n=== ${shaped ? `shaped +${SHAPED_MS}ms each way` : "localhost"} · room ${room} ===`,
 	);
-	check(state?.connected === true, "the client is seated and receiving snapshots");
-	check(typeof mine === "number", "the server measured this client's ping", `${mine}`);
+	check(
+		state?.connected === true,
+		"the client is seated and receiving snapshots",
+	);
+	check(
+		typeof mine === "number",
+		"the server measured this client's ping",
+		`${mine}`,
+	);
 	check(
 		typeof neighbour === "number",
 		"the server measured the other human's ping",
@@ -183,11 +190,7 @@ async function run(browser: Browser, shaped: boolean) {
 			`${neighbour}ms`,
 		);
 	} else {
-		check(
-			(mine ?? Infinity) < 60,
-			"localhost reads under 60ms",
-			`${mine}ms`,
-		);
+		check((mine ?? Infinity) < 60, "localhost reads under 60ms", `${mine}ms`);
 		check(
 			(neighbour ?? Infinity) < 60,
 			"and so does the other client",
@@ -197,7 +200,11 @@ async function run(browser: Browser, shaped: boolean) {
 
 	// Bots are server-hosted: no channel, no round trip, no fabricated zero.
 	const bots = state?.standings.filter((s) => s.bot) ?? [];
-	check(bots.length >= 2, "the room has bots to prove the dash with", `${bots.length}`);
+	check(
+		bots.length >= 2,
+		"the room has bots to prove the dash with",
+		`${bots.length}`,
+	);
 	check(
 		bots.every((bot) => typeof pings[bot.id] !== "number"),
 		"bots are absent from the ping map",
@@ -238,12 +245,14 @@ async function run(browser: Browser, shaped: boolean) {
 	const secondName =
 		state?.standings.find((s) => s.id === second.myId)?.name ?? second.myName;
 	const me = rows.find((r) => r.me);
-	const them = rows.find(
-		(r) => !r.me && !r.bot && r.name.includes(secondName),
-	);
+	const them = rows.find((r) => !r.me && !r.bot && r.name.includes(secondName));
 	const dashes = rows.filter((r) => r.bot && r.ping === "—").length;
 
-	check(rows.length >= 4, "the scoreboard drew every fighter", `${rows.length} rows`);
+	check(
+		rows.length >= 4,
+		"the scoreboard drew every fighter",
+		`${rows.length} rows`,
+	);
 	check(
 		me !== undefined && Number.isFinite(Number.parseInt(me.ping, 10)),
 		"this player's row shows a numeric ping",

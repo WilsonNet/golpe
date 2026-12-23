@@ -13,6 +13,7 @@
  * the state; this module owns the rules.
  */
 
+import { PROP_CATALOG, propDef } from "../../game/maps/props";
 import {
 	MAX_SCREENS,
 	PLAYER_HEIGHT,
@@ -24,8 +25,8 @@ import {
 import {
 	MAP_HEIGHT_CELLS,
 	MAX_MAP_PLATFORMS,
-	MAX_MAP_ROWS,
 	MAX_MAP_PROPS,
+	MAX_MAP_ROWS,
 	MAX_MAP_SPAWNS,
 	type MapTheme,
 	SPAWN_CLEARANCE_PX,
@@ -34,7 +35,6 @@ import {
 	type TilemapSpec,
 	tilesetForTheme,
 } from "../../game/simulation/Tilemap";
-import { PROP_CATALOG, propDef } from "../../game/maps/props";
 
 export const GRID = TILE_SIZE;
 /** One row of screens, in px. A map is `rows` of them. */
@@ -330,11 +330,7 @@ export function spawnAt(map: EditorMap, x: number, y: number): ESpawn {
 }
 
 /** The smallest platform under a point — the one a wall prop mounts on. */
-function platformAt(
-	map: EditorMap,
-	x: number,
-	y: number,
-): EPlatform | null {
+function platformAt(map: EditorMap, x: number, y: number): EPlatform | null {
 	let best: EPlatform | null = null;
 	for (const p of map.platforms) {
 		if (!inRect(x, y, p)) continue;

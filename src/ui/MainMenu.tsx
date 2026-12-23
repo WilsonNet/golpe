@@ -69,18 +69,18 @@ import { GraphicsSettings } from "./GraphicsSettings";
 import { HalftoneSun } from "./HalftoneSun";
 import {
 	DEFAULT_HOST_RULES,
-	HostRulesFields,
 	type HostRules,
+	HostRulesFields,
 	NumberStepper,
 	rulesSummary,
 } from "./HostRules";
 import { HUD_CSS } from "./hudStyles";
 import { MoveList } from "./MoveList";
 import { MENU_CSS } from "./menuStyles";
+import { portraitUrl } from "./portrait";
 import { RepoLink } from "./RepoLink";
 import { RisoInks } from "./RisoInks";
 import { ServerBrowser } from "./ServerBrowser";
-import { portraitUrl } from "./portrait";
 import { SoundMixer } from "./SoundMixer";
 import { ULTIMATE_CARDS } from "./ultimateCards";
 import { Wordmark } from "./Wordmark";

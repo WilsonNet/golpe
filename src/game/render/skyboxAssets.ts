@@ -298,9 +298,7 @@ export function preloadSkyboxAssets(): Promise<LoadedSkybox | null> {
  * The theme's own panorama, if it loaded. `null` keeps the procedural
  * `ThemeSky` fallback — a themed map must still play without the art package.
  */
-export function loadedThemeSkybox(
-	theme: ThemeSkyVariant,
-): LoadedSkybox | null {
+export function loadedThemeSkybox(theme: ThemeSkyVariant): LoadedSkybox | null {
 	return themeLoaded.get(theme) ?? null;
 }
 

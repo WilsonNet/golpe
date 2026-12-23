@@ -141,8 +141,7 @@ async function checkMenu(page: Page) {
 			open: card !== null,
 			title: card?.querySelector(".gd-prompt-title")?.textContent ?? "",
 			tutorial:
-				card?.querySelector(".gd-play-item-tutorial strong")?.textContent ??
-				"",
+				card?.querySelector(".gd-play-item-tutorial strong")?.textContent ?? "",
 		};
 	});
 	check(
@@ -565,8 +564,7 @@ async function drill(page: Page, kind: Drill) {
 						for (let w = 0; w < 100; w++) {
 							const p = window.__gameState!().playerPhys;
 							if (
-								(p.meleeAction === "slash" ||
-									p.meleeAction === "slash2") &&
+								(p.meleeAction === "slash" || p.meleeAction === "slash2") &&
 								p.meleeTimer >= 230
 							)
 								return;
@@ -938,10 +936,13 @@ async function main() {
 	// turns "the probe sat there forever" into a failing run with a timestamp.
 	// Generous: under SwiftShader a full four-course `--play` is twenty-plus
 	// minutes of real animation.
-	const watchdog = setTimeout(() => {
-		console.error("TUTORIAL PROBE: timed out after 45 minutes");
-		process.exit(2);
-	}, 45 * 60 * 1000);
+	const watchdog = setTimeout(
+		() => {
+			console.error("TUTORIAL PROBE: timed out after 45 minutes");
+			process.exit(2);
+		},
+		45 * 60 * 1000,
+	);
 
 	const browser = await launchBrowser();
 	const ctx = await browser.newContext({

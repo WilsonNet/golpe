@@ -419,7 +419,9 @@ const browser = await launchBrowser();
 		if (!body) return false;
 		body.scrollTop = body.scrollHeight;
 		const stage = document.querySelector(".mp-stage") as HTMLElement | null;
-		return stage !== null && stage.getBoundingClientRect().bottom <= innerHeight + 1;
+		return (
+			stage !== null && stage.getBoundingClientRect().bottom <= innerHeight + 1
+		);
 	});
 	check("the preview is reachable by scrolling", previewReachable);
 	await ctx.close();
@@ -435,9 +437,12 @@ const browser = await launchBrowser();
 	});
 	const page = await ctx.newPage();
 	await page.goto(`${BASE}/?offline=true&hero=ibiriki&mute=1`);
-	await page.waitForFunction(() => typeof (window as any).__gameState === "function", {
-		timeout: 20000,
-	});
+	await page.waitForFunction(
+		() => typeof (window as any).__gameState === "function",
+		{
+			timeout: 20000,
+		},
+	);
 	await page.keyboard.press("Escape");
 	await page.waitForSelector(".gd-menu-card", { timeout: 5000 });
 	await page.getByRole("button", { name: "Moves" }).click();

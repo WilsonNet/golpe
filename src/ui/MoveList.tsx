@@ -68,6 +68,7 @@ function CommandChips({
 				<span key={group.join("-")} className="ml-chip-group">
 					{gi > 0 && <span className="ml-chip-sep">{join}</span>}
 					{group.map((a, i) => (
+						// biome-ignore lint/suspicious/noArrayIndexKey: a fixed command, never reordered
 						<span key={`${a}-${i}`} className="ml-chip-group">
 							{i > 0 && <span className="ml-chip-sep">then</span>}
 							<span className="ml-chip">{keycapFor(a, map)}</span>
@@ -88,9 +89,12 @@ function CommandChips({
 function richText(text: string) {
 	return text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).map((part, i) => {
 		if (part.startsWith("**") && part.endsWith("**"))
+			// biome-ignore lint/suspicious/noArrayIndexKey: static prose, never reordered
 			return <strong key={i}>{part.slice(2, -2)}</strong>;
 		if (part.startsWith("*") && part.endsWith("*"))
+			// biome-ignore lint/suspicious/noArrayIndexKey: static prose, never reordered
 			return <em key={i}>{part.slice(1, -1)}</em>;
+		// biome-ignore lint/suspicious/noArrayIndexKey: static prose, never reordered
 		return <span key={i}>{part}</span>;
 	});
 }
@@ -340,10 +344,7 @@ export function MoveList({
 						<div className="ml-card-right">
 							<div className="ml-command-row">
 								<span className="ml-command-label">COMMAND</span>
-								<CommandChips
-									command={current.command}
-									map={bindingsMap}
-								/>
+								<CommandChips command={current.command} map={bindingsMap} />
 								<span className="ml-command-text">{current.command.label}</span>
 							</div>
 							<p className="ml-prose">{richText(current.prose)}</p>
@@ -370,7 +371,9 @@ export function MoveList({
 					<span className="ml-key">← →</span> category ·{" "}
 					<span className="ml-key">Esc</span> back
 				</span>
-				<span className="ml-hint-touch">Tap a dot or use ‹ › to walk the list</span>
+				<span className="ml-hint-touch">
+					Tap a dot or use ‹ › to walk the list
+				</span>
 			</div>
 		</div>
 	);
@@ -391,7 +394,9 @@ function StatCard({ entry }: { entry: MoveEntry }) {
 							<div className="ml-stat-bar">
 								<div
 									className="ml-stat-bar-fill"
-									style={{ width: `${Math.round(Math.min(1, s.level) * 100)}%` }}
+									style={{
+										width: `${Math.round(Math.min(1, s.level) * 100)}%`,
+									}}
 								/>
 							</div>
 						)}
