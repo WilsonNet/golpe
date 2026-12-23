@@ -205,7 +205,11 @@ export class ItemFx {
 	 * reason: indexing by array position makes a sprite jump to a different
 	 * grenade the moment the server splices a spent one out.
 	 */
-	syncHeGrenades(live: readonly HeGrenadeView[], nowMs: number) {
+	syncHeGrenades(
+		live: readonly HeGrenadeView[],
+		nowMs: number,
+		recorded = false,
+	) {
 		const seen = new Set<number>();
 		for (const g of live) {
 			seen.add(g.id);
@@ -250,7 +254,9 @@ export class ItemFx {
 			// show — and it bounces in the same places.
 			const dtSec = Math.max(0, nowMs - flight.lastMs) / 1000;
 			flight.lastMs = nowMs;
-			if (dtSec > 0) tickHeGrenade(flight.state, dtSec, this.world);
+			// Footage knows where it was; only a live one has to be reckoned.
+			if (recorded) Object.assign(flight.state, g);
+			else if (dtSec > 0) tickHeGrenade(flight.state, dtSec, this.world);
 			flight.sprite.position.set(flight.state.x, flight.state.y);
 			// A slow tumble, so the throw reads as a physical object.
 			flight.sprite.rotation += dtSec * 4;
@@ -271,7 +277,11 @@ export class ItemFx {
 	 * announcement, and the mine that lands is the same object the whole room
 	 * watched come down.
 	 */
-	syncTrapCanisters(live: readonly HeGrenadeView[], nowMs: number) {
+	syncTrapCanisters(
+		live: readonly HeGrenadeView[],
+		nowMs: number,
+		recorded = false,
+	) {
 		const seen = new Set<number>();
 		for (const c of live) {
 			seen.add(c.id);
@@ -297,7 +307,8 @@ export class ItemFx {
 			}
 			const dtSec = Math.max(0, nowMs - flight.lastMs) / 1000;
 			flight.lastMs = nowMs;
-			if (dtSec > 0) tickTrapCanister(flight.state, dtSec, this.world);
+			if (recorded) Object.assign(flight.state, c);
+			else if (dtSec > 0) tickTrapCanister(flight.state, dtSec, this.world);
 			flight.sprite.position.set(flight.state.x, flight.state.y);
 			// A fast tumble — heavier than the grenades', because it is going to
 			// be planted, not lobbed.
@@ -395,7 +406,11 @@ export class ItemFx {
 	 * grenades — anchored on first sight, flown through the same deterministic
 	 * `tickSmokeGrenade` the server runs, so a lob bounces in the same places.
 	 */
-	syncSmokeGrenades(live: readonly HeGrenadeView[], nowMs: number) {
+	syncSmokeGrenades(
+		live: readonly HeGrenadeView[],
+		nowMs: number,
+		recorded = false,
+	) {
 		const seen = new Set<number>();
 		for (const g of live) {
 			seen.add(g.id);
@@ -441,7 +456,8 @@ export class ItemFx {
 			}
 			const dtSec = Math.max(0, nowMs - flight.lastMs) / 1000;
 			flight.lastMs = nowMs;
-			if (dtSec > 0) tickSmokeGrenade(flight.state, dtSec, this.world);
+			if (recorded) Object.assign(flight.state, g);
+			else if (dtSec > 0) tickSmokeGrenade(flight.state, dtSec, this.world);
 			flight.sprite.position.set(flight.state.x, flight.state.y);
 			const speed = Math.hypot(flight.state.vx, flight.state.vy);
 			flight.flip +=

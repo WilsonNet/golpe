@@ -27,9 +27,9 @@ import {
 	type GameSnapshot,
 	type KillCause,
 	type KillEventMsg,
+	MAX_PLAYERS,
 	type MatchMessage,
 	type MatchStatus,
-	MAX_PLAYERS,
 	type MeleeEventMsg,
 	type PingsMsg,
 	type PlayerInput,
@@ -135,9 +135,9 @@ import {
 	teamName,
 } from "../src/game/simulation/Teams.js";
 import {
+	mapKey,
 	mapScreens,
 	sanitizeTilemap,
-	mapKey,
 	type TilemapSpec,
 	worldFromTilemap,
 } from "../src/game/simulation/Tilemap.js";
@@ -1059,7 +1059,7 @@ export class GameRoom {
 		this.potg = new PotgRecorder(
 			() => ({
 				roomId: this.id,
-				hz: BROADCAST_HZ,
+				hz: Math.round(MS_PER_SECOND / TICK_RATE),
 				screens: this.world.screens,
 			}),
 			(id) => this.players.get(id)?.team ?? null,
@@ -1452,7 +1452,7 @@ export class GameRoom {
 
 		let nextMap = this.map;
 		let mapChanged = false;
-		if (Object.prototype.hasOwnProperty.call(patch, "map")) {
+		if (Object.hasOwn(patch, "map")) {
 			let candidate: TilemapSpec | null = null;
 			if (patch.map !== null && patch.map !== undefined && nextMode !== "5cp") {
 				const sanitized = sanitizeTilemap(patch.map);
@@ -3826,6 +3826,7 @@ export class GameRoom {
 
 		while (this.tickAccumulator >= TICK_RATE) {
 			this.fixedTick(TICK_RATE / MS_PER_SECOND, time);
+			this.film();
 			this.tickAccumulator -= TICK_RATE;
 		}
 
@@ -5990,6 +5991,24 @@ export class GameRoom {
 		}
 	}
 
+	/**
+	 * Give the reel this tick. See `PlayOfTheGame.ts` for why it is every tick
+	 * and not every broadcast. A waiting room is not footage, and a training
+	 * room has no match to end.
+	 */
+	private film() {
+		if (this.phase === "waiting" || this.isTrainingRoom) return;
+		this.potg.capture(this.potgClockMs, this.snapshot, (id) => {
+			const p = this.players.get(id);
+			return {
+				id,
+				name: p?.name ?? id,
+				team: p?.team ?? null,
+				bot: p?.brain !== null && p?.brain !== undefined,
+			};
+		});
+	}
+
 	/** Everybody's copy of the next-match decision, at most once a broadcast. */
 	private flushNextMatch() {
 		if (!this.nextDirty) return;
@@ -6009,20 +6028,6 @@ export class GameRoom {
 		this.emitTrainingState();
 
 		const snap = this.snapshot;
-		// Filmed from the broadcast itself, so the reel and the room can never be
-		// showing two different fights. See `PlayOfTheGame.ts`. A waiting room is
-		// not footage — the reel starts when the host starts the match.
-		if (this.phase !== "waiting") {
-			this.potg.capture(this.potgClockMs, snap, (id) => {
-				const p = this.players.get(id);
-				return {
-					id,
-					name: p?.name ?? id,
-					team: p?.team ?? null,
-					bot: p?.brain !== null && p?.brain !== undefined,
-				};
-			});
-		}
 		// Serialize once for the room, then hand the exact wire JSON to every
 		// channel as a raw string. `channel.emit("state", snap)` would make Geckos
 		// run `JSON.stringify` once per human at 20Hz — at 32 humans that is 32

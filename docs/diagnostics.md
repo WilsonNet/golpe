@@ -66,6 +66,7 @@ pnpm run check:protocol                          # fail a wire change that forgo
 tsx scripts/screens-probe.ts                     # ?screen=N room: spawn spread + follow camera
 tsx scripts/ultimate-probe.ts                    # black hole: hold to aim, release to cast, freeze, capture
 tsx scripts/potg-probe.ts                        # play of the game: reel, camera edit, podium waiting
+tsx scripts/potg-fidelity-probe.ts               # ...and is the footage loyal: heroes, effects, stutter
 tsx scripts/audio-probe.ts                       # sound loop: music latches, combat sfx fire, mixer persists
 tsx scripts/smoke-probe.ts                       # owner's smoke is readable: bloom, pale haze, footprint ring, enemy wall
 tsx scripts/sky-probe.ts                         # Waterfront: loaded, animated, parallax, movers and loops

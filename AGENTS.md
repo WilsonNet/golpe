@@ -215,6 +215,8 @@ One line each; war stories and full context live in [`docs/invariants.md`](docs/
 - **Play of the Game replay is a projector, never a simulation.** Records
   `PackedState`, world runs on footage clock, camera edit on wall time; server
   picks the play, announcement is a datagram, footage is `GET /potg/<roomId>`.
+  Footage is one frame per tick with each fighter's hero and aim; the replay
+  draws its own actors and hides the live ones.
 - **The root URL is a menu; the menu is a URL generator (`online/launch.ts`).**
   Any launch key in the URL boots straight into the match (agents/shared links
   never click).
@@ -245,7 +247,7 @@ tsx scripts/next-match-probe.ts                  # a vote and a host pick change
 ```
 
 Full probe list (training, tutorial, ibiriki, aim, pad, deck, controls, menu,
-movelist, potg, audio, smoke, sky, readability, tiles, logo, mapmaker, decor,
+movelist, potg, potg-fidelity, audio, smoke, sky, readability, tiles, logo, mapmaker, decor,
 art, ping, connection, dash, screens, LAN): [`docs/diagnostics.md`](docs/diagnostics.md).
 LAN pack (`pnpm run lan:package`), asset/audio/map generators, and URL flags:
 [`docs/running-the-game.md`](docs/running-the-game.md).

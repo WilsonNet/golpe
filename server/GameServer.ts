@@ -12,6 +12,8 @@
 
 import { randomUUID } from "node:crypto";
 import http from "node:http";
+import { promisify } from "node:util";
+import { gzip } from "node:zlib";
 import geckos, { type ServerChannel } from "@geckos.io/server";
 import { buildMatches, PROTOCOL_VERSION } from "../src/game/online/protocol.js";
 import {
@@ -19,6 +21,8 @@ import {
 	MAX_PLAYERS,
 	RELIABLE,
 } from "../src/game/online/types.js";
+import { encodeClip } from "../src/game/potg/codec.js";
+import type { PotgClip } from "../src/game/potg/types.js";
 import { MAX_SCREENS } from "../src/game/simulation/Arena.js";
 import {
 	type MatchMode,
@@ -654,22 +658,60 @@ export function createGameServer(options: GameServerOptions = {}): GameServer {
 	}
 
 	/**
-	 * Resolve `GET /potg/<roomId>`, or `null` when this is not that request.
-	 *
-	 * The two failure modes are deliberately different shapes: a URL that is not a
-	 * clip request falls through to the ordinary 404, while a *well-formed* request
-	 * for a room with no reel gets a 404 of its own. The client treats both the
-	 * same way — no replay, splash only — but the logs do not have to guess.
+	 * A reel, packed and compressed once however many clients ask for it. Keyed by
+	 * the clip object, so a re-cut or a new match is simply a different key.
 	 */
-	function potgRequest(
-		url: string | undefined,
-	): { body: string | null } | null {
-		const path = (url ?? "").split("?")[0] ?? "";
-		if (!path.startsWith("/potg/")) return null;
+	const packedClips = new WeakMap<PotgClip, Promise<Buffer>>();
+
+	function packedClip(clip: PotgClip): Promise<Buffer> {
+		let body = packedClips.get(clip);
+		if (!body) {
+			// `gzip` runs on the thread pool: megabytes of it on this one would be a
+			// hitch in every other room the process is hosting.
+			body = promisify(gzip)(JSON.stringify(encodeClip(clip)));
+			packedClips.set(clip, body);
+		}
+		return body;
+	}
+
+	/**
+	 * Answer `GET /potg/<roomId>`. False when this is not that request.
+	 *
+	 * A *well-formed* request for a room with no reel gets a 404 of its own. The
+	 * client treats every failure the same way — no replay, splash only.
+	 */
+	function servePotg(
+		req: http.IncomingMessage,
+		res: http.ServerResponse,
+	): boolean {
+		const path = (req.url ?? "").split("?")[0] ?? "";
+		if (req.method !== "GET" || !path.startsWith("/potg/")) return false;
+		const headers = {
+			"Content-Type": "application/json",
+			"Access-Control-Allow-Origin": "*",
+		};
 		const id = decodeURIComponent(path.slice("/potg/".length));
-		if (!ROOM_ID_RE.test(id)) return { body: null };
-		const clip = rooms.get(id)?.playOfTheGame ?? null;
-		return { body: clip === null ? null : JSON.stringify(clip) };
+		const clip = ROOM_ID_RE.test(id) ? rooms.get(id)?.playOfTheGame : null;
+		if (!clip) {
+			res.writeHead(HTTP_NOT_FOUND, headers);
+			res.end();
+			return true;
+		}
+		packedClip(clip).then(
+			(body) => {
+				res.writeHead(HTTP_OK, {
+					...headers,
+					"Content-Encoding": "gzip",
+					"Content-Length": body.length,
+				});
+				res.end(body);
+			},
+			() => {
+				res.writeHead(HTTP_NOT_FOUND, headers);
+				res.end();
+			},
+		);
+		return true;
 	}
 
 	const httpServer = http.createServer();
@@ -743,15 +785,7 @@ export function createGameServer(options: GameServerOptions = {}): GameServer {
 		// cannot reach this endpoint still gets the ceremony and simply skips the
 		// replay. The id is validated with the same regex the rooms are keyed by, so
 		// this cannot be used to probe for anything a room id is not.
-		const clip = req.method === "GET" ? potgRequest(req.url) : null;
-		if (clip !== null) {
-			res.writeHead(clip.body === null ? HTTP_NOT_FOUND : HTTP_OK, {
-				"Content-Type": "application/json",
-				"Access-Control-Allow-Origin": "*",
-			});
-			res.end(clip.body ?? "");
-			return;
-		}
+		if (servePotg(req, res)) return;
 
 		// The map maker's GitHub sign-in relay. See `github.ts`.
 		if (options.enableGithub !== false && handleGithub(req, res)) return;

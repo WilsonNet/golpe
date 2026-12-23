@@ -138,22 +138,29 @@ decide a hit landed: a play is made of kills, denies and round wipes, and no
 client knows about all of them. A client-side reel would give every player a
 different Play of the Game, which is the one thing the ceremony cannot survive.
 
-- The recorder keeps a **ring buffer** of the last **17s** of broadcast frames
-  — exactly the lead-in, the longest possible play and the silence that closes
-  it. Trimmed on every capture; bounded by construction.
-- **A frame is the broadcast, not a second recording.** Each one is built from
-  the `GameSnapshot` the room had already composed for its clients, so a replay
-  is a rerun of what the room actually sent. A parallel encoding would have
-  drifted the first time a field was added to `PlayerPosition`.
-- A fighter in a frame is a **`PackedState`** — the same wire encoding the
-  snapshot uses. The replay unpacks it into a real `PlayerPosition` and the
-  ordinary animation, sprite-sync, nameplate, shadow and sword-effect systems
-  draw it. That reuse is why a replay shows guard sparks and swing trails at
-  all, with no second renderer to keep in step.
-- Bullets, grenades and the open singularity are recorded per frame too, so an
-  ultimate replays as an ultimate.
-- Coordinates are rounded to **two decimals** — a tenth of a pixel, past what a
-  replay can show, and roughly half the JSON.
+- **The footage is what happened, and that is the whole requirement.** Every
+  fighter is drawn as the hero they were playing *at that moment*, holding that
+  hero's weapon and aiming where they aimed; every spark, block, blast, trap,
+  axe, cloud, storm and hole that was there is there. A replay that gets any of
+  it wrong is worse than none, because the people watching were in the fight.
+- The recorder keeps a **ring buffer** of the last **17s** of frames — exactly
+  the lead-in, the longest possible play and the silence that closes it. Trimmed
+  on every capture; bounded by construction.
+- **One frame per server tick (60Hz), built from the `GameSnapshot`.** The same
+  object the room broadcasts, so a new field reaches the reel by itself — but
+  taken every tick, not every broadcast. A live client simulates the ticks
+  between two snapshots; the reel has nothing to simulate with, and at 20Hz a
+  swing's timer stood still for three drawn frames and jumped on the fourth.
+- A fighter in a frame is a **`PackedState`** plus their HP, **hero**, **aim**
+  and whether an armed ultimate was held. The hero is per frame, never per cast
+  member: a hero change lands on a new life, so one clip can hold the same
+  fighter as two heroes, and by the ceremony they may be a third.
+- Everything else in the arena is recorded by name (`POTG_WORLD_KEYS`):
+  projectiles, the ultimates' fields, axes, traps, smoke, ammo packs, the
+  control line and the ultimate's freeze. One-shot effects (`POTG_EVENT_KEYS`)
+  are recorded on the tick they went off.
+- **It travels as differences** (`src/game/potg/codec.ts`), gzipped once per
+  clip: 30–70KB for a six-fighter play. Positions keep a tenth of a pixel.
 - A clip is cut **the moment its play closes**, not at the end of the match: by
   then the footage of a play from four minutes ago is long gone.
 - The clip runs from **4000ms before** the first scoring moment to **2200ms
@@ -161,6 +168,10 @@ different Play of the Game, which is the one thing the ceremony cannot survive.
   seconds of camera work before the play needs footage to hold on, and at the
   pre-roll's crawl rate it eats nearly two seconds of it before the roll
   starts.
+- **The blow that ends a match still gets its 2200ms.** The match is over on that
+  tick, but the arena keeps running under the victory card and so does the
+  recorder; the clip is cut again once the tail exists. Clients ask for it after
+  that, while the card is still up, so the reel starts on time.
 - A clip shorter than **10 frames** is not cut at all. The announcement still
   names the player, which is the part that mattered.
 
@@ -212,24 +223,30 @@ own, variable speed underneath them.
   animated on wall time walked at full speed under a world in slow motion, which
   reads as "the movements look wrong next to the match" and is invisible to every
   other check in the suite. The probe measures it off the drawn animation clock.
-- **Projectiles are interpolated like the fighters.** A bullet matches the next
-  frame by its id; a grenade matches its slot only when the slot did not move
-  further than a throw can in one broadcast — an explosion shifts the array, and
-  a slot-keyed lerp with no guard would slide one grenade across the arena.
+- **Everything in flight is interpolated by id, and nothing is interpolated
+  across a teleport.** A respawn is a jump between two ticks; blended, it is a
+  body sliding through walls in slow motion.
+- **The camera follows the interpolated fighter**, the same one that is drawn.
+- **An ultimate's freeze plays in real time, under its portrait card**, wherever
+  in the edit it falls. Without the card it is a second of a stopped replay.
 - At a scoring beat the footage drops to **0.32x**, ramping in and out over
   420ms either side. A hard cut to 0.32x reads as a dropped frame; the ramp is
   what makes it read as emphasis.
-- The zoom **punches +0.28** at a beat and decays over 520ms, with a 9px shake.
+- The zoom **punches +0.28** at a beat, landing over 80ms and decaying over 520ms, with a 9px shake.
   **The punch is scaled by what the beat was** — 1.4x for a deny, 1.3x for a
   round-wipe, 1.2x for an ultimate — so the reel's emphasis matches what the server
   thought mattered. The shake fires **once per beat**, counted rather than
   time-windowed — slow motion holds a beat inside its window for a dozen frames,
   and a re-triggered shake is a rattle instead of an impact.
+- **Beats are frags and denies.** A damage burst scores, but it is a running total
+  crossing a line: with those as beats the footage lurched in and out of slow
+  motion through the whole play. A play that was only pressure keeps its last.
 - Beats are **moments, not events**: several modifiers sharing one instant are
   one beat, or a single frag would be emphasised six times.
 - The roll's camera **leads** a moving fighter by 0.22px per px/s of velocity,
   capped at 110px, and sits 22px toward their facing when they are standing
-  still — a dead-centre subject is a fighter on a poster, not a fighter about
+  still. The lead eases (3.5/s): velocity flips in a tick, and a lead that flipped
+  with it threw the shot sideways on every hit. A dead-centre subject is a fighter on a poster, not a fighter about
   to act.
 - The camera **never goes wider than the world**. The director asks for 0.8x;
   the replay floors it at the zoom that still fills the arena, because this
@@ -307,22 +324,21 @@ and the way out.
   never predicts and never reconciles. Re-simulating from recorded inputs would
   need exact server tick alignment, and the first floating-point difference
   would have the replay diverge from the match it is a replay of.
-- **A body is interpolated; a timer is not.** Position and velocity blend
-  between the two bracketing frames, while every flag, enum and timer comes from
+- **A body is interpolated; a timer is not.** Position blends
+  between the two bracketing ticks, while every flag, enum and timer comes from
   the earlier one — half a stun is not a state the game has. And the blended
   world moves on the *footage* clock, not the wall clock: slow motion slows the
   animation with the glide, or the replay walks at 1x under itself.
-- **The live match keeps running underneath.** The session keeps predicting,
-  reconciling and sending input; the replay only re-points the entities at
-  recorded state *after* the live update has re-pointed them at predicted state.
-  It is the last writer, and the moment it stops running the live bindings are
-  back with no restore step to forget.
-- **Fighters the clip does not contain are hidden**, and their nameplates and
-  shadows with them. Somebody who joined after the play was cut is still in the
-  room and still being predicted; leaving them standing would put a fighter in
-  the footage who was demonstrably not there.
-- **A cast member who has left the room is conjured as a ghost.** A replay
-  missing the person who was killed in it is not a replay of that play.
+- **The live match keeps running underneath, hidden, and shares nothing.** The
+  session keeps predicting, reconciling and sending input. The replay has an
+  entity of its own for **every** cast member — whether or not they are still in
+  the room — because a borrowed live fighter kept its owner's present: the hero
+  they had since changed to, and an animation clock the live match was driving.
+  Effects from the live room are not drawn while the reel runs.
+- **The arena is seen from the protagonist's side**: their traps are faded and
+  their smoke is a haze. Nobody is concealed by smoke in a replay.
+- **One effects path.** `Match.drawEvents` plays the live match's one-shots and
+  the footage's, so a spark cannot exist in only one of them.
 - **The podium waits.** `match-over` and the announcement arrive in the same
   breath, so the winner screen is deferred until the card and the replay are
   done — up over the verdict of how the match was won makes both of them
@@ -330,10 +346,6 @@ and the way out.
 - **A match reset cancels everything.** A replay of the last match still running
   over a live one would be showing fighters at positions the arena has already
   moved them away from.
-- **The winning frag has no tail.** The kill that ends a match ends it
-  instantly, so the last play's clip stops on the blow. The outro holding the
-  final frame for 1800ms is what turns that into a freeze on the winning hit
-  rather than a cut.
 
 ## Measuring it
 
@@ -363,6 +375,18 @@ the replay drew fighters rather than an empty arena; **the world ran on the
 footage clock** — the protagonist's drawn animation clock, read off the sprite
 system, never outpaced the footage it was standing in; the HUD and the podium
 stayed down; and the podium then arrived.
+
+`scripts/potg-fidelity-probe.ts` asks the other question: **is the reel loyal?**
+Its subject changes hero on every life and again before the ceremony, and it
+compares each drawn frame with the clip — zero fighters drawn as the wrong hero,
+every recorded effect fired exactly once, no swing standing still that the match
+did not hold still, and a camera that glides (`cameraJudder` under 0.6, on a
+speed that ignores slow frames; `worstPans` names the moments).
+
+```bash
+tsx scripts/potg-fidelity-probe.ts
+tsx scripts/potg-fidelity-probe.ts --heroes=lia,anands --ultCharge=100
+```
 
 ## Not implemented
 

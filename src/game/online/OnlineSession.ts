@@ -1,5 +1,4 @@
 import type { Container, Sprite, Texture } from "pixi.js";
-import { PELLET_ALPHA, PELLET_SCALE } from "../../tweakables/ranged.js";
 import type { BulletSample } from "../diagnostics/PhysicsDiagnostics";
 import {
 	CARRY_START_SUPPRESSION_FRAMES,
@@ -8,6 +7,7 @@ import {
 } from "../diagnostics/PhysicsDiagnostics";
 import { EventBus } from "../EventBus";
 import type { PotgAnnounce } from "../potg/types";
+import { styleBullet } from "../render/bulletStyle";
 import { SpritePool } from "../render/SpritePool";
 import {
 	DEFAULT_WORLD,
@@ -33,7 +33,6 @@ import {
 } from "../simulation/Physics";
 import { hostile, type MatchMode, type TeamId } from "../simulation/Teams";
 import type { TilemapSpec } from "../simulation/Tilemap";
-import { NEUTRAL, TINT, teamTint } from "../teamPalette";
 import type { TrainingConfigMsg, TrainingStateMsg } from "../training/types";
 import { ServerClock } from "./Interpolation";
 import type { NextMatchRequest } from "./nextMatch";
@@ -1204,18 +1203,7 @@ export class OnlineSession {
 				sprite = this.bulletPool.acquire();
 				this.bulletSprites.set(b.id, sprite);
 			}
-			// Whose shot this is, in one glance. A projectile is the one thing in the
-			// arena that arrives *before* you can look at who fired it, so it is
-			// tinted at full strength — the fireball's own colour carries no combat
-			// information to lose. Set on every frame rather than at acquisition
-			// because the pool hands the same sprite to a different owner's bullet.
-			sprite.tint = teamTint(NEUTRAL, this.teamOf(b.ownerId), TINT.full);
-			// A shotgun pellet is a smaller, dimmer round — the fan reads as six
-			// distinct shots rather than one blobby bullet, and the size is the
-			// range cue: the farther they drift apart, the smaller each one is.
-			// Set every frame, like the tint, because the pool recycles sprites.
-			sprite.scale.set(b.pellet ? PELLET_SCALE : 1);
-			sprite.alpha = b.pellet ? PELLET_ALPHA : 1;
+			styleBullet(sprite, this.teamOf(b.ownerId), b.pellet === true);
 			sprite.position.set(x, y);
 			this.renderedBullets.push({ id: b.id, x, y });
 		}

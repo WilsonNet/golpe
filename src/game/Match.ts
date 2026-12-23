@@ -21,6 +21,7 @@ import { Container, type Renderer, Sprite } from "pixi.js";
 import { SMOKE_REVEAL_MS } from "../tweakables/items.js";
 import { BERSERK_FRACTION } from "../tweakables/passive.js";
 import { AXE_CHARGE_MS, pelletDamageAt } from "../tweakables/ranged.js";
+import type { PotgTraceRow } from "../types/global";
 import { TutorialDirector, tutorialFor } from "./campaign";
 import { type AIConfig, randomBotConfig } from "./characters/AIConfig";
 import { EnemyBrain } from "./characters/EnemyBrain";
@@ -87,9 +88,12 @@ import { readStoredName, storeName } from "./playerName";
 import { fetchPotgClip } from "./potg/clipSource";
 import { POTG_BAR_FRACTION, type PotgShot } from "./potg/Director";
 import { PotgReplay, type ReplaySample } from "./potg/Replay";
+import { POTG_TAIL_MS } from "./potg/scoring";
 import type {
 	PotgAnnounce,
 	PotgCastMember,
+	PotgClip,
+	PotgEvents,
 	PotgTrackEntry,
 } from "./potg/types";
 import { AimLine } from "./render/AimLine";
@@ -98,6 +102,7 @@ import { bodyCentre, drawArena } from "./render/ArenaRenderer";
 import { heroFrames, sheetScale, TEX, tex } from "./render/assets";
 import { BlackHoleFx } from "./render/BlackHoleFx";
 import { BlossomFx } from "./render/BlossomFx";
+import { styleBullet } from "./render/bulletStyle";
 import { ControlPointFx } from "./render/ControlPointFx";
 import { DenyFx } from "./render/DenyFx";
 import { DragonFx } from "./render/DragonFx";
@@ -137,6 +142,7 @@ import {
 } from "./simulation/Deathmatch";
 import {
 	DEFAULT_HERO,
+	HERO_IDS,
 	HEROES,
 	type HeroId,
 	type HeroKit,
@@ -272,6 +278,16 @@ const START_ENEMY_Y = 480;
 /** The offline escape hatch's single opponent. Never used in an online match. */
 const OFFLINE_FOE_ID = "offline-foe";
 const LOCAL_ID = "local";
+/** How many one-shot effects a frame of footage holds. */
+function countEvents(events: PotgEvents): number {
+	return Object.values(events).reduce((n, list) => n + list.length, 0);
+}
+
+/**
+ * What the replay's actors are keyed under, so their effects, nameplates and
+ * shadows can never collide with a live fighter's.
+ */
+const ACTOR_PREFIX = "potg:";
 
 const NO_INTENT: PlayerIntent = { ...NEUTRAL_INTENT };
 
@@ -578,9 +594,16 @@ export class Match {
 		this.blossomFx = new BlossomFx(stage.field, stage.effects, stage);
 		// Ibiriki: axes are projectiles that stay, and his charges, berserk
 		// and curse are effects over the fighters.
+		// Their own layer, above the bullets': a replay hides the live bullets as
+		// a layer and still has axes of its own to draw.
+		const axes = new Container();
+		stage.shake.addChildAt(
+			axes,
+			stage.shake.getChildIndex(stage.projectiles) + 1,
+		);
 		this.ibirikiFx = new IbirikiFx(
 			stage.effects,
-			stage.projectiles,
+			axes,
 			stage,
 			() => this.arena,
 		);
@@ -831,6 +854,15 @@ export class Match {
 		// that existed at construction time.
 		bindFxBodies(this.queries, this.fx);
 		return entity;
+	}
+
+	/** Put a fighter in another hero's sheet: the texture, the scale, the clip. */
+	private wearHero(entity: FighterEntity, hero: HeroId) {
+		entity.fighter.hero = hero;
+		const idleTex = idleTexture(hero, entity.body.facing);
+		if (idleTex) entity.sprite.texture = idleTex;
+		entity.sprite.scale.set(sheetScale(HEROES[hero].sheet));
+		entity.anim = { clip: "right-idle", frame: 0, elapsedMs: 0 };
 	}
 
 	/**
@@ -1203,11 +1235,7 @@ export class Match {
 					if (hero === this.hero) return;
 					this.hero = hero;
 					EventBus.emit("local-hero", hero);
-					this.local.fighter.hero = hero;
-					this.local.anim = { clip: "right-idle", frame: 0, elapsedMs: 0 };
-					const idleTex = idleTexture(hero, this.local.body.facing);
-					if (idleTex) this.local.sprite.texture = idleTex;
-					this.local.sprite.scale.set(sheetScale(HEROES[hero].sheet));
+					this.wearHero(this.local, hero);
 					sound.setMusic(hero);
 					this.emitHud(true);
 				},
@@ -1286,7 +1314,7 @@ export class Match {
 					// `attackerId === myId` was correct in a duel and wrong the moment a
 					// third fighter existed: every hit between two other players punched
 					// the local fighter's sprite.
-					this.fx.impact(event, event.victimId, event.attackerId);
+					if (!this.replaying) this.drawEvents({ melee: [event] });
 					this.diagnostics.recordMeleeEvent(event.move, event.outcome);
 					if (
 						event.attackerId === this.online?.manager.myId &&
@@ -1328,7 +1356,7 @@ export class Match {
 					// The caption, and nothing else: the denied meter already travels
 					// in the snapshot, so this is pure presentation. The training room
 					// counts it, because a deny is a first-class outcome there.
-					this.denyFx.deny(event.x, event.y);
+					if (!this.replaying) this.drawEvents({ denies: [event] });
 					this.training?.recordDeny();
 					// The two-note drop, and a short duck: a denied ultimate is the
 					// fight's biggest anticlimax, and the music sits under it.
@@ -1373,7 +1401,7 @@ export class Match {
 					// The blast, and nothing else: the damage already travelled in
 					// the state. The training room counts it, because an HE blast is
 					// a first-class outcome there.
-					this.items.explode(event.x, event.y, event.radius);
+					if (!this.replaying) this.drawEvents({ explosions: [event] });
 					this.training?.recordExplosion();
 					this.playAt("explosion", event.x, event.y);
 				},
@@ -1382,8 +1410,7 @@ export class Match {
 					// travelled in the victim's state. The burst is the trap going
 					// off — it is single-use, and the server has already removed it
 					// from the world. Pure presentation, exactly like a deny.
-					this.rootedFx.rooted(event.x, event.y);
-					this.items.trapBurst(event.x, event.y);
+					if (!this.replaying) this.drawEvents({ rooted: [event] });
 					this.training?.recordRooted();
 					this.playAt("root", event.x, event.y);
 				},
@@ -1391,20 +1418,20 @@ export class Match {
 					// The purple sparks are the reward's tell, and nothing else: the
 					// charge the guard earned already travelled in the meter. A
 					// dropped datagram costs the sparks, never the reward.
-					this.fx.blockBullet(event.x, event.y, event.victimId);
+					if (!this.replaying) this.drawEvents({ blockedBullets: [event] });
 				},
 				onAmmoPickup: (event) => {
 					// The pack is already gone in the snapshot and the rounds are
 					// already in the taker's reserve; this is the pop and the sound,
 					// nothing more. Positioned at the pack, so a teammate across the
 					// point hears it faintly and knows supply just moved.
-					this.ammoPackFx.burst(event.x, event.y);
+					if (!this.replaying) this.drawEvents({ ammoPickups: [event] });
 					this.playAt("pickup-ammo", event.x, event.y, { gain: 0.9 });
 				},
 				onAxeHit: (event) => {
 					// The axe's consequence already travelled (HP, ammo, the stun);
 					// this is the spark, the thunk and the tutorial's tally.
-					this.ibirikiFx.axeHit(event);
+					if (!this.replaying) this.drawEvents({ axeHits: [event] });
 					const t = this.ibirikiTally;
 					t.axeEvents[event.outcome] = (t.axeEvents[event.outcome] ?? 0) + 1;
 					if (event.ownerId === this.online?.manager.myId) {
@@ -1432,7 +1459,7 @@ export class Match {
 					this.ibirikiTally.ruptures++;
 					const caster = this.entityByServerId(rupture.ownerId);
 					const at = caster ? (caster.renderPos ?? caster.body) : null;
-					if (at) {
+					if (at && !this.replaying) {
 						this.ibirikiFx.ruptureOpened(
 							at.x + PLAYER_WIDTH / 2,
 							at.y + PLAYER_HEIGHT,
@@ -1445,6 +1472,9 @@ export class Match {
 				onFighterAdded: (id) => this.addRemoteFighter(id),
 				onFighterRemoved: (id) => this.despawnFighter(id),
 				onUltimateCast: (casterId) => {
+					// The room is still live under the reel, and the reel has cards of
+					// its own.
+					if (this.replaying) return;
 					// The cinematic is a dialog with a portrait in it, so it belongs to
 					// the React overlay rather than the canvas — see the
 					// `pixi-text-and-ui` skill on the split. The game hands it a name and
@@ -1474,7 +1504,9 @@ export class Match {
 					);
 				},
 				onSingularityOpened: (field) => {
-					this.blackHole.detonate(field.x, field.y, field.ownerTeam);
+					if (!this.replaying) {
+						this.blackHole.detonate(field.x, field.y, field.ownerTeam);
+					}
 					this.playAt("hole-open", field.x, field.y);
 					// An announced discontinuity, like a melee hit: the server has just
 					// started yanking fighters toward a point no client could have
@@ -1486,7 +1518,9 @@ export class Match {
 					// The storm's one-shot: the shockwave and the shake that announce
 					// the freeze's payload. The damage and the ring are full state and
 					// arrive with every snapshot; this is only the loud first beat.
-					this.blossomFx.open(field.x, field.y, field.ownerTeam);
+					if (!this.replaying) {
+						this.blossomFx.open(field.x, field.y, field.ownerTeam);
+					}
 					this.playAt("blossom", field.x, field.y);
 					this.diagnostics.markTeleport(TELEPORT_GRACE_FRAMES);
 				},
@@ -1592,6 +1626,17 @@ export class Match {
 					// over — a client that joined after the match ended — it begins
 					// immediately, exactly as it always did.
 					this.pendingPotg = msg;
+					// Fetched behind the victory card, so the reel starts on time —
+					// but not at once: the server is still filming the last blow's
+					// tail, and an early ask would get the clip without it.
+					this.potgFootage = null;
+					if (msg.hasClip) {
+						window.setTimeout(() => {
+							if (this.pendingPotg === msg) {
+								this.potgFootage = this.fetchFootage(msg);
+							}
+						}, POTG_TAIL_MS * 1.5);
+					}
 					this.scheduleVictoryWindow();
 					if (this.victoryWindowOver) this.beginPendingPotg();
 				},
@@ -2016,13 +2061,23 @@ export class Match {
 				/** How many fighters the replay is drawing this frame. */
 				drawn: this.potgSample?.fighters.length ?? 0,
 				/** Cast members conjured because they had left the room. */
-				ghosts: this.potgGhosts.size,
+				ghosts: [...this.potgActors.keys()].filter(
+					(id) => id !== this.online?.manager.myId && !this.remotes.has(id),
+				).length,
 				/**
 				 * Clip-animation clock the replay has drawn for the protagonist so
 				 * far, in footage ms. Against `clipMs` it is the probe's coherence
 				 * metric — see `tallyReplayAnimation`.
 				 */
 				animActorMs: this.potgAnimActorMs,
+				trace: this.potgTrace.slice(),
+				fidelity: {
+					...this.potgFidelity,
+					recorded: (clip?.frames ?? [])
+						.slice(1)
+						.filter((f) => f.t <= (shot?.clipMs ?? 0))
+						.reduce((n, f) => n + (f.e ? countEvents(f.e) : 0), 0),
+				},
 			};
 		};
 		window.__physicsDiagnostic = (durationMs = 5000) =>
@@ -2090,9 +2145,11 @@ export class Match {
 		window.__sendAutoBalance = (enabled: boolean) =>
 			this.online?.requestAutoBalance(enabled);
 		// Waiting-room controls for probes, mirroring the panels' events.
+		window.__sendHero = (hero) => {
+			EventBus.emit("hero-select", hero);
+		};
 		window.__sendName = (name: string) => this.online?.requestName(name);
-		window.__sendReady = (ready: boolean) =>
-			this.online?.requestReady(ready);
+		window.__sendReady = (ready: boolean) => this.online?.requestReady(ready);
 		window.__sendRoomConfig = (patch: RoomConfigPatch) =>
 			this.online?.requestRoomConfig(patch);
 		window.__startMatch = () => this.online?.requestStartMatch();
@@ -2138,19 +2195,19 @@ export class Match {
 		else this.updateOffline(dtSec);
 
 		// The Play of the Game replay, between the live update and the presentation
-		// systems. That position is the whole trick: the live update has just
-		// re-pointed every entity at predicted state, this re-points them at
-		// recorded state, and the systems below draw whichever one wrote last.
+		// systems: it hides the live fighters and poses its own, and the systems
+		// below draw whoever is visible.
 		const shot = this.stepReplay(dtMs);
 
 		// Who the smoke hides, from this viewer's seat — decided before the
 		// presentation systems so they only ever *read* the answer. A replay
-		// draws the clip it recorded and the clip records no smoke, so a
-		// replay never conceals anyone.
+		// draws the smoke it recorded and conceals nobody in it: the reel is
+		// about somebody, and it cannot be about somebody who is not there.
 		this.updateSmokeOcclusion();
 		// An attack lights a hidden fighter back up — same frame's occlusion,
 		// so the reveal only ever touches somebody actually concealed.
-		this.updateSmokeReveal(dtMs);
+		const worldDt = shot ? dtMs * shot.shot.rate : dtMs;
+		this.updateSmokeReveal(worldDt);
 		// A swing, a shot, a step — the sounds ride the same edges the reveal
 		// reads, in the same frame, for the same state.
 		this.scrubAudioCues();
@@ -2168,7 +2225,6 @@ export class Match {
 		// wall time on purpose (`applyReplayCamera`), because its movements are
 		// a function of wall clock; everything downstream of the footage cursor
 		// gets the cursor's delta instead.
-		const worldDt = shot ? dtMs * shot.shot.rate : dtMs;
 		animationSystem(this.queries, worldDt, (id, local) =>
 			this.aimOf(id, local),
 		);
@@ -2180,35 +2236,34 @@ export class Match {
 		meleeFxSystem(this.queries, this.fx, worldDt, (id) =>
 			this.ultAuraVisible(id),
 		);
-		this.fx.update(dtMs);
+		this.fx.update(worldDt);
 		// The pads read the snapshot's control state, never the simulation: the
 		// server is the only judge of who owns a point. Null outside 5CP, which
 		// hides the layer.
 		//
-		// **Nothing during the replay.** The clip records fighters, bullets,
-		// grenades and the hole — not the line — so drawing the live line over
-		// recorded footage would show a point already flipped inside a replay of
-		// the fight that flipped it. Same rule the items follow one line down.
+		// A replay draws the line it recorded, never the live one: a point already
+		// flipped inside the footage of the fight that flipped it is a spoiler.
+		const viewer = this.viewer();
 		this.controlFx.update(
-			this.potgSample
-				? null
+			shot
+				? shot.world.control
 				: (this.online?.matchStatus?.teams?.control ?? null),
-			this.online?.myTeam ?? null,
-			dtMs,
+			viewer.team,
+			worldDt,
 		);
-		// Packs are snapshot state, like the pads — and like the clip, they do
-		// not exist in the footage, so a replay takes them off the screen too.
 		this.ammoPackFx.update(
-			this.potgSample ? [] : (this.online?.ammoPacks ?? []),
-			dtMs,
+			shot ? shot.world.ammoPacks : (this.online?.ammoPacks ?? []),
+			worldDt,
 		);
-		this.denyFx.update(dtMs);
-		this.rootedFx.update(dtMs);
-		this.updateItems(dtMs);
+		this.denyFx.update(worldDt);
+		this.rootedFx.update(worldDt);
+		this.updateItems(worldDt);
 		this.updateUltimate(worldDt);
 		this.stage.update(dtMs);
-		if (shot) this.applyReplayCamera(shot.shot, dtMs);
-		else this.updateCamera();
+		if (shot) {
+			this.applyReplayCamera(shot.shot, dtMs);
+			this.traceReplay(shot);
+		} else this.updateCamera();
 		// The backdrop follows the same camera as the arena, at its own fraction
 		// of the movement. The visible world shrinks when a replay pushes in, and
 		// the sky has to know that to cull its wrapped copies correctly.
@@ -2279,29 +2334,25 @@ export class Match {
 	 */
 	private updateItems(dtMs: number) {
 		const session = this.online;
-		if (!session || this.potgSample) {
-			// No server (`?offline=true`) or a replay running: the recorded frames
-			// do not carry the item world state, so nothing is drawn — the same
-			// rule the black hole's replay follows, minus the recorded field.
-			this.items.syncHeGrenades([], this.itemClock);
-			this.items.syncTrapCanisters([], this.itemClock);
-			this.items.syncTraps([], "", null);
-			this.items.syncSmokeGrenades([], this.itemClock);
-			this.items.syncSmokeClouds([], "", null);
-			this.items.update(dtMs);
-			return;
-		}
-
-		this.items.syncHeGrenades(session.heGrenades, session.renderClock);
-		this.items.syncTrapCanisters(session.trapCanisters, session.renderClock);
-		this.items.syncTraps(session.traps, session.manager.myId, session.myTeam);
-		this.items.syncSmokeGrenades(session.smokeGrenades, session.renderClock);
+		const replay = this.potgSample;
+		this.itemClock += dtMs;
+		// Everything below reads one source: the recorded frame during a replay,
+		// the session otherwise, and nothing at all with no server.
+		const source = replay?.world ?? session;
+		const clock = replay || !session ? this.itemClock : session.renderClock;
+		const recorded = replay !== null;
+		const viewer = this.viewer();
+		this.items.syncHeGrenades(source?.heGrenades ?? [], clock, recorded);
+		this.items.syncTrapCanisters(source?.trapCanisters ?? [], clock, recorded);
+		this.items.syncTraps(source?.traps ?? [], viewer.id, viewer.team);
+		this.items.syncSmokeGrenades(source?.smokeGrenades ?? [], clock, recorded);
 		this.items.syncSmokeClouds(
-			session.smokeClouds,
-			session.manager.myId,
-			session.myTeam,
+			source?.smokeClouds ?? [],
+			viewer.id,
+			viewer.team,
 		);
 		this.items.update(dtMs);
+		if (!session || replay) return;
 
 		// The deck's item button carries the charge count, so it is told on the
 		// integer boundary — every snapshot — rather than on every frame.
@@ -2369,7 +2420,7 @@ export class Match {
 		}
 	}
 
-	/** A render clock for the item effects in a replay, where there is no server. */
+	/** A render clock for the items where there is no server's: the footage's own. */
 	private itemClock = 0;
 
 	/** ms of attack-reveal left, per fighter id. Presentation only. */
@@ -2445,11 +2496,11 @@ export class Match {
 	private updateSmokeReveal(dtMs: number) {
 		// What was just thrown this frame, per owner's server id.
 		const freshItems = new Map<string, string[]>();
-		const session = this.online;
-		if (session) {
-			this.noteFreshItems(freshItems, "he", session.heGrenades);
-			this.noteFreshItems(freshItems, "trap", session.trapCanisters);
-			this.noteFreshItems(freshItems, "smoke", session.smokeGrenades);
+		const source = this.potgSample?.world ?? this.online;
+		if (source) {
+			this.noteFreshItems(freshItems, "he", source.heGrenades);
+			this.noteFreshItems(freshItems, "trap", source.trapCanisters);
+			this.noteFreshItems(freshItems, "smoke", source.smokeGrenades);
 		}
 
 		for (const e of this.queries.drawnFighters) {
@@ -2468,7 +2519,7 @@ export class Match {
 			e.fighter.smokeRevealed = Boolean(e.fighter.smokeHidden) && revealed;
 			// The same edge draws the throw: the item appeared, so the arm
 			// that threw it is mid-follow-through.
-			e.fighter.throwMs = freshItems.has(id)
+			e.fighter.throwMs = freshItems.has(this.serverIdOf(id))
 				? THROW_CLIP_MS
 				: Math.max(0, (e.fighter.throwMs ?? 0) - dtMs);
 		}
@@ -2746,30 +2797,7 @@ export class Match {
 		// on top of footage of a different one.
 		const replay = this.potgSample;
 		if (replay) {
-			this.ultAim.update(dtMs, false, 0, 0, 0, this.arena);
-			const held: PlayerPosition[] = [];
-			if (replay.singularity) {
-				for (const fighter of replay.fighters) {
-					if (fighter.hp <= 0) continue;
-					const mine = fieldFor(
-						replay.singularity,
-						fighter.member.id,
-						fighter.member.team,
-					);
-					if (
-						singularityGrip(mine, fighter.state.x, fighter.state.y) === "held"
-					)
-						held.push(fighter.state);
-				}
-			}
-			this.blackHole.syncGrenades(replay.grenades, dtMs);
-			this.blackHole.update(
-				replay.singularity,
-				held,
-				dtMs,
-				this.online?.manager.myId ?? "",
-				this.online?.myTeam ?? null,
-			);
+			this.updateReplayUltimate(replay, dtMs);
 			return;
 		}
 
@@ -2852,13 +2880,19 @@ export class Match {
 		// the fighters' own predicted state and the snapshot's world objects.
 		this.updateIbiriki(session, dtMs);
 
+		this.updateDragon(dtMs);
+	}
+
+	/** The serpent behind whoever is riding a dragon that has no art of its own. */
+	private updateDragon(dtMs: number) {
 		// The dragon: a serpent behind whoever is riding. The rider's drawn
 		// position is what the trail chases — the same smoothing rule as the
 		// nameplates and the shadows. Anands' ride is her own art now (see
 		// `HERO_CLIPS` in ecs/systems.ts), so the generated serpent has no
 		// rider left.
 		let rider: { x: number; y: number; vx: number; vy: number } | null = null;
-		for (const e of this.queries.fighters) {
+		for (const e of this.queries.drawnFighters) {
+			if (!e.sprite.visible) continue;
 			if (e.body.dragonTimer <= 0 || e.fighter.hero === "anands") continue;
 			const pos = e.renderPos ?? e.body;
 			rider = {
@@ -2870,6 +2904,67 @@ export class Match {
 			break;
 		}
 		this.dragonFx.update(rider, dtMs);
+	}
+
+	/**
+	 * The ultimates and Ibiriki's layer, off the footage.
+	 *
+	 * The same effect classes the live match feeds, handed recorded objects. The
+	 * one-shots that announce an opening are read off the object's first frame,
+	 * which is how the session finds them in a snapshot too.
+	 */
+	private updateReplayUltimate(replay: ReplaySample, dtMs: number) {
+		const { world, fighters } = replay;
+		const viewer = this.viewer();
+		this.ultAim.update(dtMs, false, 0, 0, 0, this.arena);
+
+		const hole = world.singularity;
+		if (hole && this.replayOpened(`hole:${hole.id}`)) {
+			this.blackHole.detonate(hole.x, hole.y, hole.ownerTeam);
+		}
+		const held = hole
+			? fighters
+					.filter(
+						(f) =>
+							f.hp > 0 &&
+							singularityGrip(
+								fieldFor(hole, f.member.id, f.member.team),
+								f.state.x,
+								f.state.y,
+							) === "held",
+					)
+					.map((f) => f.state)
+			: [];
+		this.blackHole.syncGrenades(world.grenades, dtMs);
+		this.blackHole.update(hole, held, dtMs, viewer.id, viewer.team);
+
+		const storm = world.blossom;
+		if (storm && this.replayOpened(`storm:${storm.id}`)) {
+			this.blossomFx.open(storm.x, storm.y, storm.ownerTeam);
+		}
+		this.blossomFx.update(storm, dtMs);
+
+		const { rupture } = world;
+		if (rupture && this.replayOpened(`rupture:${rupture.id}`)) {
+			const at = fighters.find((f) => f.member.id === rupture.ownerId)?.state;
+			if (at) {
+				this.ibirikiFx.ruptureOpened(
+					at.x + PLAYER_WIDTH / 2,
+					at.y + PLAYER_HEIGHT,
+					rupture.ownerTeam,
+				);
+			}
+		}
+		this.ibirikiFx.syncAxes(world.axes, this.itemClock, viewer.id, true);
+		this.ibirikiFx.update(this.ibirikiViews(), rupture, dtMs);
+		this.updateDragon(dtMs);
+	}
+
+	/** True the first time the footage shows this object. */
+	private replayOpened(key: string): boolean {
+		if (this.potgOpened.has(key)) return false;
+		this.potgOpened.add(key);
+		return true;
 	}
 
 	/**
@@ -2929,6 +3024,7 @@ export class Match {
 	 * with an empty meter is a lie about the button.
 	 */
 	private ultAuraVisible(id: string): boolean {
+		if (this.potgSample) return this.potgCharging.has(id);
 		if (id === LOCAL_ID) return this.ultAimVisible();
 		const session = this.online;
 		if (!session) return false;
@@ -2964,9 +3060,61 @@ export class Match {
 	 * same name for the same fighter.
 	 */
 	private serverIdOf(entityId: string): string {
+		if (entityId.startsWith(ACTOR_PREFIX)) {
+			return entityId.slice(ACTOR_PREFIX.length);
+		}
 		return entityId === LOCAL_ID
 			? (this.online?.manager.myId ?? entityId)
 			: entityId;
+	}
+
+	/** The effects key of the fighter on screen that the server calls `serverId`. */
+	private drawnIdOf(serverId: string): string {
+		if (this.replaying) return ACTOR_PREFIX + serverId;
+		return serverId === this.online?.manager.myId ? LOCAL_ID : serverId;
+	}
+
+	/**
+	 * Whose eyes the arena is drawn through: which traps are faded, which smoke
+	 * is a haze. This client's — or, in a replay, the protagonist's, because it is
+	 * their play and their cover should look like cover.
+	 */
+	private viewer(): { id: string; team: TeamId | null } {
+		const lead = this.potgSample && this.potgReplay?.clip.protagonist;
+		if (lead) return { id: lead.id, team: lead.team };
+		return {
+			id: this.online?.manager.myId ?? "",
+			team: this.online?.myTeam ?? null,
+		};
+	}
+
+	/**
+	 * Play one-shot effects — the live match's as they arrive, a replay's as the
+	 * footage passes them. One path, so a spark cannot exist in only one of them.
+	 */
+	private drawEvents(e: PotgEvents) {
+		for (const hit of e.melee ?? []) {
+			// The keys are the drawn fighters', not the server's: this client's own
+			// fighter goes by another name on screen.
+			this.fx.impact(
+				hit,
+				hit.victimId && this.drawnIdOf(hit.victimId),
+				this.drawnIdOf(hit.attackerId),
+			);
+		}
+		for (const deny of e.denies ?? []) this.denyFx.deny(deny.x, deny.y);
+		for (const b of e.explosions ?? []) this.items.explode(b.x, b.y, b.radius);
+		for (const root of e.rooted ?? []) {
+			this.rootedFx.rooted(root.x, root.y);
+			// The burst is the trap going off: it is single-use, and the server has
+			// already taken it out of the world.
+			this.items.trapBurst(root.x, root.y);
+		}
+		for (const b of e.blockedBullets ?? []) {
+			this.fx.blockBullet(b.x, b.y, this.drawnIdOf(b.victimId));
+		}
+		for (const hit of e.axeHits ?? []) this.ibirikiFx.axeHit(hit);
+		for (const p of e.ammoPickups ?? []) this.ammoPackFx.burst(p.x, p.y);
 	}
 
 	/** The fighter entity the server knows as `serverId`, if this client draws one. */
@@ -2983,25 +3131,12 @@ export class Match {
 	 */
 	private updateIbiriki(session: OnlineSession, dtMs: number) {
 		this.ibirikiFx.syncAxes(
-			this.potgSample ? [] : session.axes,
+			session.axes,
 			session.renderClock,
 			session.manager.myId,
 		);
-		const views: IbirikiFighterView[] = [];
-		for (const e of this.queries.fighters) {
-			const at = e.renderPos ?? e.body;
-			views.push({
-				serverId: this.serverIdOf(e.fighter.id),
-				team: e.fighter.team,
-				x: at.x,
-				y: at.y,
-				body: e.body,
-				ibiriki: e.fighter.hero === "ibiriki",
-				alive: e.fighter.hp > 0,
-			});
-		}
-		const rupture = this.potgSample ? null : session.rupture;
-		this.ibirikiFx.update(views, rupture, dtMs);
+		const rupture = session.rupture;
+		this.ibirikiFx.update(this.ibirikiViews(), rupture, dtMs);
 		// The local fighter's curse is told to the HUD, which draws the red
 		// vignette and DON'T MOVE over the whole screen.
 		const myId = session.manager.myId;
@@ -3024,6 +3159,25 @@ export class Match {
 			msLeft: cursed ? rupture.remainingMs : 0,
 			totalMs: rupture?.totalMs ?? 0,
 		});
+	}
+
+	/** Every fighter on screen, as Ibiriki's effects want them. */
+	private ibirikiViews(): IbirikiFighterView[] {
+		const views: IbirikiFighterView[] = [];
+		for (const e of this.queries.drawnFighters) {
+			if (!e.sprite.visible) continue;
+			const at = e.renderPos ?? e.body;
+			views.push({
+				serverId: this.serverIdOf(e.fighter.id),
+				team: e.fighter.team,
+				x: at.x,
+				y: at.y,
+				body: e.body,
+				ibiriki: e.fighter.hero === "ibiriki",
+				alive: e.fighter.hp > 0,
+			});
+		}
+		return views;
 	}
 
 	/**
@@ -3205,13 +3359,11 @@ export class Match {
 	// camera work over the moment the server picked, then the footage itself.
 	//
 	// **The replay is a projector bolted onto the live match, not a second
-	// renderer.** Everything below re-points the entities that are already on
-	// screen at recorded state and hands the camera to `PotgDirector`; the
-	// animation, sprite-sync, nameplate, shadow and sword-effect systems then run
-	// exactly as they do in a fight, which is why a replay shows guard sparks and
-	// swing trails without a line of code that knows about replays. Nothing here
-	// touches the netcode: the session keeps predicting, reconciling and sending
-	// input underneath, and the next live frame re-points every body back at it.
+	// renderer.** Everything below poses its own actors from recorded state, hides
+	// the live fighters and hands the camera to `PotgDirector`; the animation,
+	// sprite-sync, nameplate, shadow and sword-effect systems then run exactly as
+	// they do in a fight. Nothing here touches the netcode: the session keeps
+	// predicting, reconciling and sending input underneath.
 
 	/** The running replay, or undefined outside the ceremony. */
 	private potgReplay: PotgReplay | undefined;
@@ -3236,16 +3388,30 @@ export class Match {
 	/** The sample drawn this frame, so the camera and the ultimate FX agree on it. */
 	private potgSample: ReplaySample | null = null;
 	/**
-	 * Entities for cast members who are no longer in the room.
+	 * The replay's cast: an entity of its own for **every** fighter in the clip.
 	 *
-	 * A fighter can leave between the play and the ceremony, and a replay missing
-	 * the person who was killed in it is not a replay of that play. Keyed under a
-	 * `potg:` prefix so a ghost's effects, nameplate and shadow can never collide
-	 * with a live fighter's.
+	 * It used to borrow the live fighters and conjure one only for whoever had
+	 * left. A borrowed fighter keeps its owner's present — the hero they have
+	 * since changed to, the animation clock and the item pose the live match is
+	 * still driving underneath — and the live update puts all of it back every
+	 * frame. The live ones are hidden instead, and share nothing.
 	 */
-	private readonly potgGhosts = new Map<string, FighterEntity>();
-	/** Live fighters hidden for the duration, because the clip does not contain them. */
-	private readonly potgHidden = new Set<string>();
+	private readonly potgActors = new Map<string, FighterEntity>();
+	/** Actors with an armed ultimate held on this frame of footage. */
+	private readonly potgCharging = new Set<string>();
+	/** Holes, storms and ruptures the footage has already announced. */
+	private readonly potgOpened = new Set<string>();
+	/** The clip, on its way while the victory card is up. */
+	private potgFootage: Promise<PotgClip | null> | null = null;
+	/** The live match's thrown items, parked while the footage has its own. */
+	private potgLiveItems: Set<string> | null = null;
+	/** What the replay drew against what was recorded. See `PotgFidelity`. */
+	private readonly potgFidelity = {
+		fired: 0,
+		wrongHero: 0,
+		casts: 0,
+		world: {} as Record<string, number>,
+	};
 	/** The replay's own projectile layer, so live bullets can be hidden wholesale. */
 	private potgProjectiles: Container | undefined;
 	private potgBulletPool: SpritePool | undefined;
@@ -3271,6 +3437,8 @@ export class Match {
 	 * times the footage rate and asserts the world runs on the footage clock.
 	 */
 	private potgAnimActorMs = 0;
+	/** Per-frame record of what the replay drew. See `PotgTraceRow`. */
+	private readonly potgTrace: PotgTraceRow[] = [];
 	private readonly potgAnimSeen = new Map<string, number>();
 
 	/**
@@ -3349,13 +3517,20 @@ export class Match {
 		void this.loadPlayOfTheGame(msg);
 	}
 
-	private async loadPlayOfTheGame(msg: PotgAnnounce) {
+	private fetchFootage(msg: PotgAnnounce) {
 		// The footage lives on the game server the match ran on — which is not
 		// necessarily the host the page came from, once matches span regions.
-		const clip = await fetchPotgClip(
+		return fetchPotgClip(
 			msg.roomId,
 			httpBaseFor(this.gameServer, window.location.protocol),
 		);
+	}
+
+	private async loadPlayOfTheGame(msg: PotgAnnounce) {
+		const clip = await (this.potgFootage ?? this.fetchFootage(msg));
+		// Usually already here, and then the reel would begin before the overlay has
+		// taken the victory card down. One frame lets the curtain close over it.
+		await new Promise(requestAnimationFrame);
 		// The match may have restarted, or the player skipped, while this was in
 		// flight. Both clear the announcement, and starting a replay against a
 		// match that has moved on is how a cutscene ends up over a live fight.
@@ -3365,8 +3540,16 @@ export class Match {
 		}
 		this.potgReplay = new PotgReplay(clip);
 		this.potgSample = null;
-		this.potgHidden.clear();
+		this.potgOpened.clear();
+		this.potgFidelity.fired = 0;
+		this.potgFidelity.wrongHero = 0;
+		this.potgFidelity.casts = 0;
+		this.potgFidelity.world = {};
+		this.potgLiveItems = this.itemIdsSeen;
+		this.itemIdsSeen = new Set();
+		this.clearArenaFx();
 		this.potgAnimActorMs = 0;
+		this.potgTrace.length = 0;
 		this.potgAnimSeen.clear();
 		this.ensurePotgLayers();
 		// The reel's own theme: the announcement already stung; now the reel
@@ -3397,12 +3580,10 @@ export class Match {
 	}
 
 	/**
-	 * Advance the replay and re-point every entity at recorded state.
+	 * Advance the replay and pose its cast from recorded state.
 	 *
-	 * Called *after* the live update, which has just re-pointed the same entities
-	 * at predicted state — so this is the last writer and wins for the frame, and
-	 * the moment it stops running the live bindings are back with no restore step
-	 * to forget.
+	 * Called *after* the live update, which shows and moves the live fighters, so
+	 * this has the last word on what is on screen.
 	 */
 	private stepReplay(dtMs: number): ReplaySample | null {
 		const replay = this.potgReplay;
@@ -3415,71 +3596,115 @@ export class Match {
 		}
 		this.potgSample = sample;
 
-		const present = new Set<string>();
-		for (const fighter of sample.fighters) {
-			const entity = this.replayActor(fighter.member);
-			present.add(fighter.member.id);
-			entity.body = fighter.state;
-			// Pointed at the body rather than cleared: the render smoother's offset
-			// belongs to a prediction that is not happening, and `renderPos` is not
-			// optional-assignable under `exactOptionalPropertyTypes`.
-			entity.renderPos = { x: fighter.state.x, y: fighter.state.y };
-			entity.fighter.hp = fighter.hp;
-			entity.fighter.name = fighter.member.name;
-			entity.fighter.team = fighter.member.team;
-			entity.sprite.visible = true;
+		this.hideLiveFighters();
+		for (const actor of this.potgActors.values()) actor.sprite.visible = false;
+		this.potgCharging.clear();
+		for (const f of sample.fighters) {
+			const actor = this.replayActor(f.member, f.hero);
+			actor.body = f.state;
+			// The drawn position is the body's: the render smoother's offset belongs
+			// to a prediction that is not happening.
+			actor.renderPos = f.state;
+			actor.fighter.hp = f.hp;
+			actor.fighter.name = f.member.name;
+			actor.fighter.team = f.member.team;
+			actor.sprite.visible = true;
+			this.potgAims.set(actor.fighter.id, f.aim);
+			if (f.charging) this.potgCharging.add(actor.fighter.id);
 		}
-		this.hideAbsentFighters(present);
+		for (const events of sample.events) {
+			this.drawEvents(events);
+			this.potgFidelity.fired += countEvents(events);
+		}
+		if (sample.cast) this.showReplayCast(sample);
 
 		this.syncReplayBullets(sample);
 		EventBus.emit("potg-shot", sample.shot);
 		return sample;
 	}
 
-	/** The entity that draws one cast member, conjuring a ghost if it must. */
-	private replayActor(member: PotgCastMember): FighterEntity {
-		if (member.id === this.online?.manager.myId) return this.local;
-		const live = this.remotes.get(member.id);
-		if (live) return live;
-		const known = this.potgGhosts.get(member.id);
-		if (known) return known;
-		const ghost = this.spawnFighter(`potg:${member.id}`, false, 0, 0, 1);
-		this.potgGhosts.set(member.id, ghost);
-		return ghost;
+	/** Where each actor was aiming, by entity id. The live cursor is not in it. */
+	private readonly potgAims = new Map<string, number>();
+
+	/** The actor that plays one cast member, as the hero they were just then. */
+	private replayActor(member: PotgCastMember, hero?: HeroId): FighterEntity {
+		const known = this.potgActors.get(member.id);
+		if (known) {
+			if (hero && known.fighter.hero !== hero) this.wearHero(known, hero);
+			return known;
+		}
+		const mine = member.id === this.online?.manager.myId;
+		const actor = this.spawnFighter(
+			ACTOR_PREFIX + member.id,
+			mine,
+			0,
+			0,
+			1,
+			hero,
+		);
+		this.potgActors.set(member.id, actor);
+		return actor;
 	}
 
 	/**
-	 * Take fighters the clip does not contain off the screen.
+	 * Take the live match off the screen while it carries on underneath.
 	 *
-	 * Somebody who joined after the play was cut is still in the room and still
-	 * being predicted, and leaving them standing in the replay would put a fighter
-	 * in the footage who was demonstrably not there. Their plate and shadow are
-	 * forgotten as well as their sprite hidden — a nameplate floating over an
-	 * invisible fighter is worse than the fighter.
+	 * Every frame, not once: somebody can join during the ceremony. An invisible
+	 * sprite takes its nameplate, shadow and sword with it — the systems ask.
 	 */
-	private hideAbsentFighters(present: ReadonlySet<string>) {
-		for (const [id, entity] of this.remotes) {
-			if (present.has(id) || this.potgHidden.has(id)) continue;
-			this.potgHidden.add(id);
-			entity.sprite.visible = false;
-			this.plates.forget(entity.fighter.id);
-			this.shadows.forget(entity.fighter.id);
+	private hideLiveFighters() {
+		for (const e of [this.local, ...this.remotes.values()]) {
+			if (!e.sprite.visible) continue;
+			e.sprite.visible = false;
+			this.fx.forget(e.fighter.id);
 		}
-		const myId = this.online?.manager.myId ?? "";
-		if (!present.has(myId) && !this.potgHidden.has(myId)) {
-			this.potgHidden.add(myId);
-			this.local.sprite.visible = false;
-			this.plates.forget(this.local.fighter.id);
-			this.shadows.forget(this.local.fighter.id);
-		}
+	}
+
+	/** The ultimate's portrait card, for the caster in the footage. */
+	private showReplayCast(sample: ReplaySample) {
+		const { cast } = sample;
+		const caster = sample.fighters.find((f) => f.member.id === cast?.casterId);
+		if (!cast || !caster) return;
+		this.potgFidelity.casts++;
+		EventBus.emit("ultimate-cast", {
+			casterId: cast.casterId,
+			casterName: caster.member.name,
+			hero: caster.hero,
+			mine: cast.casterId === this.online?.manager.myId,
+			durationMs: cast.remainingMs,
+		});
+	}
+
+	/**
+	 * Wipe every effect off the arena.
+	 *
+	 * On the way in and on the way out: the live match's smoke has no business in
+	 * the footage, and the footage's has none in the live match. Whatever is still
+	 * standing is redrawn from the next frame's own list.
+	 */
+	private clearArenaFx() {
+		this.fx.reset();
+		this.blackHole.reset();
+		this.blossomFx.reset();
+		this.ibirikiFx.reset();
+		this.dragonFx.reset();
+		this.denyFx.reset();
+		this.rootedFx.reset();
+		this.items.reset();
+		EventBus.emit("ultimate-clear");
 	}
 
 	private syncReplayBullets(sample: ReplaySample) {
 		const pool = this.potgBulletPool;
 		if (!pool) return;
-		const sprites = pool.take(sample.bullets.length);
-		sample.bullets.forEach((b, i) => {
-			sprites[i]?.position.set(b.x, b.y);
+		const { bullets } = sample.world;
+		const sprites = pool.take(bullets.length);
+		bullets.forEach((b, i) => {
+			const sprite = sprites[i];
+			if (!sprite) return;
+			const owner = sample.fighters.find((f) => f.member.id === b.ownerId);
+			styleBullet(sprite, owner?.member.team ?? null, b.pellet === true);
+			sprite.position.set(b.x, b.y);
 		});
 	}
 
@@ -3503,6 +3728,45 @@ export class Match {
 			}
 			this.potgAnimSeen.set(fighter.member.id, now);
 		}
+	}
+
+	/** Append what this frame drew, read off the entities rather than the clip. */
+	private traceReplay(sample: ReplaySample) {
+		const id = this.potgReplay?.clip.protagonist.id;
+		const lead = sample.fighters.find((f) => f.member.id === id);
+		if (!lead) return;
+		const { body, sprite } = this.replayActor(lead.member);
+		// Judged against the clip itself rather than the sample that was drawn from
+		// it, so a projector that misread the footage cannot vouch for itself.
+		const clip = this.potgReplay?.clip;
+		const frame = clip?.frames.filter((f) => f.t <= sample.shot.clipMs).at(-1);
+		for (const p of frame?.p ?? []) {
+			const id = clip?.cast[p.c]?.id ?? "";
+			const drawn = this.potgActors.get(id);
+			if (!drawn?.sprite.visible || drawn.fighter.hero !== HERO_IDS[p.k]) {
+				this.potgFidelity.wrongHero++;
+			}
+		}
+		for (const [key, value] of Object.entries(sample.world)) {
+			const count = Array.isArray(value) ? value.length : value ? 1 : 0;
+			const { world } = this.potgFidelity;
+			if (count > 0) world[key] = Math.max(world[key] ?? 0, count);
+		}
+		this.potgTrace.push({
+			phase: sample.shot.phase,
+			clipMs: sample.shot.clipMs,
+			rate: sample.shot.rate,
+			x: sprite.position.x,
+			y: sprite.position.y,
+			// The middle of the shot: a zoom moves the edge without moving the camera.
+			camX: this.stage.cameraX + this.view.width / (2 * this.stage.zoom),
+			move: body.meleeAction,
+			moveMs: body.meleeTimer,
+			stance: body.stance,
+			heroes: sample.fighters.map(
+				(f) => `${f.member.id}:${this.replayActor(f.member).fighter.hero}`,
+			),
+		});
 	}
 
 	/**
@@ -3600,20 +3864,23 @@ export class Match {
 		this.potgReplay = undefined;
 		this.potgSample = null;
 		this.potgAnnounce = null;
-		for (const ghost of this.potgGhosts.values()) {
-			this.plates.forget(ghost.fighter.id);
-			this.shadows.forget(ghost.fighter.id);
-			this.fx.forget(ghost.fighter.id);
-			ghost.sprite.destroy();
-			this.world.remove(ghost);
+		this.potgFootage = null;
+		this.clearArenaFx();
+		for (const actor of this.potgActors.values()) {
+			this.plates.forget(actor.fighter.id);
+			this.shadows.forget(actor.fighter.id);
+			this.fx.forget(actor.fighter.id);
+			actor.sprite.destroy();
+			this.world.remove(actor);
 		}
-		this.potgGhosts.clear();
-		for (const id of this.potgHidden) {
-			const entity =
-				id === this.online?.manager.myId ? this.local : this.remotes.get(id);
-			if (entity) entity.sprite.visible = true;
+		this.potgActors.clear();
+		this.potgAims.clear();
+		if (this.potgLiveItems) this.itemIdsSeen = this.potgLiveItems;
+		this.potgLiveItems = null;
+		for (const e of [this.local, ...this.remotes.values()]) {
+			e.sprite.visible = true;
 		}
-		this.potgHidden.clear();
+		bindFxBodies(this.queries, this.fx);
 		this.potgBulletPool?.releaseAll();
 		this.stage.projectiles.visible = true;
 		// Back to a one-to-one camera before the next frame's follow camera runs,
@@ -4095,13 +4362,7 @@ export class Match {
 			// change swaps the sheet on the next snapshot.
 			const hero = session.heroOf(id);
 			if (hero !== entity.fighter.hero) {
-				entity.fighter.hero = hero;
-				// The remote's own sheet, resolved through the animation
-				// system's clip table — the idle frame is the hero's own.
-				const idleTex = idleTexture(hero, entity.body.facing);
-				if (idleTex) entity.sprite.texture = idleTex;
-				entity.sprite.scale.set(sheetScale(HEROES[hero].sheet));
-				entity.anim = { clip: "right-idle", frame: 0, elapsedMs: 0 };
+				this.wearHero(entity, hero);
 			}
 		}
 	}
@@ -4309,6 +4570,8 @@ export class Match {
 	 * offline foe's from its brain. Presentation only.
 	 */
 	private aimOf(id: string, local: boolean): number | undefined {
+		const recorded = this.potgAims.get(id);
+		if (recorded !== undefined) return recorded;
 		if (local) return this.aimAngle;
 		return this.online ? this.online.aimOf(id) : this.remoteBrainAim;
 	}

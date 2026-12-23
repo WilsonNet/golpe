@@ -14,10 +14,11 @@
  */
 
 import { GAME_SERVER_PORT } from "../online/types";
+import { decodeClip, type PackedClip } from "./codec";
 import { POTG_CLIP_VERSION, type PotgClip } from "./types";
 
 /** Give up rather than hold the ceremony open on a server that is not answering. */
-const FETCH_TIMEOUT_MS = 4000;
+const FETCH_TIMEOUT_MS = 8000;
 
 function potgClipUrl(roomId: string, base: string | null): string {
 	if (base !== null) return `${base}/potg/${encodeURIComponent(roomId)}`;
@@ -37,13 +38,13 @@ export async function fetchPotgClip(
 			signal: abort.signal,
 		});
 		if (!res.ok) return null;
-		const clip = (await res.json()) as PotgClip;
+		const clip = (await res.json()) as PackedClip;
 		// A version check rather than trust: a client left open across a server
 		// restart can be a build behind, and a frame whose fields have moved would
 		// draw sixteen fighters at the origin rather than fail.
 		if (clip?.version !== POTG_CLIP_VERSION) return null;
 		if (!Array.isArray(clip.frames) || clip.frames.length === 0) return null;
-		return clip;
+		return decodeClip(clip);
 	} catch {
 		return null;
 	} finally {

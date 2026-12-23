@@ -195,6 +195,13 @@ const BEAT_WINDOW_MS = 420;
 /** Extra zoom punched in at a beat, decaying over `BEAT_PUNCH_MS`. */
 const BEAT_PUNCH_ZOOM = 0.28;
 const BEAT_PUNCH_MS = 520;
+/**
+ * How long the punch takes to land. Five frames: still a hit, no longer a cut.
+ *
+ * Landing on one frame read as a dropped one — and beside a wall, where the
+ * camera is clamped to the arena, every change of zoom is also a sideways throw.
+ */
+const BEAT_ATTACK_MS = 80;
 /** Shake at the instant of a beat, in pixels. */
 const BEAT_SHAKE_PX = 9;
 /**
@@ -229,6 +236,15 @@ const LEAD_PER_VELOCITY = 0.22;
 const LEAD_MAX_PX = 110;
 /** Looking-room when the fighter is standing still: a small bias toward their facing. */
 const STILL_LEAD_PX = 22;
+
+/**
+ * How fast the looking-room follows the fighter's velocity, per second.
+ *
+ * Slower than the camera itself, and that is the point: velocity flips in one
+ * tick — a dash, a hit, a turn — and a lead that flipped with it threw the shot
+ * two hundred pixels sideways every time somebody was struck.
+ */
+const LEAD_SMOOTHING = 3.5;
 
 /** Letterbox bars slide in over this, and back out over the same at the end. */
 const BARS_MS = 400;
@@ -297,18 +313,24 @@ export class PotgDirector {
 	private camX = 0;
 	private camY = 0;
 	private camReady = false;
+	/** The roll's looking-room as it stands, easing after what is asked for. */
+	private lead = 0;
 	/** Beats already fired, so a punch happens once and not once per frame. */
 	private firedBeats = 0;
 	/** ms since the last beat's punch, for its decay. */
 	private punchMs = Number.POSITIVE_INFINITY;
 	/** The punch's peak zoom this beat, scaled by what the beat was. */
 	private punchPeak = BEAT_PUNCH_ZOOM;
+	/** The zoom the punch set off from: a coil, or the tail of the last punch. */
+	private punchFrom = 0;
 	private elapsedMs = 0;
 
 	constructor(
 		private readonly clip: PotgClip,
 		/** Where the protagonist was at a moment of footage. */
 		private readonly subjectAt: (clipMs: number) => Subject,
+		/** Was the room frozen for an ultimate at that moment? */
+		private readonly frozenAt: (clipMs: number) => boolean = () => false,
 	) {}
 
 	get done(): boolean {
@@ -339,6 +361,7 @@ export class PotgDirector {
 		const rate = this.rateNow();
 
 		const subject = this.subjectAt(this.clipMs);
+		this.easeLead(subject, dtMs);
 		const target = this.targetFor(subject);
 		// The camera glides to its target rather than being teleported onto it, for
 		// the same reason the follow camera in a live match is capped: a hard cut to
@@ -424,6 +447,9 @@ export class PotgDirector {
 		// of it behind an opaque card is spending it on nobody.
 		if (this.phase === "intro") return 0;
 		if (this.phase === "outro" || this.phase === "done") return 0;
+		// The ultimate's freeze is footage of a world standing still behind a card
+		// whose animation runs on the wall. Slowed down, it is a stopped replay.
+		if (this.frozenAt(this.clipMs)) return 1;
 		if (this.phase !== "roll") return PREROLL_RATE;
 
 		// Slow motion around every scoring beat, ramping in and out rather than
@@ -453,6 +479,8 @@ export class PotgDirector {
 				this.clipMs
 		) {
 			const beat = this.clip.beats[this.firedBeats];
+			// Read before the beat is spent, while its coil is still wound.
+			this.punchFrom = this.beatZoom();
 			this.firedBeats++;
 			this.punchMs = 0;
 			this.punchPeak =
@@ -461,6 +489,43 @@ export class PotgDirector {
 			shake = BEAT_SHAKE_PX;
 		}
 		return shake;
+	}
+
+	/** What the beats are adding to the roll's zoom: the coil before, the punch after. */
+	private beatZoom(): number {
+		if (this.punchMs < BEAT_ATTACK_MS) {
+			return lerp(
+				this.punchFrom,
+				this.punchPeak,
+				this.punchMs / BEAT_ATTACK_MS,
+			);
+		}
+		// It only coils toward the next un-fired beat; a spent beat is spent.
+		const nextBeat = this.clip.beats[this.firedBeats];
+		const until = nextBeat ? nextBeat.t - this.clipMs : COIL_MS;
+		const coil =
+			until >= 0 && until < COIL_MS ? -(1 - until / COIL_MS) * COIL_ZOOM : 0;
+		const decay = (this.punchMs - BEAT_ATTACK_MS) / BEAT_PUNCH_MS;
+		return this.punchPeak * (1 - clamp(decay, 0, 1)) + coil;
+	}
+
+	/**
+	 * Lead room: ahead of a moving fighter, and a little toward their facing when
+	 * they stand still — the camera never dead-centres a subject, because a
+	 * dead-centre subject is a fighter on a poster, not a fighter about to act.
+	 */
+	private easeLead(subject: Subject, dtMs: number) {
+		const wanted =
+			this.phase !== "roll"
+				? 0
+				: Math.abs(subject.vx) > 1
+					? clamp(subject.vx * LEAD_PER_VELOCITY, -LEAD_MAX_PX, LEAD_MAX_PX)
+					: subject.facing * STILL_LEAD_PX;
+		this.lead = lerp(
+			this.lead,
+			wanted,
+			(LEAD_SMOOTHING * dtMs) / MILLIS_PER_SECOND,
+		);
 	}
 
 	/** The camera's target this frame: where to look, and from how close. */
@@ -531,35 +596,10 @@ export class PotgDirector {
 				};
 			}
 			case "roll": {
-				// Lead room: ahead of a moving fighter, and a little toward their
-				// facing when they stand still — the camera never dead-centres a
-				// subject, because a dead-centre subject is a fighter on a poster,
-				// not a fighter about to act.
-				const moving = Math.abs(subject.vx) > 1;
-				const lead = clamp(
-					subject.vx * LEAD_PER_VELOCITY,
-					-LEAD_MAX_PX,
-					LEAD_MAX_PX,
-				);
-				const still = moving ? 0 : subject.facing * STILL_LEAD_PX;
-				// The coil: in the last `COIL_MS` of footage before an upcoming
-				// beat, the zoom eases *out*, so the punch has something to contrast
-				// with. It only coils toward the next un-fired beat; a spent beat is
-				// spent.
-				const nextBeat = this.clip.beats[this.firedBeats];
-				let coil = 0;
-				if (nextBeat) {
-					const until = nextBeat.t - this.clipMs;
-					if (until >= 0 && until < COIL_MS) {
-						coil = -(1 - until / COIL_MS) * COIL_ZOOM;
-					}
-				}
-				const punch =
-					this.punchPeak * (1 - clamp(this.punchMs / BEAT_PUNCH_MS, 0, 1));
 				return {
-					x: subject.x + lead + still,
+					x: subject.x + this.lead,
 					y: subject.y,
-					zoom: ROLL_ZOOM + punch + coil,
+					zoom: ROLL_ZOOM + this.beatZoom(),
 				};
 			}
 			case "outro":

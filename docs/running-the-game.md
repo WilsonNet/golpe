@@ -495,6 +495,7 @@ node scripts/tdm-probe.ts                       # two sides, wipe-out rounds, no
 node scripts/cp-probe.ts                        # five control points: captures, forward spawns, overtime
 tsx scripts/menu-probe.ts                       # the root menu: every click a URL, boots a match
 node scripts/potg-probe.ts                      # play of the game — the only probe that reads past the final whistle
+node scripts/potg-fidelity-probe.ts             # ...and the reel is loyal: right heroes, every effect, no stutter
 pnpm run diagnose                                  # offline + online, 8s each
 node scripts/verify-modes.ts                     # smoke-check every launch mode
 node scripts/probe-online.ts                     # raw console from one online client

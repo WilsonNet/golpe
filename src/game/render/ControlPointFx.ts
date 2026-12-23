@@ -197,9 +197,8 @@ export class ControlPointFx {
 	/**
 	 * Place every pad's state for this frame.
 	 *
-	 * `control` is null outside 5CP — free-for-all, team deathmatch, training,
-	 * and the Play of the Game replay — and the whole layer hides: the classic
-	 * arena has no pads to own, and the clip records no line.
+	 * `control` is null outside 5CP — free-for-all, team deathmatch, training —
+	 * and the whole layer hides: the classic arena has no pads to own.
 	 */
 	update(control: ControlStatus | null, myTeam: TeamId | null, dtMs: number) {
 		if (!control) {

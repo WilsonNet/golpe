@@ -147,7 +147,12 @@ export class IbirikiFx {
 	 * rests, the sprite snaps to the server's resting place — so the axe on the
 	 * floor is exactly where its owner has to walk.
 	 */
-	syncAxes(live: readonly SnapshotAxe[], nowMs: number, myId: string) {
+	syncAxes(
+		live: readonly SnapshotAxe[],
+		nowMs: number,
+		myId: string,
+		recorded = false,
+	) {
 		const seen = new Set<number>();
 		for (const a of live) {
 			seen.add(a.id);
@@ -184,7 +189,9 @@ export class IbirikiFx {
 			}
 			const dtSec = Math.max(0, nowMs - f.lastMs) / 1000;
 			f.lastMs = nowMs;
-			if (!s.resting && dtSec > 0)
+			// Footage knows where it was; only a live one has to be reckoned.
+			if (recorded) Object.assign(s, a, { damage: 0 });
+			else if (!s.resting && dtSec > 0)
 				tickAxe(s, Math.min(dtSec, 0.05), this.world());
 
 			f.sprite.position.set(s.x, s.y);

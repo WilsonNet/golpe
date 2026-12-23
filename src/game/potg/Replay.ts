@@ -15,37 +15,36 @@
  * systems draw the replay with no second code path. That reuse is why a replay
  * shows guard sparks and swing trails at all.
  *
- * Frames arrive at the server's 20Hz broadcast rate and are drawn at whatever
- * the display runs at, so positions are interpolated between them. Only
- * position and velocity are: every timer, flag and enum is taken from the
+ * There is a frame for every server tick, and the screen is not in step with
+ * them, so positions are interpolated between the two that bracket the footage
+ * cursor. Only positions are: every timer, flag and enum is taken from the
  * earlier frame, because half a stun is not a state the game has.
  */
 
-import { unpackState } from "../online/wire";
-import {
-	type PlayerPosition,
-	SINGULARITY_DURATION_MS,
-	type Singularity,
-} from "../simulation/Physics";
+import type {
+	SnapshotAxe,
+	SnapshotBullet,
+	SnapshotCinematic,
+} from "../online/types";
+import { unpackAxe, unpackState } from "../online/wire";
+import { DEFAULT_HERO, HERO_IDS, type HeroId } from "../simulation/Heroes";
+import type { PlayerPosition } from "../simulation/Physics";
 import { PotgDirector, type PotgShot, type Subject } from "./Director";
-
-/** A bullet packs as an (id, x, y) triplet — the stride of `a.b`. */
-const BULLET_STRIDE = 3;
+import type {
+	PotgCastMember,
+	PotgClip,
+	PotgEvents,
+	PotgFrame,
+	PotgWorld,
+} from "./types";
 
 /**
- * How far a grenade may travel between two recorded frames and still be the
- * same grenade, in world px.
+ * Faster than anything in the game moves, in px per ms of footage.
  *
- * A slot that jumps further than this is a different grenade taking the exploded
- * one's place — the slot has no id to match on, so distance is the only proof,
- * and the fastest throw (780 px/s) moves under 40px per 50ms broadcast.
+ * A respawn is a jump across the arena between two ticks. Interpolated, it is a
+ * body sliding through every wall on the way — and in slow motion, slowly.
  */
-const MAX_GRENADE_STEP_PX = 80;
-
-import type { PotgCastMember, PotgClip } from "./types";
-
-/** The replay's singularity is not the room's, so it gets an id nothing else uses. */
-const REPLAY_FIELD_ID = -1;
+const MAX_SPEED_PX_PER_MS = 4.8;
 
 /** One fighter, as the replay wants it drawn this frame. */
 interface ReplayFighter {
@@ -53,19 +52,44 @@ interface ReplayFighter {
 	state: PlayerPosition;
 	hp: number;
 	alive: boolean;
+	/** The hero they were playing at this moment of footage. */
+	hero: HeroId;
+	aim: number;
+	/** An armed ultimate was being held: draw the charge aura. */
+	charging: boolean;
 }
 
 /** Everything to draw for one rendered frame of the replay. */
 export interface ReplaySample {
 	shot: PotgShot;
 	fighters: ReplayFighter[];
-	bullets: { id: number; x: number; y: number }[];
-	grenades: { id: number; x: number; y: number }[];
-	singularity: Singularity | null;
+	/** The arena's other contents, with everything in flight interpolated. */
+	world: Omit<PotgWorld, "axes" | "bullets"> & {
+		axes: SnapshotAxe[];
+		bullets: SnapshotBullet[];
+	};
+	/** What the footage passed since the last sample. Play each of these once. */
+	events: PotgEvents[];
+	/** Set on the one frame an ultimate's card has to go up. */
+	cast: SnapshotCinematic | null;
 }
 
 function lerp(a: number, b: number, t: number): number {
 	return a + (b - a) * t;
+}
+
+/** Place `from` a fraction of the way to `to`, unless it teleported. */
+function between<T extends { x: number; y: number }>(
+	from: T,
+	to: { x: number; y: number } | undefined,
+	t: number,
+	spanMs: number,
+): T {
+	if (!to || t <= 0) return from;
+	const jumped =
+		Math.hypot(to.x - from.x, to.y - from.y) > MAX_SPEED_PX_PER_MS * spanMs;
+	if (jumped) return from;
+	return { ...from, x: lerp(from.x, to.x, t), y: lerp(from.y, to.y, t) };
 }
 
 export class PotgReplay {
@@ -79,9 +103,20 @@ export class PotgReplay {
 	 */
 	private cursor = 0;
 	private finished = false;
+	/**
+	 * The last frame whose events were handed out. Starts on the first: whatever
+	 * went off on it went off behind the title card.
+	 */
+	private played = 0;
+	/** The current freeze's card is already up. */
+	private cardUp = false;
 
 	constructor(readonly clip: PotgClip) {
-		this.director = new PotgDirector(clip, (ms) => this.subjectAt(ms));
+		this.director = new PotgDirector(
+			clip,
+			(ms) => this.subjectAt(ms),
+			(ms) => this.bracket(ms).a.w.cinematic !== null,
+		);
 	}
 
 	get done(): boolean {
@@ -108,105 +143,102 @@ export class PotgReplay {
 			return null;
 		}
 
-		const { a, b, t } = this.bracket(shot.clipMs);
+		const { a, b, t, span } = this.bracket(shot.clipMs);
 		const fighters: ReplayFighter[] = [];
 		for (const p of a.p) {
 			const member = this.clip.cast[p.c];
 			if (!member) continue;
-			const state = unpackState(p.s);
 			// The matching fighter in the next frame, by cast index rather than by
 			// array position: a fighter who joins or leaves mid-clip shifts the array,
 			// and interpolating one fighter toward another's position is the worst
 			// possible artefact — a body sliding across the arena for one frame.
-			const next = b?.p.find((q) => q.c === p.c);
-			if (next && t > 0) {
-				const to = unpackState(next.s);
-				state.x = lerp(state.x, to.x, t);
-				state.y = lerp(state.y, to.y, t);
-				state.vx = lerp(state.vx, to.vx, t);
-				state.vy = lerp(state.vy, to.vy, t);
-			}
-			fighters.push({ member, state, hp: p.hp, alive: p.a === 1 });
+			const next = t > 0 ? b?.p.find((q) => q.c === p.c) : undefined;
+			fighters.push({
+				member,
+				state: between(unpackState(p.s), next && unpackState(next.s), t, span),
+				hp: p.hp,
+				alive: p.a === 1,
+				hero: HERO_IDS[p.k] ?? DEFAULT_HERO,
+				aim: p.m,
+				charging: p.u === 1,
+			});
 		}
 
-		const bullets: { id: number; x: number; y: number }[] = [];
-		// Matched between frames **by id**, then interpolated with the fighters.
-		// The recording is 20Hz and the screen is not: a bullet drawn at the
-		// earlier frame's position alone steps forward in 40px jumps while every
-		// fighter glides, and the mismatch is exactly the "not like the match"
-		// the reel is not allowed to have. A bullet born or gone between the two
-		// frames has no partner and is drawn where the earlier frame had it.
-		const nextBullets = new Map<number, { x: number; y: number }>();
-		if (b) {
-			for (let i = 0; i + BULLET_STRIDE - 1 < b.b.length; i += BULLET_STRIDE) {
-				const id = b.b[i];
-				if (id === undefined) continue;
-				nextBullets.set(id, { x: b.b[i + 1] ?? 0, y: b.b[i + 2] ?? 0 });
-			}
-		}
-		for (let i = 0; i + BULLET_STRIDE - 1 < a.b.length; i += BULLET_STRIDE) {
-			const id = a.b[i] ?? 0;
-			let x = a.b[i + 1] ?? 0;
-			let y = a.b[i + 2] ?? 0;
-			const to = t > 0 ? nextBullets.get(id) : undefined;
-			if (to) {
-				x = lerp(x, to.x, t);
-				y = lerp(y, to.y, t);
-			}
-			bullets.push({ id, x, y });
-		}
-		const grenades: { id: number; x: number; y: number }[] = [];
-		for (let i = 0; i + 1 < a.g.length; i += 2) {
-			// Keyed by slot rather than by a recorded id: there is at most one
-			// grenade in the air per cast, so the slot *is* the identity. But a
-			// grenade that explodes shifts its neighbours' slots, so a slot is
-			// only interpolated toward the next frame's when the two are close
-			// enough to be the same grenade — lerping across a shift would slide
-			// one across the arena.
-			let x = a.g[i] ?? 0;
-			let y = a.g[i + 1] ?? 0;
-			const nx = b?.g[i];
-			const ny = b?.g[i + 1];
-			if (
-				t > 0 &&
-				nx !== undefined &&
-				ny !== undefined &&
-				Math.hypot(nx - x, ny - y) <= MAX_GRENADE_STEP_PX
-			) {
-				x = lerp(x, nx, t);
-				y = lerp(y, ny, t);
-			}
-			grenades.push({ id: i, x, y });
-		}
+		// Matched **by id**, never by array position: the server splices a spent
+		// projectile out, and every one behind it would glide toward a stranger.
+		const flying = <T extends { id: number; x: number; y: number }>(
+			from: readonly T[],
+			to: readonly { id: number; x: number; y: number }[] | undefined,
+		): T[] =>
+			from.map((item) =>
+				between(
+					item,
+					to?.find((n) => n.id === item.id),
+					t,
+					span,
+				),
+			);
 
-		const hole = a.h;
-		const singularity: Singularity | null = hole
-			? {
-					id: REPLAY_FIELD_ID,
-					ownerId: this.clip.cast[hole[2]]?.id ?? "",
-					ownerTeam: this.clip.cast[hole[2]]?.team ?? null,
-					x: hole[0],
-					y: hole[1],
-					// Not recorded, and deliberately: nothing in the replay reads it —
-					// the effect draws the hole it is given and the projector never
-					// simulates a pull. A full duration keeps the effect from playing its
-					// own closing animation over footage that is still open.
-					remainingMs: SINGULARITY_DURATION_MS,
-				}
-			: null;
-
-		return { shot, fighters, bullets, grenades, singularity };
+		return {
+			shot,
+			fighters,
+			world: {
+				...a.w,
+				bullets: flying(a.w.bullets, b?.w.bullets),
+				grenades: flying(a.w.grenades, b?.w.grenades),
+				heGrenades: flying(a.w.heGrenades, b?.w.heGrenades),
+				trapCanisters: flying(a.w.trapCanisters, b?.w.trapCanisters),
+				smokeGrenades: flying(a.w.smokeGrenades, b?.w.smokeGrenades),
+				axes: flying(a.w.axes.map(unpackAxe), b?.w.axes),
+			},
+			events: this.takeEvents(),
+			cast: this.takeCast(a, shot.phase === "intro"),
+		};
 	}
 
-	/** Where the protagonist was, for the director's camera. */
+	/** Every event between the last sample and this one, however far it moved. */
+	private takeEvents(): PotgEvents[] {
+		const out: PotgEvents[] = [];
+		while (this.played < this.cursor) {
+			const events = this.clip.frames[++this.played]?.e;
+			if (events) out.push(events);
+		}
+		return out;
+	}
+
+	/** The freeze this frame is inside of, the first time it can be seen. */
+	private takeCast(
+		frame: PotgFrame,
+		hidden: boolean,
+	): SnapshotCinematic | null {
+		const { cinematic } = frame.w;
+		if (!cinematic) this.cardUp = false;
+		if (!cinematic || hidden || this.cardUp) return null;
+		this.cardUp = true;
+		return cinematic;
+	}
+
+	/**
+	 * Where the protagonist was, for the director's camera.
+	 *
+	 * Interpolated exactly like the drawn fighter. Read off the earlier frame
+	 * alone, the camera chased a target that stood still and jumped while its
+	 * subject glided, and the whole shot shivered.
+	 */
 	private subjectAt(clipMs: number): Subject {
-		const { a } = this.bracket(clipMs);
+		const { a, b, t, span } = this.bracket(clipMs);
 		const index = this.clip.cast.findIndex(
 			(c) => c.id === this.clip.protagonist.id,
 		);
 		const entry = a.p.find((p) => p.c === index);
 		if (!entry) return { x: 0, y: 0, vx: 0, facing: 1 };
-		const state = unpackState(entry.s);
+		const next = b?.p.find((p) => p.c === index);
+		const state = between(
+			unpackState(entry.s),
+			next && unpackState(next.s),
+			t,
+			span,
+		);
 		return { x: state.x, y: state.y, vx: state.vx, facing: state.facing };
 	}
 
@@ -230,6 +262,6 @@ export class PotgReplay {
 		if (!a) throw new Error("replay clip has no frames");
 		const span = b ? b.t - a.t : 0;
 		const t = span > 0 ? Math.min(1, Math.max(0, (clipMs - a.t) / span)) : 0;
-		return { a, b, t };
+		return { a, b, t, span };
 	}
 }

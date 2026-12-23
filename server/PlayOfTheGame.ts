@@ -8,12 +8,12 @@
  * near. A client-side reel would give every player a different Play of the
  * Game, which is the one thing the ceremony cannot survive.
  *
- * **The footage is the broadcast, not a second recording.** Every frame here is
- * built from the `GameSnapshot` the room had already composed for its clients,
- * so a replay is a rerun of what the room actually sent. Recording the server's
- * internal state instead would have been a parallel encoding of the same
- * fighters — and the first time a field was added to `PlayerPosition`, exactly
- * one of the two would have learned about it.
+ * **The footage is the snapshot, taken every tick.** Every frame here is built
+ * from the same `GameSnapshot` the room broadcasts, so a field added to
+ * `PlayerPosition` reaches the reel with nobody remembering to. It is taken at
+ * the tick rate rather than the broadcast's 20Hz because the reel has nothing
+ * to predict with: a live client simulates the ticks between two snapshots, and
+ * a replay that interpolated them drew swings that stood still and jumped.
  *
  * Memory is bounded by construction: `POTG_BUFFER_MS` of frames, trimmed on
  * every capture, plus at most one cut clip. See `scoring.ts` for why the buffer
@@ -21,6 +21,7 @@
  */
 
 import type { GameSnapshot } from "../src/game/online/types.js";
+import { unpackIntent } from "../src/game/online/wire.js";
 import {
 	beats,
 	describePlay,
@@ -34,13 +35,19 @@ import {
 	type HighlightEvent,
 	type HighlightKind,
 	POTG_CLIP_VERSION,
+	POTG_EVENT_KEYS,
+	POTG_WORLD_KEYS,
 	type PotgAnnounce,
 	type PotgCastMember,
 	type PotgClip,
+	type PotgEvents,
 	type PotgFrame,
 	type PotgPlay,
+	type PotgWorld,
 } from "../src/game/potg/types.js";
+import { HERO_IDS, kitFor } from "../src/game/simulation/Heroes.js";
 import type { TeamId } from "../src/game/simulation/Teams.js";
+import { ultCap } from "../src/game/simulation/Ultimate.js";
 
 /**
  * Shortest clip worth cutting, in frames.
@@ -52,18 +59,30 @@ import type { TeamId } from "../src/game/simulation/Teams.js";
  */
 const MIN_CLIP_FRAMES = 10;
 
-/** Two decimals is a tenth of a pixel: past what a replay can show, and half the JSON. */
-const ROUND = 100;
+/** What a play is made of when it is not a frag or a deny: pressure. */
+const PRESSURE: ReadonlySet<HighlightKind> = new Set([
+	"damageDealt",
+	"damageAbsorbed",
+]);
 
-function r2(n: number): number {
-	return Math.round(n * ROUND) / ROUND;
-}
-
-/** One entry per *instant* a play scored, rebased onto the clip's clock. */
-function dedupeBeats(events: readonly HighlightEvent[], base: number) {
+/**
+ * The instants the edit slows down and punches on, on the clip's clock.
+ *
+ * **Frags and denies only.** A damage burst scores, but it is a running total
+ * crossing a line, not something that happened on screen — and with every burst
+ * a beat, the footage lurched in and out of slow motion through the whole play.
+ * A play that was nothing but pressure keeps its last burst, so it still has
+ * one.
+ *
+ * One entry per instant: a frag is a `kill` plus a modifier for each thing that
+ * was notable about it, all sharing a timestamp. The first keeps the slot,
+ * which is the modifier that made the moment unusual.
+ */
+function beatsOf(events: readonly HighlightEvent[], base: number) {
+	const loud = events.filter((e) => !PRESSURE.has(e.kind));
 	const seen = new Set<number>();
 	const beats: PotgClip["beats"] = [];
-	for (const e of events) {
+	for (const e of loud.length > 0 ? loud : events.slice(-1)) {
 		const t = Math.max(0, Math.round(e.t - base));
 		if (seen.has(t)) continue;
 		seen.add(t);
@@ -75,7 +94,7 @@ function dedupeBeats(events: readonly HighlightEvent[], base: number) {
 /** What the recorder needs to know about the room it is filming. */
 export interface PotgRoomInfo {
 	roomId: string;
-	/** Frames per second of footage — the room's broadcast rate. */
+	/** Frames per second of footage — the room's tick rate. */
 	hz: number;
 	/** Arena width in 800px screens, so a replay builds the same world. */
 	screens: number;
@@ -93,10 +112,17 @@ export class PotgRecorder {
 	private bestClip: PotgClip | null = null;
 
 	/**
-	 * The finished reel, once the match is over. Served over HTTP; see
-	 * `server/index.ts`.
+	 * The best play, when its clip was cut before its tail had been filmed.
+	 *
+	 * The frag that ends a match ends it on that tick, so cutting there froze the
+	 * reel on the blow with its own sparks still unborn. The arena keeps running
+	 * under the victory card; the camera does too, for `POTG_TAIL_MS`.
 	 */
-	private published: PotgClip | null = null;
+	private awaitingTail: PotgPlay | null = null;
+	/** The match is over: nothing after this scores. */
+	private finished = false;
+	/** One-shot events already filmed — a snapshot repeats them until it is sent. */
+	private filmed = new WeakSet<object>();
 
 	constructor(
 		private readonly info: () => PotgRoomInfo,
@@ -109,9 +135,9 @@ export class PotgRecorder {
 		this.tracker = new PlayTracker((play) => this.consider(play), teamOf);
 	}
 
-	/** The clip this match settled on, or null. */
+	/** The clip this match settled on, or null while it is still being played. */
 	get clip(): PotgClip | null {
-		return this.published;
+		return this.finished ? this.bestClip : null;
 	}
 
 	/**
@@ -131,6 +157,7 @@ export class PotgRecorder {
 		amount?: number,
 		ult?: HighlightEvent["ult"],
 	) {
+		if (this.finished) return;
 		const event: HighlightEvent = {
 			t,
 			kind,
@@ -150,38 +177,47 @@ export class PotgRecorder {
 	}
 
 	/**
-	 * Keep one frame of footage.
-	 *
-	 * Called from `broadcastState` with the snapshot that is about to go out, so
-	 * the reel and the room can never be showing two different fights.
+	 * Keep one frame of footage. Called once per simulated tick, with the
+	 * snapshot of that tick.
 	 */
 	capture(
 		t: number,
 		snap: GameSnapshot,
 		member: (id: string) => PotgCastMember,
 	) {
-		const players = snap.players.map((p) => ({
-			c: this.castOf(member(p.id)),
-			s: p.state.map(r2),
-			hp: Math.round(p.hp),
-			a: (p.alive ? 1 : 0) as 0 | 1,
-		}));
+		// The reel is cut and its tail is filmed: the rest of the podium's
+		// half-minute is footage nobody will ever ask for.
+		if (this.finished && !this.awaitingTail) return;
 
-		const bullets: number[] = [];
-		for (const b of snap.bullets) bullets.push(b.id, r2(b.x), r2(b.y));
-		const grenades: number[] = [];
-		for (const g of snap.grenades) grenades.push(r2(g.x), r2(g.y));
-
-		const hole = snap.singularity;
+		const world = { control: snap.match.teams?.control ?? null } as PotgWorld;
+		for (const key of POTG_WORLD_KEYS)
+			Object.assign(world, { [key]: snap[key] });
+		const events = this.freshEvents(snap);
 		this.frames.push({
 			t,
-			p: players,
-			b: bullets,
-			g: grenades,
-			h: hole
-				? [r2(hole.x), r2(hole.y), this.castOf(member(hole.ownerId))]
-				: null,
+			p: snap.players.map((p) => ({
+				c: this.castOf(member(p.id)),
+				s: p.state,
+				hp: Math.round(p.hp),
+				a: (p.alive ? 1 : 0) as 0 | 1,
+				k: HERO_IDS.indexOf(p.hero),
+				m: p.aim ?? 0,
+				u: (p.alive &&
+				p.input !== null &&
+				unpackIntent(p.input).ultimate &&
+				p.ult >= ultCap(kitFor(p.hero).ultimate)
+					? 1
+					: 0) as 0 | 1,
+			})),
+			w: world,
+			...(events ? { e: events } : {}),
 		});
+
+		const play = this.awaitingTail;
+		if (play && t >= play.endMs + POTG_TAIL_MS) {
+			this.bestClip = this.cut(play) ?? this.bestClip;
+			this.awaitingTail = null;
+		}
 
 		// Trimmed from the front on every capture rather than on a timer: the
 		// buffer's length is the invariant, and a timer is one more thing that can
@@ -194,6 +230,19 @@ export class PotgRecorder {
 		if (drop > 0) this.frames.splice(0, drop);
 	}
 
+	/** The snapshot's one-shot events that no earlier frame already holds. */
+	private freshEvents(snap: GameSnapshot): PotgEvents | null {
+		let fresh: Record<string, object[]> | null = null;
+		for (const key of POTG_EVENT_KEYS) {
+			const events = (snap[key] as object[]).filter((e) => !this.filmed.has(e));
+			if (events.length === 0) continue;
+			for (const e of events) this.filmed.add(e);
+			fresh ??= {};
+			fresh[key] = events;
+		}
+		return fresh as PotgEvents | null;
+	}
+
 	/**
 	 * The match is over. Close everything, publish the winner, and say what to
 	 * announce.
@@ -204,10 +253,10 @@ export class PotgRecorder {
 	 */
 	finish(): PotgAnnounce | null {
 		this.tracker.flush();
+		this.finished = true;
 		const play = this.best;
 		if (!play) return null;
 
-		this.published = this.bestClip;
 		const { headline, subtitle } = describePlay(play);
 		return {
 			roomId: this.info().roomId,
@@ -219,7 +268,7 @@ export class PotgRecorder {
 			score: play.score,
 			kills: play.kills,
 			stats: { ...play.stats },
-			hasClip: this.published !== null,
+			hasClip: this.bestClip !== null,
 		};
 	}
 
@@ -233,7 +282,8 @@ export class PotgRecorder {
 		this.castIndex.clear();
 		this.best = null;
 		this.bestClip = null;
-		this.published = null;
+		this.awaitingTail = null;
+		this.finished = false;
 	}
 
 	/**
@@ -246,6 +296,8 @@ export class PotgRecorder {
 		if (!clip) return;
 		this.best = play;
 		this.bestClip = clip;
+		const filmedTo = this.frames[this.frames.length - 1]?.t ?? 0;
+		this.awaitingTail = filmedTo < play.endMs + POTG_TAIL_MS ? play : null;
 	}
 
 	private cut(play: PotgPlay): PotgClip | null {
@@ -258,7 +310,7 @@ export class PotgRecorder {
 		// buffer keeps growing under this, and a clip that aliased it would have its
 		// timestamps rewritten by the next match.
 		const base = window[0]?.t ?? 0;
-		const frames = window.map((f) => ({ ...f, t: Math.round(f.t - base) }));
+		const frames = window.map((f) => ({ ...f, t: f.t - base }));
 		const info = this.info();
 		const protagonist = this.cast[this.castIndex.get(play.actorId) ?? -1] ?? {
 			id: play.actorId,
@@ -271,16 +323,10 @@ export class PotgRecorder {
 			version: POTG_CLIP_VERSION,
 			roomId: info.roomId,
 			hz: info.hz,
-			durationMs: frames[frames.length - 1]?.t ?? 0,
+			durationMs: Math.round(frames[frames.length - 1]?.t ?? 0),
 			actionAtMs: Math.max(0, Math.round(play.startMs - base)),
 			protagonist,
-			// **Moments, not events.** A single frag is a `kill` plus a modifier for
-			// each thing that was notable about it, all sharing one timestamp — and
-			// the client drives slow motion and the impact shake off this list, so
-			// six entries at two instants would be six emphases at two instants. The
-			// first event at each instant keeps the slot, which is the modifier that
-			// made the moment unusual rather than the plain `kill` behind it.
-			beats: dedupeBeats(play.events, base),
+			beats: beatsOf(play.events, base),
 			score: play.score,
 			kills: play.kills,
 			stats: { ...play.stats },

@@ -809,6 +809,14 @@ underneath it.
   share one timestamp. `potgClockMs` is monotonic and counts every tick,
   including the ones the ultimate's cinematic froze, so a cast replays as the
   held beat it actually was.
+- **The replay owns its actors; it never borrows live fighters.** It used to
+  re-point the live entities at recorded bodies, and the live update put the
+  hero, the aim and the animation clock of *now* back every frame: a player who
+  had changed hero was filmed as the wrong character with the wrong weapon. The
+  clip records hero and aim per frame, and live fighters are hidden.
+- **Footage is per tick, not per broadcast.** Interpolating a 20Hz recording
+  smooths positions and nothing else: swings stood still on 81% of full-speed
+  frames. `scripts/potg-fidelity-probe.ts` measures it.
 - **Beats are moments, not events.** A frag emits one `kill` plus a modifier for
   each thing notable about it, all at one timestamp; the clip dedupes them, or a
   single kill would be slowed and shaken six times.

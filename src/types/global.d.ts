@@ -34,6 +34,7 @@ import type {
 	MatchPhase,
 	Standing,
 } from "../game/simulation/Deathmatch";
+import type { HeroId } from "../game/simulation/Heroes";
 import type { MeleePhase, PlayerPosition } from "../game/simulation/Physics";
 import type { MatchMode, TeamId } from "../game/simulation/Teams";
 import type { TilemapSpec } from "../game/simulation/Tilemap";
@@ -295,6 +296,37 @@ export interface UltSnapshot {
  * degraded into a static shot, or a clip that never downloaded, would leave the
  * whole suite green. `scripts/potg-probe.ts` reads exactly this.
  */
+/** Running tallies of the replay against its own footage. */
+export interface PotgFidelity {
+	/** One-shot effects the footage has passed, and how many were played. */
+	recorded: number;
+	fired: number;
+	/** Fighter-frames drawn as a hero other than the recorded one. */
+	wrongHero: number;
+	/** The most of each world object drawn at once. */
+	world: Record<string, number>;
+	/** Ultimate cards shown. */
+	casts: number;
+}
+
+/**
+ * One drawn frame of the replay, as the probe judges it: what the protagonist
+ * was drawn as, and where the camera and the footage cursor were.
+ */
+export interface PotgTraceRow {
+	phase: string;
+	clipMs: number;
+	rate: number;
+	x: number;
+	y: number;
+	camX: number;
+	move: string;
+	moveMs: number;
+	stance: string;
+	/** Every fighter on screen this frame, as `id:hero`. */
+	heroes: string[];
+}
+
 export interface PotgSnapshot {
 	/** The reliable announcement, or null before one arrives. */
 	announced: PotgAnnounce | null;
@@ -338,6 +370,10 @@ export interface PotgSnapshot {
 	track: PotgTrackEntry[];
 	/** Fighters the replay drew this frame. */
 	drawn: number;
+	/** Everything the last replay drew of its protagonist, one row per frame. */
+	trace: PotgTraceRow[];
+	/** What the last replay drew against what its clip recorded. */
+	fidelity?: PotgFidelity;
 	/** Cast members conjured because they had left the room. */
 	ghosts: number;
 	/**
@@ -466,6 +502,8 @@ declare global {
 		__sendAutoBalance?: (enabled: boolean) => void;
 		/** Waiting room: change the local fighter's name. */
 		__sendName?: (name: string) => void;
+		/** Ask for another hero — the same event the Esc menu emits. */
+		__sendHero?: (hero: HeroId) => void;
 		/** Waiting room: mark the local fighter ready / not ready. */
 		__sendReady?: (ready: boolean) => void;
 		/** Waiting room host: change the room's rules. */

@@ -18,6 +18,8 @@
  * design where the announcement *was* the clip could only fail silently.
  */
 
+import type { GameSnapshot } from "../online/types.js";
+import type { ControlStatus } from "../simulation/ControlPoints.js";
 import type { TeamId } from "../simulation/Teams.js";
 
 /**
@@ -141,38 +143,91 @@ export interface PotgCastMember {
  * its own would have been a second renderer to keep in step, and it would have
  * drifted the first time a timer was added to the simulation.
  */
-interface PotgFramePlayer {
+export interface PotgFramePlayer {
 	/** Index into `PotgClip.cast`. */
 	c: number;
-	s: number[];
+	s: readonly number[];
 	hp: number;
 	/** 1 up, 0 down. A number because it is packed beside numbers. */
 	a: 0 | 1;
+	/**
+	 * The hero played **on this frame**, as an index into `HERO_IDS`.
+	 *
+	 * Per frame and never per cast member: a hero change lands on a new life, so
+	 * one clip can hold the same fighter as two heroes — and by the time the reel
+	 * runs they may be a third. Drawn from the present, a replay put the wrong
+	 * character in the footage holding the wrong weapon.
+	 */
+	k: number;
+	/** Where they were aiming, radians. The drawn gun follows it. */
+	m: number;
+	/** 1 while an armed ultimate was being held — the charge aura. */
+	u: 0 | 1;
 }
 
 /**
- * One frame of footage. Field names are one letter because there are hundreds
- * of these in a clip and the key strings are most of the JSON.
+ * Everything in the arena that is not a fighter, exactly as the snapshot
+ * carries it. Listed by name so a new world object is one word here and one
+ * draw call in `Match`, and typed off `GameSnapshot` so the two cannot drift.
+ */
+export const POTG_WORLD_KEYS = [
+	"bullets",
+	"grenades",
+	"singularity",
+	"blossom",
+	"axes",
+	"rupture",
+	"traps",
+	"trapCanisters",
+	"heGrenades",
+	"smokeGrenades",
+	"smokeClouds",
+	"ammoPacks",
+	"cinematic",
+] as const;
+
+export type PotgWorld = Pick<GameSnapshot, (typeof POTG_WORLD_KEYS)[number]> & {
+	/** The five-point line, in a control match. */
+	control: ControlStatus | null;
+};
+
+/** The one-shot effects: a spark is an event, never a state. */
+export const POTG_EVENT_KEYS = [
+	"melee",
+	"denies",
+	"explosions",
+	"rooted",
+	"blockedBullets",
+	"axeHits",
+	"ammoPickups",
+] as const;
+
+export type PotgEvents = Partial<
+	Pick<GameSnapshot, (typeof POTG_EVENT_KEYS)[number]>
+>;
+
+/**
+ * One frame of footage: one server tick.
+ *
+ * This is the shape both ends work in. What travels is `PackedClip`, the same
+ * frames as differences — see `codec.ts`.
  */
 export interface PotgFrame {
 	/** ms from the start of the clip. */
 	t: number;
 	p: PotgFramePlayer[];
-	/** Bullets, flat: `[id, x, y, ...]`. */
-	b: number[];
-	/** Grenades in flight, flat: `[x, y, ...]`. */
-	g: number[];
-	/** The open singularity as `[x, y, castIndexOfCaster]`, or null. */
-	h: [number, number, number] | null;
+	w: PotgWorld;
+	/** What went off on this tick. Absent on the frames where nothing did. */
+	e?: PotgEvents;
 }
 
 /** The clip format's version, bumped whenever a frame's shape changes. */
-export const POTG_CLIP_VERSION = 2;
+export const POTG_CLIP_VERSION = 3;
 
 export interface PotgClip {
 	version: number;
 	roomId: string;
-	/** Frames per second of footage. The server's broadcast rate. */
+	/** Frames per second of footage. The server's tick rate. */
 	hz: number;
 	durationMs: number;
 	/**
@@ -185,7 +240,10 @@ export interface PotgClip {
 	 */
 	actionAtMs: number;
 	protagonist: PotgCastMember;
-	/** Every scoring moment, in ms *from the start of the clip*. */
+	/**
+	 * The moments the edit punches on, in ms *from the start of the clip*: frags
+	 * and denies. Damage bursts score a play but are not beats — see `beatsOf`.
+	 */
 	beats: { t: number; kind: HighlightKind; victimName: string }[];
 	score: number;
 	kills: number;

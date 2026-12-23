@@ -62,6 +62,31 @@ function run(director: PotgDirector, maxMs = 90_000): PotgShot[] {
 const still = () => ({ x: 400, y: 300, vx: 0, facing: 1 });
 
 describe("PotgDirector", () => {
+	it("lands the punch over several frames, never on one", () => {
+		// The second beat arrives while the first is still ringing.
+		const zooms = run(new PotgDirector(clip(8000, [4000, 4120]), still))
+			.filter((s) => s.phase === "roll")
+			.map((s) => s.zoom);
+		const steps = zooms.slice(1).map((z, i) => Math.abs(z - (zooms[i] ?? 0)));
+		expect(Math.max(...steps)).toBeLessThan(0.1);
+		expect(Math.max(...zooms)).toBeGreaterThan(1.4);
+	});
+
+	it("does not throw the shot sideways when the fighter turns", () => {
+		// Struck every quarter second: the velocity flips, the fighter barely moves.
+		const struck = (ms: number) => ({
+			x: 400,
+			y: 300,
+			vx: Math.floor(ms / 250) % 2 === 0 ? 500 : -500,
+			facing: 1,
+		});
+		const xs = run(new PotgDirector(clip(8000, []), struck))
+			.filter((s) => s.phase === "roll")
+			.map((s) => s.focusX);
+		const steps = xs.slice(1).map((x, i) => Math.abs(x - (xs[i] ?? 0)));
+		expect(Math.max(...steps)).toBeLessThan(8);
+	});
+
 	it("runs the movements in order and finishes", () => {
 		const director = new PotgDirector(clip(), still);
 		const shots = run(director);
