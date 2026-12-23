@@ -909,8 +909,8 @@ async function runFight(browser: Browser, check: Check) {
 	// portrait, Heroes. `Resume` exists on the main card and nowhere else, so its
 	// disappearance is exactly the click-through failure.
 	const resume = page.getByRole("button", { name: "Resume" });
-	const controlsVisible = await page
-		.getByRole("button", { name: "Controls" })
+	const settingsVisible = await page
+		.getByRole("button", { name: "Settings", exact: true })
 		.isVisible()
 		.catch(() => false);
 	const resumeVisible = await resume.isVisible().catch(() => false);
@@ -934,8 +934,8 @@ async function runFight(browser: Browser, check: Check) {
 	);
 	check(
 		"the deck's Menu opens the menu, not the page underneath",
-		controlsVisible && resumeVisible,
-		`controls=${controlsVisible} resume=${resumeVisible}`,
+		settingsVisible && resumeVisible,
+		`settings=${settingsVisible} resume=${resumeVisible}`,
 	);
 	await resume.click().catch(() => {});
 	await page.waitForTimeout(200);
@@ -1088,6 +1088,7 @@ async function runDeckOff(browser: Browser, check: Check) {
 	await dismissCoach(page);
 	await page.locator('[data-deck="menu"]').tap();
 	await page.waitForTimeout(200);
+	await page.getByRole("button", { name: "Settings", exact: true }).click();
 	await page.getByRole("button", { name: "Controls" }).click();
 	await page.waitForTimeout(150);
 	const deckRow = page.locator(".gd-setting").filter({
@@ -1101,6 +1102,8 @@ async function runDeckOff(browser: Browser, check: Check) {
 		bareMenus === 1,
 		`menu pills=${bareMenus}`,
 	);
+	// Out of Controls, then out of Settings.
+	await page.getByRole("button", { name: "Back" }).click();
 	await page.getByRole("button", { name: "Back" }).click();
 	await page.getByRole("button", { name: "Resume" }).click();
 	await page.waitForTimeout(300);

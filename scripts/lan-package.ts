@@ -257,6 +257,12 @@ async function main(): Promise<void> {
 		);
 	}
 	cpSync(LAN_DIST, join(out, "dist"), { recursive: true });
+	// The server's copy of the library, for changing maps between matches. Only
+	// the geometry: the client already carries the pictures.
+	for (const id of readdirSync(join(ROOT, "maps"))) {
+		const map = join(ROOT, "maps", id, "map.json");
+		if (existsSync(map)) cpSync(map, join(out, "maps", id, "map.json"));
+	}
 
 	run(PNPM, [
 		"exec",

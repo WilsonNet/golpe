@@ -242,4 +242,34 @@ describe("GameRoom waiting room", () => {
 		// Mid-match hero changes are queued for the next life, not applied now.
 		expect(room.snapshot.players[0]?.hero).toBe("lia");
 	});
+
+	it("plays the host's edits, and goes back to them after another mode", () => {
+		const room = new GameRoom("wait-next", { waitingRoom: true });
+		const host = seat(room, "host", "Host");
+		const restart = () =>
+			(room as unknown as { restartMatch(): void }).restartMatch();
+		host.trigger("room-config", {
+			mode: "tdm",
+			scoreLimit: 7,
+			autoBalance: true,
+		});
+		host.trigger("start-match");
+		const lobbyRules = { mode: "tdm", scoreLimit: 7, autoBalance: true };
+		expect(room.roomConfig()).toMatchObject({ ...lobbyRules, waiting: false });
+
+		// Nothing queued: the same match again, not the one the lobby opened with.
+		restart();
+		expect(room.roomConfig()).toMatchObject(lobbyRules);
+
+		host.trigger("next-match", { op: "pick", key: "ffa/classic" });
+		restart();
+		expect(room.roomConfig()).toMatchObject({ mode: "ffa", autoBalance: false });
+		expect(room.roomConfig().scoreLimit).not.toBe(7);
+		expect(room.snapshot.match.teams?.freezeMs ?? 0).toBe(0);
+
+		host.trigger("next-match", { op: "pick", key: "tdm/classic" });
+		restart();
+		expect(room.roomConfig()).toMatchObject(lobbyRules);
+		expect(room.snapshot.match.teams?.freezeMs ?? 0).toBeGreaterThan(0);
+	});
 });

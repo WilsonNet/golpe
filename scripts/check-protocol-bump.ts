@@ -19,6 +19,7 @@ import { execFileSync } from "node:child_process";
 const WIRE_FILES = [
 	"src/game/online/wire.ts",
 	"src/game/online/types.ts",
+	"src/game/online/nextMatch.ts",
 	"src/game/online/protocol.ts",
 ];
 

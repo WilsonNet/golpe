@@ -22,6 +22,10 @@ RUN pnpm install --frozen-lockfile
 COPY tsconfig.base.json tsconfig.server.json ./
 COPY server ./server
 COPY src ./src
+# The server offers library maps for the next match, so it needs the geometry
+# (not the screenshots and clips beside it).
+COPY maps ./maps
+RUN find maps -type f ! -name map.json -delete
 RUN pnpm exec tsc -p tsconfig.server.json --noEmit false --outDir dist-server --rootDir .
 
 FROM node:22-slim AS runtime
@@ -29,6 +33,7 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN corepack enable && pnpm install --frozen-lockfile --prod
 COPY --from=build /app/dist-server ./dist
+COPY --from=build /app/maps ./maps
 ENV PORT=9208
 ENV GOLPE_REGION=local
 EXPOSE 9208/udp

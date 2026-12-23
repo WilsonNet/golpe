@@ -6,6 +6,7 @@ import type { TilemapSpec } from "../simulation/Tilemap";
 import type { TrainingConfigMsg, TrainingStateMsg } from "../training/types";
 import { BUILD_ID } from "./build";
 import { NetSim } from "./NetSim";
+import type { NextMatchRequest, NextMatchState } from "./nextMatch";
 import { PROTOCOL_VERSION } from "./protocol";
 import {
 	type BuildMismatchMsg,
@@ -89,6 +90,8 @@ export interface OnlineHandlers {
 	onNet: (msg: NetReportMsg) => void;
 	/** Round trips the server measured for everyone it can time. */
 	onPings: (msg: PingsMsg) => void;
+	/** What the room plays next, or who is deciding it, changed. */
+	onNextMatch: (msg: NextMatchState) => void;
 	/** The link died without this client asking it to. Nothing more will arrive. */
 	onConnectionLost: () => void;
 }
@@ -376,6 +379,10 @@ export class OnlineManager {
 			handlers.onPings(data as PingsMsg);
 		});
 
+		channel.on("next-match", (data: unknown) => {
+			handlers.onNextMatch(data as NextMatchState);
+		});
+
 		channel.on("round-reset", () => {
 			handlers.onRoundReset();
 		});
@@ -510,6 +517,12 @@ export class OnlineManager {
 	sendStartMatch() {
 		if (this.channel && this._connected) {
 			this.channel.emit("start-match", {}, RELIABLE);
+		}
+	}
+
+	sendNextMatch(request: NextMatchRequest) {
+		if (this.channel && this._connected) {
+			this.channel.emit("next-match", { ...request }, RELIABLE);
 		}
 	}
 

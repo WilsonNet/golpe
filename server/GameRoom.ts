@@ -11,6 +11,13 @@ import type {
 	ControlInfo,
 	FoeInfo,
 } from "../src/game/characters/types.js";
+import { parseNextMatchRequest } from "../src/game/online/nextMatch.js";
+import {
+	addPingSample,
+	medianPing,
+	PING_INTERVAL_MS,
+	rttFrom,
+} from "../src/game/online/ping.js";
 import {
 	type AmmoPickupMsg,
 	type AxeHitMsg,
@@ -20,6 +27,7 @@ import {
 	type GameSnapshot,
 	type KillCause,
 	type KillEventMsg,
+	type MatchMessage,
 	type MatchStatus,
 	MAX_PLAYERS,
 	type MeleeEventMsg,
@@ -34,12 +42,6 @@ import {
 	type SnapshotPlayer,
 	type TeamStatus,
 } from "../src/game/online/types.js";
-import {
-	addPingSample,
-	medianPing,
-	PING_INTERVAL_MS,
-	rttFrom,
-} from "../src/game/online/ping.js";
 import {
 	packAxe,
 	packIntent,
@@ -113,7 +115,6 @@ import {
 	type BloodlustPrey,
 	bloodlustFor,
 } from "../src/game/simulation/Passive.js";
-import { BERSERK_HOLD_RANGE_PX } from "../src/tweakables/passive.js";
 import {
 	aliveCounts,
 	balanceTeam,
@@ -136,6 +137,7 @@ import {
 import {
 	mapScreens,
 	sanitizeTilemap,
+	mapKey,
 	type TilemapSpec,
 	worldFromTilemap,
 } from "../src/game/simulation/Tilemap.js";
@@ -162,6 +164,7 @@ import {
 	CP_TIME_LIMIT_MS,
 	CP_ULT_CHARGE_MULTIPLIER,
 } from "../src/tweakables/control.js";
+import { BERSERK_HOLD_RANGE_PX } from "../src/tweakables/passive.js";
 import {
 	AXE_CRUSH_DAMAGE_FRACTION,
 	AXE_FULL_HIT_STUN_MS,
@@ -173,19 +176,26 @@ import {
 } from "../src/tweakables/ranged.js";
 import { botName, sanitiseName, uniqueName } from "./BotNames.js";
 import { InputLink } from "./InputLink.js";
+import { mapLibrary } from "./MapLibrary.js";
+import {
+	currentMatch,
+	NextMatch,
+	type PlayableMatch,
+	playableMatches,
+} from "./NextMatch.js";
 import { PotgRecorder } from "./PlayOfTheGame.js";
 import {
 	addCharge,
 	applyHitToDefender,
 	applyKnockdown,
 	applyMeleeResult,
-	backstabDamage,
 	BLOSSOM_DURATION_MS,
 	BLOSSOM_TICK_DAMAGE,
 	BLOSSOM_TICK_MS,
 	type Blossom,
 	BULLET_DAMAGE,
 	type BulletState,
+	backstabDamage,
 	blocksBullet,
 	blocksUltimate,
 	blossomSweeps,
@@ -219,8 +229,8 @@ import {
 	heBlastDamage,
 	heGrenadeEnd,
 	heGrenadeTouches,
-	isBulletOutOfBounds,
 	isBehind,
+	isBulletOutOfBounds,
 	isFrozen,
 	isHeroId,
 	isKnockedDown,
@@ -847,22 +857,23 @@ export class GameRoom {
 	private endReason: MatchEndReason = null;
 	private winnerId: string | null = null;
 	private overTimer = 0;
-	private scoreLimit: number;
-	private timeLimitMs: number;
+	private scoreLimit = SCORE_LIMIT;
+	private timeLimitMs = TIME_LIMIT_MS;
 
 	// =========================================================
 	//  TEAM DEATHMATCH
 	// =========================================================
 	//
-	// A room plays one mode at a time. `"ffa"` leaves every field below inert —
-	// teams are `null`, `tickTeamRound` returns immediately, and the
+	// A room plays one mode per match; `applyMatch` is the only thing that
+	// changes it, and only between two of them. `"ffa"` leaves every field below
+	// inert — teams are `null`, `tickTeamRound` returns immediately, and the
 	// friendly-fire predicate answers "hostile" for every pair, so the deathmatch
 	// path is byte for byte the one that was there before. A waiting room's host
 	// may change the mode (and the rest of the rules) before the match starts;
 	// once live, the rules are fixed.
 
-	/** Which ruleset this room plays. */
-	mode: MatchMode;
+	/** Which ruleset this match plays. The creator picks the first one. */
+	mode: MatchMode = "ffa";
 	/** Rounds won, indexed by team id. */
 	private teamScores: number[] = [0, 0];
 	/** 1-based, for the HUD's "ROUND N". */
@@ -889,7 +900,7 @@ export class GameRoom {
 	 * shortened exactly like the score and time limits — and, like them, only by
 	 * whoever creates the room.
 	 */
-	private freezeTimeMs: number;
+	private freezeTimeMs = 0;
 
 	// =========================================================
 	//  CONTROL POINTS (5CP)
@@ -912,7 +923,7 @@ export class GameRoom {
 	 * `CP_CAPTURE_MS` unless the creator shortened the ladder with `?capTime=S`
 	 * — a practice-room flag with the same shape as `?ultCharge`.
 	 */
-	private readonly captureMs: readonly number[];
+	private captureMs: readonly number[] = CP_CAPTURE_MS;
 
 	/**
 	 * How many fighters this room keeps topped up with bots.
@@ -975,31 +986,35 @@ export class GameRoom {
 	 * The arena this room plays in: bounds, platforms and spawn points for its
 	 * screen count.
 	 *
-	 * Built when the room is created (and rebuilt when the host changes the
-	 * mode, width or map in the waiting room) and shared by every fighter in it —
+	 * Built when a match's arena is chosen and shared by every fighter in it —
 	 * every `tickPlayer`, bullet check, spawn pick and bot brain reads this
 	 * object. The client builds the same geometry from the `match` message, so
 	 * both sides collide with the same world.
 	 */
-	world: World;
+	world!: World;
 
 	/**
 	 * The authored map this room plays on (`?map=`), already sanitised, or null
 	 * for the generated arenas. Sent to every client in the `match` message so a
 	 * joiner by link builds the same world without ever having seen the map.
 	 */
-	map: TilemapSpec | null;
+	map: TilemapSpec | null = null;
+
+	/** What the room plays after this match, and who gets to say. */
+	private next: NextMatch;
+	/** `next` changed since the last broadcast. Coalesces a burst of votes. */
+	private nextDirty = false;
 
 	/** The room's creator — the first human to join. Null until someone does. */
 	private creatorId: string | null = null;
-	/** Who may manage bots and auto-balance mid-match. The creator is always one. */
+	/** Who may manage bots, auto-balance and the next match. The creator is always one. */
 	private admins = new Set<string>();
 	/** Opt-in team auto-balance (humans with humans, bots with bots). */
 	private autoBalance: boolean;
 
 	constructor(
 		id: string,
-		rules: {
+		private rules: {
 			scoreLimit?: number;
 			timeLimitMs?: number;
 			fillTarget?: number;
@@ -1019,9 +1034,9 @@ export class GameRoom {
 		} = {},
 	) {
 		this.id = id;
-		this.mode = rules.mode ?? "ffa";
+		this.createdMode = rules.mode ?? "ffa";
 		this.phase = rules.waitingRoom === true ? "waiting" : "live";
-		this.autoBalance = this.mode !== "ffa" && Boolean(rules.autoBalance);
+		this.autoBalance = this.createdMode !== "ffa" && Boolean(rules.autoBalance);
 		this.probe = Boolean(rules.probe);
 		this.passwordHash =
 			rules.password === undefined || rules.password === null
@@ -1029,9 +1044,89 @@ export class GameRoom {
 				: hashPassword(rules.password);
 		// A passworded room is unlisted whether its creator said so or not.
 		this.unlisted = Boolean(rules.unlisted) || this.passwordHash !== null;
-		// Kept even in a free-for-all: the waiting room lets the host switch to a
-		// team mode, and the countdown they configured should survive the trip.
-		this.freezeTimeMs = Math.max(0, rules.freezeTimeMs ?? ROUND_FREEZE_MS);
+		this.fillTarget = Math.max(0, Math.min(rules.fillTarget ?? 0, MAX_PLAYERS));
+		this.botHero = isHeroId(rules.botHero) ? rules.botHero : null;
+		this.startUltCharge = Math.max(
+			0,
+			Math.min(rules.startUltCharge ?? 0, ULT_MAX_CAP),
+		);
+		this.applyMatch(this.createdMode, rules.map ?? null, rules.screens ?? 1);
+		// Training rooms never read this; every other room can change its match.
+		this.next = this.nextFromHere();
+		// The room is filmed from the moment it exists. Nothing here is optional or
+		// opt-in: a highlight cannot be recorded retroactively, so the buffer has to
+		// already be running when the moment worth keeping happens.
+		this.potg = new PotgRecorder(
+			() => ({
+				roomId: this.id,
+				hz: BROADCAST_HZ,
+				screens: this.world.screens,
+			}),
+			(id) => this.players.get(id)?.team ?? null,
+		);
+	}
+
+	/** The mode the room was created in: the one its own limits were written for. */
+	private createdMode: MatchMode;
+
+	/** A fresh queue whose "same again" is what the room plays right now. */
+	private nextFromHere(): NextMatch {
+		const options = playableMatches(
+			mapLibrary(),
+			this.map,
+			this.classicScreens(),
+		);
+		return new NextMatch(
+			options,
+			currentMatch(options, this.mode, this.map) ??
+				(options[0] as PlayableMatch),
+		);
+	}
+
+	/**
+	 * What the host settled on in the waiting room is what the room was created
+	 * with, as far as every later match is concerned.
+	 *
+	 * Without this the queue still says "same again" about the match the lobby
+	 * opened with, and starting would put the host's edits back.
+	 */
+	private adoptLobbyRules() {
+		this.createdMode = this.mode;
+		this.rules = {
+			...this.rules,
+			mode: this.mode,
+			map: this.map,
+			screens: this.world.screens,
+			scoreLimit: this.scoreLimit,
+			timeLimitMs: this.timeLimitMs,
+			freezeTimeMs: this.freezeTimeMs,
+			autoBalance: this.autoBalance,
+		};
+		this.next = this.nextFromHere();
+		this.nextDirty = true;
+	}
+
+	/**
+	 * Make this room play `mode` on `map` (or a generated arena).
+	 *
+	 * Everything a match's ruleset and geometry decide is set here and nowhere
+	 * else, so the first match and the ninth are built by the same code. Never
+	 * called while a match is live: `restartMatch` is the one caller after the
+	 * constructor. Before the first match the waiting room edits the same fields
+	 * (`applyRoomConfig`), and `adoptLobbyRules` hands them over.
+	 */
+	private applyMatch(
+		mode: MatchMode,
+		map: TilemapSpec | null,
+		screens: number,
+	) {
+		this.mode = mode;
+		// `?scoreLimit=` and `?timeLimit=` are counted in the created mode's units.
+		// Twenty-one frags must not become twenty-one team rounds.
+		const own = mode === this.createdMode;
+		// Kept even in a free-for-all: the waiting room and the next match can both
+		// move to a team mode, and the countdown should survive the trip.
+		this.freezeTimeMs = Math.max(0, this.rules.freezeTimeMs ?? ROUND_FREEZE_MS);
 		// The first round gets its countdown like every other one. Fighters seated
 		// while it runs inherit whatever is left of it, so a bot arriving three
 		// seconds in is planted for the remaining seven rather than walking around
@@ -1043,27 +1138,25 @@ export class GameRoom {
 		// other's default is how a TDM room silently became a twenty-one-round
 		// marathon.
 		this.scoreLimit =
-			rules.scoreLimit ??
+			(own ? this.rules.scoreLimit : undefined) ??
 			(this.mode === "tdm"
 				? TDM_SCORE_LIMIT
 				: this.mode === "5cp"
 					? CP_SCORE_LIMIT
 					: SCORE_LIMIT);
 		this.timeLimitMs =
-			rules.timeLimitMs ??
+			(own ? this.rules.timeLimitMs : undefined) ??
 			(this.mode === "5cp" ? CP_TIME_LIMIT_MS : TIME_LIMIT_MS);
-		this.fillTarget = Math.max(0, Math.min(rules.fillTarget ?? 0, MAX_PLAYERS));
-		this.botHero = isHeroId(rules.botHero) ? rules.botHero : null;
 		// The mode's map. Control points plays its own five-screen line; an
 		// authored map plays itself; every other room tiles the classic arena to
 		// the requested width.
-		this.map = this.mode === "5cp" ? null : (rules.map ?? null);
+		this.map = this.mode === "5cp" ? null : map;
 		this.world =
 			this.mode === "5cp"
 				? buildControlWorld()
 				: this.map
 					? worldFromTilemap(this.map)
-					: buildWorld(rules.screens ?? 1);
+					: buildWorld(screens);
 		// The line's supply. Only the control mode has packs, and the positions
 		// are the map's (`CONTROL_AMMO_PACKS`), so client and server cannot
 		// disagree about where one floats.
@@ -1081,33 +1174,91 @@ export class GameRoom {
 		// point's seconds are the room's, and the other four scale by their ratios
 		// so the shape of the ladder (last fastest, middle slowest) survives.
 		this.captureMs =
-			this.mode === "5cp" && rules.capTimeMs
+			this.mode === "5cp" && this.rules.capTimeMs
 				? CP_CAPTURE_MS.map((ms) =>
 						Math.max(
 							1,
-							Math.round((ms * rules.capTimeMs!) / (CP_CAPTURE_MS[2] ?? ms)),
+							Math.round(
+								(ms * this.rules.capTimeMs!) / (CP_CAPTURE_MS[2] ?? ms),
+							),
 						),
 					)
 				: [...CP_CAPTURE_MS];
-		this.startUltCharge = Math.max(
-			0,
-			Math.min(rules.startUltCharge ?? 0, ULT_MAX_CAP),
-		);
 		// The mode's ultimate economy: 5CP pays half of every source, so a full
 		// meter costs double there. Read by `grantUlt`, the one place charge is
 		// paid — a new source cannot forget it.
 		this.ultChargeRate = this.mode === "5cp" ? CP_ULT_CHARGE_MULTIPLIER : 1;
-		// The room is filmed from the moment it exists. Nothing here is optional or
-		// opt-in: a highlight cannot be recorded retroactively, so the buffer has to
-		// already be running when the moment worth keeping happens.
-		this.potg = new PotgRecorder(
-			() => ({
-				roomId: this.id,
-				hz: BROADCAST_HZ,
-				screens: this.world.screens,
-			}),
-			(id) => this.players.get(id)?.team ?? null,
+	}
+
+	/**
+	 * How wide the generated arena is in a free-for-all.
+	 *
+	 * The width a deathmatch room was created at. Any other room's width was its
+	 * mode's or its map's, not a request, so those fall back to one screen — bar
+	 * a team room asked for wider than its own floor.
+	 */
+	private classicScreens(): number {
+		const asked = this.rules.screens ?? 1;
+		if (this.map || this.mode === "5cp") return 1;
+		return this.mode === "tdm" && asked <= TDM_MIN_SCREENS ? 1 : asked;
+	}
+
+	/**
+	 * Start the next match's ruleset, if it is a different one.
+	 *
+	 * The players keep their seats, names, heroes and admin rights; only the
+	 * match around them changes. Sides carry over between the two team modes and
+	 * are dealt afresh, humans first, when a free-for-all becomes one.
+	 */
+	private changeMatch() {
+		const before = this.mode;
+		const to = this.next.settle();
+		this.nextDirty = true;
+		if (to.mode === before && to.map === null && this.map === null) return;
+		if (
+			to.mode === before &&
+			to.map !== null &&
+			this.map !== null &&
+			mapKey(to.map) === mapKey(this.map)
+		) {
+			return;
+		}
+		this.applyMatch(to.mode, to.map, to.screens);
+		// A side is a team mode's business; a room created balanced gets it back.
+		if (to.mode === "ffa") this.autoBalance = false;
+		else if (before === "ffa")
+			this.autoBalance = Boolean(this.rules.autoBalance);
+		if (to.mode === "ffa") {
+			for (const p of this.players.values()) p.team = null;
+		} else if (before === "ffa") {
+			const seats = [...this.players.values()];
+			for (const p of seats.filter((s) => s.channel !== null))
+				p.team = this.nextTeam();
+			for (const p of seats.filter((s) => s.channel === null))
+				p.team = this.nextTeam(true);
+		}
+		console.log(
+			`[MATCH] ${this.id}: now ${to.mode} on ${to.arena} (${this.world.screens} screens)`,
 		);
+		// Ahead of the reset, so a client has the new geometry before the first
+		// spawn in it. Reliable, but not ordered: `Match.onSeated` copes with
+		// losing that race.
+		for (const p of this.players.values()) {
+			p.channel?.emit("match", this.matchMessage(p.id), RELIABLE);
+		}
+		this.broadcastRoster();
+	}
+
+	/** The room as one client needs it to build its world. */
+	matchMessage(youId: string): MatchMessage {
+		return {
+			roomId: this.id,
+			playerCount: this.playerCount,
+			youId,
+			screens: this.world.screens,
+			mode: this.mode,
+			...(this.map ? { map: this.map } : {}),
+		};
 	}
 
 	/**
@@ -1130,11 +1281,11 @@ export class GameRoom {
 	 *
 	 * **5CP pays half** (`CP_ULT_CHARGE_MULTIPLIER`), so every ultimate in the
 	 * mode costs double; every other ruleset pays the spec's rates in full.
-	 * Fixed when the room is created, with the mode itself. It is deliberately
+	 * Set with the mode itself, in `applyMatch`. It is deliberately
 	 * *not* a cap change: the meter, its per-hero targets and the HUD all stay
 	 * where they are, and only the rate the meter fills moves.
 	 */
-	private ultChargeRate: number;
+	private ultChargeRate = 1;
 
 	get playerCount(): number {
 		return this.channelIds.length;
@@ -1240,8 +1391,16 @@ export class GameRoom {
 		if (this.phase !== "waiting") return false;
 		if (raw === null || typeof raw !== "object") return false;
 		const patch = raw as RoomConfigPatch;
-		const clampInt = (value: number, lo: number, hi: number, fallback: number) =>
-			Math.max(lo, Math.min(hi, Number.isFinite(value) ? Math.round(value) : fallback));
+		const clampInt = (
+			value: number,
+			lo: number,
+			hi: number,
+			fallback: number,
+		) =>
+			Math.max(
+				lo,
+				Math.min(hi, Number.isFinite(value) ? Math.round(value) : fallback),
+			);
 
 		let changed = false;
 
@@ -1253,7 +1412,12 @@ export class GameRoom {
 			}
 		}
 		if (typeof patch.timeLimitMs === "number") {
-			const next = clampInt(patch.timeLimitMs, 5_000, 3_600_000, this.timeLimitMs);
+			const next = clampInt(
+				patch.timeLimitMs,
+				5_000,
+				3_600_000,
+				this.timeLimitMs,
+			);
 			if (next !== this.timeLimitMs) {
 				this.timeLimitMs = next;
 				changed = true;
@@ -1267,7 +1431,12 @@ export class GameRoom {
 			}
 		}
 		if (typeof patch.startUltCharge === "number") {
-			const next = clampInt(patch.startUltCharge, 0, ULT_MAX_CAP, this.startUltCharge);
+			const next = clampInt(
+				patch.startUltCharge,
+				0,
+				ULT_MAX_CAP,
+				this.startUltCharge,
+			);
 			if (next !== this.startUltCharge) {
 				this.startUltCharge = next;
 				changed = true;
@@ -1314,11 +1483,17 @@ export class GameRoom {
 			nextScreens = mapScreens(nextMap);
 		} else {
 			if (typeof patch.screens === "number") {
-				nextScreens = clampInt(patch.screens, 1, MAX_SCREENS, this.world.screens);
+				nextScreens = clampInt(
+					patch.screens,
+					1,
+					MAX_SCREENS,
+					this.world.screens,
+				);
 			} else if (modeChanged && prevMode === "5cp") {
 				nextScreens = 1;
 			}
-			if (nextMode === "tdm") nextScreens = Math.max(nextScreens, TDM_MIN_SCREENS);
+			if (nextMode === "tdm")
+				nextScreens = Math.max(nextScreens, TDM_MIN_SCREENS);
 		}
 
 		const geometryChanged =
@@ -1351,8 +1526,7 @@ export class GameRoom {
 						? worldFromTilemap(this.map)
 						: buildWorld(nextScreens);
 			if (modeChanged) {
-				this.ultChargeRate =
-					this.mode === "5cp" ? CP_ULT_CHARGE_MULTIPLIER : 1;
+				this.ultChargeRate = this.mode === "5cp" ? CP_ULT_CHARGE_MULTIPLIER : 1;
 				this.ammoPacks =
 					this.mode === "5cp"
 						? CONTROL_AMMO_PACKS.map((spot, i) => ({
@@ -1384,7 +1558,12 @@ export class GameRoom {
 
 		if (typeof patch.bots === "number") {
 			const human = this.humanCount;
-			const wanted = clampInt(patch.bots, 0, MAX_PLAYERS - human, this.botCount);
+			const wanted = clampInt(
+				patch.bots,
+				0,
+				MAX_PLAYERS - human,
+				this.botCount,
+			);
 			const target = human + wanted;
 			if (target !== this.fillTarget || this.botCount !== wanted) {
 				this.fillTarget = target;
@@ -1433,6 +1612,7 @@ export class GameRoom {
 	/** The host started a waiting room: wipe the lobby's state and go live. */
 	private startMatchFromWaiting(byId: string) {
 		for (const p of this.players.values()) p.ready = false;
+		this.adoptLobbyRules();
 		console.log(
 			`[MATCH] ${this.id}: ${this.players.get(byId)?.name ?? byId} starts the match`,
 		);
@@ -1591,7 +1771,9 @@ export class GameRoom {
 							? 0
 							: 1
 						: counts[0] !== counts[1]
-							? (counts[0]! > counts[1]! ? 0 : 1)
+							? counts[0]! > counts[1]!
+								? 0
+								: 1
 							: null;
 				if (preferTeam !== null) {
 					const pBots = bots.filter((p) => p.team === preferTeam);
@@ -1799,6 +1981,7 @@ export class GameRoom {
 			this.admins.add(id);
 		}
 
+		this.nextDirty = true;
 		channel.join(this.id);
 		channel.userData = { roomId: this.id, hero: slot.hero };
 
@@ -1954,6 +2137,15 @@ export class GameRoom {
 			}
 		});
 
+		// What the room plays next: admins choose or open a ballot, anybody votes.
+		// `NextMatch` knows which is which.
+		channel.on("next-match", (data: unknown) => {
+			if (this.isTrainingRoom || !this.players.has(id)) return;
+			const req = parseNextMatchRequest(data);
+			if (req && this.next.handle(req, id, this.isAdmin(id)))
+				this.nextDirty = true;
+		});
+
 		// Admin delegation: only the creator may grant or revoke.
 		channel.on("admin", (data: unknown) => {
 			if (id !== this.creatorId) return;
@@ -2025,8 +2217,7 @@ export class GameRoom {
 			this.mode !== "ffa"
 				? [...bots].sort((a, b) => {
 						if (this.autoBalance) {
-							const bDiff =
-								botCountFor(b.team ?? 0) - botCountFor(a.team ?? 0);
+							const bDiff = botCountFor(b.team ?? 0) - botCountFor(a.team ?? 0);
 							if (bDiff !== 0) return bDiff;
 						}
 						return (counts[b.team ?? 0] ?? 0) - (counts[a.team ?? 0] ?? 0);
@@ -2526,6 +2717,8 @@ export class GameRoom {
 		// passes the crown to the next human so the room never ends up admin-less.
 		const wasCreator = id === this.creatorId;
 		this.admins.delete(id);
+		this.next.drop(id);
+		if (player?.channel) this.nextDirty = true;
 		if (wasCreator) {
 			this.creatorId = null;
 			for (const p of this.players.values()) {
@@ -3370,6 +3563,7 @@ export class GameRoom {
 	}
 
 	private restartMatch() {
+		this.changeMatch();
 		for (const player of this.players.values()) {
 			player.kills = 0;
 			player.deaths = 0;
@@ -3399,16 +3593,14 @@ export class GameRoom {
 		this.teamScores = [0, 0];
 		this.roundNumber = 1;
 		this.roundResetTimer = -1;
-		this.roundFreezeMs = this.freezeTimeMs;
+		this.roundFreezeMs = this.mode === "ffa" ? 0 : this.freezeTimeMs;
 		this.lastRoundWinner = null;
 		this.winnerTeam = null;
 		// A new match starts on a fresh line, and the captures counter is a
 		// match's, not a room's.
-		if (this.mode === "5cp") {
-			this.controlCaptures = 0;
-			this.controlOvertime = false;
-			this.controlPoints = initialControlPoints();
-		}
+		this.controlCaptures = 0;
+		this.controlOvertime = false;
+		this.controlPoints = initialControlPoints();
 		// The reel belongs to the match that produced it. A new one starts with an
 		// empty buffer, or the first thirty seconds of it would be footage of a
 		// fight that is already on the scoreboard of nobody.
@@ -5798,7 +5990,19 @@ export class GameRoom {
 		}
 	}
 
+	/** Everybody's copy of the next-match decision, at most once a broadcast. */
+	private flushNextMatch() {
+		if (!this.nextDirty) return;
+		this.nextDirty = false;
+		if (this.isTrainingRoom) return;
+		const voters = this.humanCount;
+		for (const p of this.players.values()) {
+			p.channel?.emit("next-match", this.next.stateFor(p.id, voters), RELIABLE);
+		}
+	}
+
 	private broadcastState() {
+		this.flushNextMatch();
 		// Alongside the snapshot rather than on its own clock, and only when
 		// something in it changed — a training room is an ordinary match, and its
 		// extra channel should not run hotter than the state it annotates.

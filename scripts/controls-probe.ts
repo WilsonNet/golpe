@@ -99,6 +99,7 @@ async function jumpRise(page: Page, code: string) {
 async function openControls(page: Page) {
 	await page.keyboard.press("Escape");
 	await page.locator(".gd-menu-card").waitFor({ timeout: 3000 });
+	await page.getByRole("button", { name: "Settings", exact: true }).click();
 	await page.getByRole("button", { name: "Controls" }).click();
 	await page.locator(".gd-bind-table").waitFor({ timeout: 3000 });
 }

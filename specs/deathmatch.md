@@ -179,6 +179,9 @@ A human types a name before their client connects, and it is remembered in
   is over and its last reading is not worth carrying into the winner screen.
   Bots and the training dummy show `—`, not `0`: they have no channel, so they
   have no round trip to report.
+- **The podium is printed on the same riso bill as the Esc menu**, winner on the
+  sheet's one Sunflower slab, and carries the next match (or its ballot) above
+  the rest of the field so nobody has to scroll to vote.
 - **The ending is four beats, and the podium is the last one.** First: a few
   seconds of breathing — the arena holds the last moment, and nothing is said
   about it. Then the **victory card** (VICTORY or DEFEAT, who it belongs to,
@@ -218,14 +221,50 @@ mechanics in [netcode.md](netcode.md).
 | `/?scoreLimit=N&timeLimit=S` | Shortened rules. **Only when creating the room** |
 | `/?mode=tdm` | **Team deathmatch** instead — two sides, wipe-out rounds. See [team-deathmatch.md](team-deathmatch.md) |
 
-**Size and rules belong to whoever created the room.** A five-minute match is the
+**The first match's size and rules belong to whoever created the room.** A five-minute match is the
 right length to play and the wrong length to measure, so a probe can ask for a
 short one — but a latecomer must not be able to resize or shorten a match
 everybody else is already playing.
 
+## What the room plays next
+
+**A room outlives its match.** Changing mode or arena used to mean a new room,
+and a new room means losing the people in the old one. The room, its link, its
+seats, names, heroes and admins now stay; only the match around them changes.
+
+- **It changes between matches, never during one.** `GameRoom.applyMatch` runs in
+  `restartMatch`, before anybody is respawned. A latecomer still cannot reshape
+  a fight in progress, and neither can the host.
+- **The host decides who decides.** *Host picks* (the default): the host or an
+  admin queues a match. *Crowd votes*: they choose the ballot and every human
+  gets one vote, theirs to change until the next match starts.
+- **An impossible match is never offered.** The server lists what it can play:
+  deathmatch on every arena, team deathmatch on those at least three screens
+  wide, control points on its line. Clients name a key from that list, never a
+  map of their own.
+- **The ballot holds two to six** (`BALLOT_MIN`, `BALLOT_MAX`) and opens with
+  the current match plus one of each other mode, topped up to four. It stays
+  open through the match in the Esc menu and is put in front of everybody on
+  the podium. It never interrupts a fight.
+- **Most votes wins; a tie is drawn at random among the tied.** No votes at all
+  plays the same match again. A leaver's vote leaves with them. Bots do not vote.
+- **Limits belong to the mode they were written for.** `?scoreLimit=` and
+  `?timeLimit=` apply whenever the room is in the mode it was created in; any
+  other mode plays its own defaults.
+- **Sides carry over between the two team modes** and are dealt afresh, humans
+  first, when a free-for-all becomes one.
+- **The announcement is the `match` message a joiner gets**, sent again. It is
+  reliable but unordered against snapshots, so on arrival the client rebuilds
+  its arena and adopts the next snapshot outright. The address bar follows.
+
+The rules are `server/NextMatch.ts`; the server reads `maps/` itself
+(`server/MapLibrary.ts`), so the Docker image and the LAN pack both carry each
+`map.json`. Training rooms have no next match.
+
 ## Verification
 
 ```bash
+tsx scripts/next-match-probe.ts                        # a vote and a pick, same players
 node scripts/deathmatch-probe.ts                       # 31 bots, to a winner
 node scripts/deathmatch-probe.ts --scoreLimit=999 --timeLimit=20   # the clock
 ```
@@ -245,5 +284,6 @@ pass.
 - Kill feed, assists, streaks, or damage attribution shown to players.
 - Persistence: scores, names and rankings live only as long as the room.
 - Reconnection to a match in progress, and spectators.
-- Map rotation. A mode's map is the mode's — the classic arena, or the control
-  line — not a rotation.
+- Automatic map rotation. A room repeats its match until the host or a vote says
+  otherwise.
+- Ending a match early to start the next one.

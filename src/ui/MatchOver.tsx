@@ -12,13 +12,16 @@
  * of the table rather than being three more rows in it.
  */
 
+import type { CSSProperties } from "react";
 import { mvpOf, rankScores } from "../game/simulation/Deathmatch";
 import { TEAM_NAMES } from "../game/simulation/Teams";
 import { teamCss } from "../game/teamPalette";
 import { HUD_CSS } from "./hudStyles";
+import { MENU_CSS } from "./menuStyles";
+import { NextMatchFooter } from "./NextMatch";
 import { useEndgameCeremony } from "./PlayOfTheGame";
 import { ScoreTable } from "./Scoreboard";
-import { formatClock, useMatch, useMatchOver } from "./useMatch";
+import { useMatch, useMatchOver } from "./useMatch";
 
 const PLACE_LABEL = ["", "1ST", "2ND", "3RD"];
 
@@ -30,30 +33,15 @@ const PODIUM_SLOTS = [
 ] as const;
 
 /**
- * Widest name a podium card fits at its full size, in characters.
+ * The name's length, for the stylesheet.
  *
- * Derived rather than guessed, and deliberately conservative: the font is
- * monospace so a glyph is ~0.6em, and the narrowest card has ~147px of usable
- * width. Erring low costs a slightly smaller name; erring high wraps one
- * mid-word, which is what `HungryLla ma` was.
+ * Names run to sixteen characters and one that wraps mid-word reads as
+ * `HomelyHamste r`. CSS knows how wide the card is and React knows how long the
+ * string is, so the size is worked out from both. Shrinking beats truncating:
+ * the one screen a player remembers should not cut their name off.
  */
-const COMFORTABLE = 9;
-
-/**
- * Shrink a long name to fit its card.
- *
- * Names run to sixteen characters, so a full-length one at the podium's heading
- * size wrapped mid-word and read as `HomelyHamste r`. CSS cannot measure text,
- * but React knows the string — so the size comes from the length. Shrinking beats
- * truncating: the one screen a player remembers should not be where their name
- * gets cut off.
- */
-function nameStyle(place: number, name: string) {
-	const base = place === 1 ? 28 : 24;
-	if (name.length <= COMFORTABLE) return undefined;
-	const scaled = Math.max(base * 0.6, base * (COMFORTABLE / name.length));
-	return { fontSize: `${Math.round(scaled)}px` };
-}
+const nameLength = (name: string) =>
+	({ "--name-length": name.length }) as CSSProperties;
 
 export function MatchOver() {
 	const over = useMatchOver();
@@ -84,17 +72,25 @@ export function MatchOver() {
 	const mvp = mvpOf(standings) ?? podium[0];
 
 	return (
-		<div className="gd-veil">
+		<div className="gd-veil gm-skin">
 			<style>{HUD_CSS}</style>
-			<div className="gd-card" style={{ minWidth: "min(560px, 92vw)" }}>
+			<style>{MENU_CSS}</style>
+			<div className="gd-card gd-menu-card gd-podium-card">
 				{teamScores ? (
 					<>
-						<div
-							className="gd-team-banner"
-							style={{ color: team === null ? undefined : teamCss(team) }}
-						>
-							{team === null ? "DRAW" : `${TEAM_NAMES[team]} WIN`}
-						</div>
+						<h2 className="gd-title">
+							{team === null ? (
+								"Draw"
+							) : (
+								<>
+									<span
+										className="gd-team-swatch"
+										style={{ background: teamCss(team) }}
+									/>
+									{TEAM_NAMES[team]} win
+								</>
+							)}
+						</h2>
 						<div className="gd-team-final">
 							{TEAM_NAMES.map(
 								(name, i) => `${name} ${teamScores[i] ?? 0}`,
@@ -134,13 +130,10 @@ export function MatchOver() {
 							<div key={slot} className={`gd-place gd-place-${entry.place}`}>
 								<div className="gd-place-rank">
 									{PLACE_LABEL[entry.place] ?? `#${entry.place}`}
+									{entry.id === myId ? " · YOU" : ""}
 								</div>
-								<div
-									className="gd-place-name"
-									style={nameStyle(entry.place, entry.name)}
-								>
+								<div className="gd-place-name" style={nameLength(entry.name)}>
 									{entry.name}
-									{entry.id === myId ? " (you)" : ""}
 								</div>
 								<div className="gd-place-frags">
 									{entry.kills} frags · {entry.deaths} deaths
@@ -150,18 +143,14 @@ export function MatchOver() {
 					})}
 				</div>
 
+				<NextMatchFooter nextInMs={nextIn} />
+
 				{standings.length > 3 ? (
 					<>
 						<p className="gd-rest-head">The rest of the field</p>
 						<ScoreTable standings={standings} myId={myId} from={4} />
 					</>
 				) : null}
-
-				<div className="gd-next">
-					{nextIn > 0
-						? `Next match in ${formatClock(nextIn)}`
-						: "Next match starting…"}
-				</div>
 			</div>
 		</div>
 	);

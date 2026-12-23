@@ -2707,4 +2707,248 @@ ${RISO_VARS}
 		width: 100%;
 	}
 }
+
+/* A menu line that carries its answer on the right. */
+.gm-skin .gd-menu-list .gd-btn.gd-btn-valued {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 16px;
+}
+.gm-skin .gd-btn-value {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 650;
+	font-stretch: 100%;
+	letter-spacing: 0;
+	text-transform: none;
+	color: var(--gm-ink-soft);
+}
+/* A submenu has no main event: its first line is a line like the others. */
+.gm-skin .gd-menu-list.gd-menu-sublist .gd-btn:first-child {
+	margin: 14px 0 0;
+	padding: 9px 6px 8px;
+	border-top: 2px solid var(--gm-ink);
+	border-bottom: 2px solid var(--gm-ink);
+	font-size: 24px;
+	font-weight: 820;
+	font-stretch: 70%;
+	letter-spacing: 0;
+	background: linear-gradient(var(--gm-sun), var(--gm-sun)) left / 0 100% no-repeat;
+}
+.gm-skin .gd-menu-list.gd-menu-sublist .gd-btn:first-child:hover:not(:disabled),
+.gm-skin .gd-menu-list.gd-menu-sublist .gd-btn:first-child:focus-visible {
+	background-size: 100% 100%;
+	color: var(--gm-ink);
+}
+.gm-skin .gd-menu-list.gd-menu-sublist .gd-btn:nth-child(2) {
+	border-top: 0;
+}
+
+/* ---- next match: the picker and the ballot ---- */
+.gm-skin .gd-next-choice {
+	display: flex;
+	flex-wrap: wrap;
+	margin-top: 10px;
+}
+.gm-skin .gd-ballot {
+	margin-top: 10px;
+	border-top: 2px solid var(--gm-ink);
+}
+/* The row is its own bar: Sunflower inks it as far as its share of the room. */
+.gm-skin .gd-ballot-row {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	width: 100%;
+	min-height: 46px;
+	padding: 6px 10px;
+	border: 0;
+	border-bottom: 2px solid var(--gm-ink);
+	border-radius: 0;
+	background: linear-gradient(var(--gm-sun), var(--gm-sun)) left / 0 100% no-repeat;
+	color: var(--gm-ink);
+	font: 820 20px/1.1 var(--gm-wide);
+	font-stretch: 80%;
+	text-align: left;
+	cursor: pointer;
+	transition: background-size 0.35s var(--gm-ease), background-color 0.18s;
+}
+/* Only where there is a pointer to hover with: a tap leaves it stuck on. */
+@media (hover: hover) {
+	.gm-skin .gd-ballot-row:hover { background-color: var(--gm-paper); }
+}
+.gm-skin .gd-setting-head .gd-team-alive {
+	font-size: 14px;
+	letter-spacing: 0;
+	opacity: 1;
+	color: var(--gm-ink-soft);
+}
+.gm-skin .gd-ballot-name {
+	flex: 1;
+	min-width: 0;
+}
+.gm-skin .gd-ballot-mode {
+	margin-left: 10px;
+	font-size: 14px;
+	font-weight: 600;
+	font-stretch: 100%;
+}
+.gm-skin .gd-ballot-mine {
+	padding: 4px 8px 3px;
+	background: var(--gm-ink);
+	color: var(--gm-sun);
+	font-size: 12px;
+	font-weight: 800;
+	letter-spacing: 0.04em;
+}
+.gm-skin .gd-ballot-count {
+	min-width: 1.4em;
+	text-align: right;
+	font-weight: 900;
+	font-variant-numeric: tabular-nums;
+}
+
+/* ---- the podium, printed ---- */
+.gm-skin .gd-card.gd-podium-card {
+	width: min(720px, calc(100vw - 32px));
+	max-width: none;
+}
+.gm-skin .gd-podium-card .gd-podium {
+	gap: 0;
+	margin: 22px 0 0;
+	border-bottom: 2px solid var(--gm-ink);
+}
+.gm-skin .gd-podium-card .gd-place {
+	container-type: inline-size;
+	min-width: 0;
+	padding: 14px 12px 12px;
+	border: 2px solid var(--gm-ink);
+	border-bottom: 0;
+	border-radius: 0;
+	background: none;
+	color: var(--gm-ink);
+}
+.gm-skin .gd-podium-card .gd-place:first-child { border-right: 0; }
+.gm-skin .gd-podium-card .gd-place:last-child { border-left: 0; }
+.gm-skin .gd-podium-card .gd-place-1 {
+	padding: 26px 14px 30px;
+	background: var(--gm-sun);
+}
+.gm-skin .gd-podium-card .gd-place-2 { padding-bottom: 20px; }
+.gm-skin .gd-podium-card .gd-place-rank {
+	margin-bottom: 4px;
+	font-size: 15px;
+	font-weight: 800;
+	font-stretch: 75%;
+	letter-spacing: 0.04em;
+	opacity: 1;
+}
+.gm-skin .gd-podium-card .gd-place-name {
+	/* 1.35 is Archivo Black's advance, inverted: a name this many letters long
+	   fills the card at that size and never wraps. */
+	font-size: min(28px, calc(135cqi / max(var(--name-length), 4)));
+	white-space: nowrap;
+	font-family: var(--gm-wide);
+	font-weight: 900;
+	font-stretch: 100%;
+	line-height: 1.05;
+	color: var(--gm-ink);
+}
+.gm-skin .gd-podium-card .gd-place-frags {
+	font-size: 14px;
+	font-weight: 600;
+	opacity: 1;
+}
+.gm-skin .gd-podium-card .gd-team-final {
+	margin-bottom: 4px;
+	text-align: left;
+	font-weight: 700;
+	color: var(--gm-ink);
+	opacity: 1;
+}
+.gm-skin .gd-team-swatch {
+	display: inline-block;
+	width: 0.62em;
+	height: 0.62em;
+	margin-right: 0.28em;
+	border: 2px solid var(--gm-ink);
+}
+.gm-skin .gd-next {
+	margin: 22px 0 0;
+	text-align: left;
+	font-size: 16px;
+	opacity: 1;
+}
+.gm-skin .gd-next-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 16px;
+	font-size: 20px;
+	font-weight: 850;
+	font-stretch: 100%;
+	line-height: 1.15;
+}
+.gm-skin .gd-next-clock {
+	font-variant-numeric: tabular-nums;
+}
+.gm-skin .gd-podium-card .gd-rest-head {
+	margin: 24px 0 6px;
+	font-size: 16px;
+	font-weight: 800;
+	letter-spacing: 0;
+	text-transform: none;
+	color: var(--gm-ink);
+	opacity: 1;
+}
+.gm-skin .gd-podium-card .gd-table {
+	width: 100%;
+	font-size: 15px;
+	color: var(--gm-ink);
+}
+.gm-skin .gd-podium-card .gd-table th {
+	padding: 6px 8px;
+	border-bottom: 2px solid var(--gm-ink);
+	font-size: 13px;
+	font-weight: 750;
+	font-stretch: 80%;
+	letter-spacing: 0.02em;
+	text-transform: none;
+	color: var(--gm-ink-soft);
+	opacity: 1;
+}
+.gm-skin .gd-podium-card .gd-table td {
+	padding: 6px 8px;
+	border-bottom: 1px solid rgba(19, 34, 58, 0.35);
+	font-weight: 600;
+}
+.gm-skin .gd-podium-card .gd-table .gd-me td {
+	background: var(--gm-ink);
+	color: var(--gm-sun);
+}
+@media (max-width: 520px) {
+	.gm-skin .gd-card.gd-podium-card { padding: 34px 18px 22px; }
+	.gm-skin .gd-podium-card .gd-place { padding-inline: 5px; }
+	/* A third of a phone cannot hold a long name on one line at a size anybody
+	   can read, so here it goes condensed and wraps, at the bot marker first. */
+	.gm-skin .gd-podium-card .gd-place-name {
+		font-size: clamp(15px, calc(135cqi / max(var(--name-length), 4)), 24px);
+		font-stretch: 66%;
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+	/* Frags, deaths and damage fit; denies and blocked are on the Tab board. */
+	.gm-skin .gd-podium-card .gd-table :is(th, td):nth-last-child(-n + 2) {
+		display: none;
+	}
+	.gm-skin .gd-podium-card .gd-table :is(th, td) { padding-inline: 4px; }
+	.gm-skin .gd-ballot-mode { display: block; margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.gm-skin .gd-ballot-row { transition: none; }
+}
 `;

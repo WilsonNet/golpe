@@ -348,6 +348,16 @@ Beyond Heroes and Controls it now holds the live room panel:
   larger side when removing, so the room stays balanced. Only the creator and
   their admins may use these controls; everybody else sees them disabled but
   still readable.
+- **Next match** — what the room plays after this one, with the answer printed on
+  the menu line itself (*Same again*, *Crowd votes*, or the queued match). One
+  list of arenas grouped by mode does both host jobs: under *Host picks* one is
+  inked, under *Crowd votes* every inked one is on the ballot. Everybody else
+  sees the ballot to vote on, or the name of what is coming. Hidden where there
+  is no next match (training, the course, offline). See
+  [deathmatch.md](deathmatch.md).
+- **Settings** — Controls, Graphics and Sound, one door down. They are set once
+  and were three of the menu's nine lines; folding them is what paid for *Next
+  match*. The Esc menu holds eight lines at most, and never nests deeper.
 - **Admins** — the creator may promote any other human to admin (and demote
   them) from the player list. Admins persist until they leave; a leaving
   creator passes the crown to the next human so the room never ends up

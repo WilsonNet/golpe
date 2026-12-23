@@ -36,6 +36,7 @@ import type { TilemapSpec } from "../simulation/Tilemap";
 import { NEUTRAL, TINT, teamTint } from "../teamPalette";
 import type { TrainingConfigMsg, TrainingStateMsg } from "../training/types";
 import { ServerClock } from "./Interpolation";
+import type { NextMatchRequest } from "./nextMatch";
 import { type JoinOptions, OnlineManager } from "./OnlineManager";
 import {
 	PredictedPlayer,
@@ -566,6 +567,23 @@ export class OnlineSession {
 		this.manager.sendStartMatch();
 	}
 
+	requestNextMatch(request: NextMatchRequest) {
+		this.manager.sendNextMatch(request);
+	}
+
+	/**
+	 * The room moved to another arena under everybody.
+	 *
+	 * The announcement and the snapshots race, so until this lands the client was
+	 * predicting against the old colliders. Adopt the next snapshot outright
+	 * rather than gliding every fighter out of a wall that is no longer there.
+	 */
+	arenaChanged() {
+		this.smoother.reset();
+		for (const id of this.fighters.keys()) this.pendingTeleports.add(id);
+		this.pendingTeleports.add(this.manager.myId);
+	}
+
 	get roster(): RosterEntry[] {
 		return [...this.nameById.values()];
 	}
@@ -875,6 +893,7 @@ export class OnlineSession {
 					this.serverLink = msg;
 				},
 				onPings: (msg) => this.onPings(msg),
+				onNextMatch: (msg) => EventBus.emit("next-match", msg),
 				onConnectionLost: () => this.callbacks.onConnectionLost(),
 			},
 			join,

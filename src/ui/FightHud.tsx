@@ -592,7 +592,7 @@ export function FightHud({ training = false }: { training?: boolean }) {
 				{message}
 			</div>
 
-			<div className="vdh-hint">hold Tab for scores · Esc for controls</div>
+			<div className="vdh-hint">hold Tab for scores · Esc for menu</div>
 		</div>
 	);
 }

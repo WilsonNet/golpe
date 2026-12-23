@@ -391,7 +391,7 @@ export function createGameServer(options: GameServerOptions = {}): GameServer {
 		return map;
 	}
 
-	/** Create a room and register it. Its rules and size are fixed here, for good. */
+	/** Create a room and register it, with the rules and size of its first match. */
 	function createRoom(
 		id: string,
 		rules: {
@@ -439,19 +439,7 @@ export function createGameServer(options: GameServerOptions = {}): GameServer {
 		// Reliable: there is no second one. Lose it and the client never learns the id
 		// the server scores it under — so it reads somebody else's scoreboard row — and
 		// never puts the room in its address bar, so it cannot invite anybody.
-		channel.emit(
-			"match",
-			{
-				roomId: room.id,
-				playerCount: room.playerCount,
-				youId: String(channel.id),
-				screens: room.world.screens,
-				mode: room.mode,
-				...(room.map ? { map: room.map } : {}),
-				config: room.roomConfig(),
-			},
-			RELIABLE,
-		);
+		channel.emit("match", room.matchMessage(String(channel.id)), RELIABLE);
 	}
 
 	io.onConnection((channel) => {

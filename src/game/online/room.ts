@@ -11,6 +11,8 @@
  * is rewritten from what came back rather than from what was asked for.
  */
 
+import type { MatchMode } from "../simulation/Teams";
+
 const PARAM = "room";
 
 /** Same charset the server validates against, so a proposal is rarely rejected. */
@@ -73,6 +75,23 @@ export function showRoomInUrl(id: string) {
 	const url = new URL(window.location.href);
 	if (url.searchParams.get(PARAM) === id) return;
 	url.searchParams.set(PARAM, id);
+	window.history.replaceState(null, "", url.toString());
+}
+
+/**
+ * Keep the address bar true after the room changed its match.
+ *
+ * The room's id is the invitation and does not move. These are what a reload
+ * would *create* if the room had emptied in the meantime, so they follow the
+ * match being played, and the limits written for the old one go.
+ */
+export function showMatchInUrl(mode: MatchMode, mapId: string | null) {
+	const url = new URL(window.location.href);
+	url.searchParams.set("mode", mode);
+	if (mapId === null) url.searchParams.delete("map");
+	else url.searchParams.set("map", mapId);
+	for (const stale of ["screen", "scoreLimit", "timeLimit"])
+		url.searchParams.delete(stale);
 	window.history.replaceState(null, "", url.toString());
 }
 

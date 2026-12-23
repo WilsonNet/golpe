@@ -241,6 +241,7 @@ tsx scripts/deathmatch-probe.ts                  # 32 AI fighters to a winner (-
 tsx scripts/tdm-probe.ts                         # TDM wipe-out rounds (--ultCharge=100)
 tsx scripts/cp-probe.ts                          # 5CP captures, forward spawns, overtime
 tsx scripts/verify-modes.ts                      # smoke-check every mode
+tsx scripts/next-match-probe.ts                  # a vote and a host pick change the match, same players
 ```
 
 Full probe list (training, tutorial, ibiriki, aim, pad, deck, controls, menu,
@@ -283,7 +284,9 @@ LAN pack (`pnpm run lan:package`), asset/audio/map generators, and URL flags:
   throwing axes, Sunder, Rupture); `?mode=tdm`, `?mode=5cp`, `?screen=N`,
   `?bots=N`, `?fill=N`, `?ai=true` (skips name prompt), `?training=true`,
   `?tutorial=true`, `?mapmaker=true`, `?private=true`/`?password=`,
-  `?waiting=true` (opt-in lobby — `specs/waiting-room.md`). See `specs/`
+  `?waiting=true` (opt-in lobby — `specs/waiting-room.md`). A room changes mode
+  and map between matches (host pick or crowd vote): `GameRoom.applyMatch`, so
+  never cache `mode`/`map`/`world` across a match. See `specs/`
   linked in **Where to look**.
 - **Graphics & audio:** `?sky=off` and `?tiles=flat` are independent; theme
   panoramas fall back to procedural `ThemeSky`. Audio is MIDI-first

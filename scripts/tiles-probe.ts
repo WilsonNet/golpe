@@ -143,6 +143,7 @@ await page.screenshot({ path: `${SHOTS}/art-sky-off.png` });
 // The Graphics menu, the same path a player takes. Esc takes the keyboard,
 // not the simulation; the platform switch redraws only the arena.
 await page.keyboard.press("Escape");
+await page.getByRole("button", { name: "Settings", exact: true }).click();
 await page.getByRole("button", { name: "Graphics", exact: true }).click();
 await page.getByRole("button", { name: "Flat — competitive" }).click();
 await page.waitForTimeout(250);

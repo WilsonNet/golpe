@@ -115,7 +115,7 @@ more holes than the mode had fights to earn them in.
 
 The modifier is a **rate, not a cap**: the meter, the per-hero targets (the
 blossom's 65, Rupture's 150) and the HUD are untouched, and only the rate the
-meter fills moves. It is a property of the room, fixed at creation, and it is
+meter fills moves. It is a property of the match, set with its mode, and it is
 applied in one place — the server's charge grant — to every source the shared
 economy defines: damage, kills, blocked bullets and the passive. The practice
 floor `?ultCharge=N` is an absolute starting charge, not a payment, so a probe

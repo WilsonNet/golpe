@@ -250,13 +250,6 @@ export const HUD_CSS = `
 }
 /* The winning side's banner on the podium, above the individual places. The
    match was won by a team; the MVP is the footnote, not the headline. */
-.gd-team-banner {
-	text-align: center;
-	font-size: 26px;
-	font-weight: bold;
-	letter-spacing: 0.14em;
-	margin-bottom: 4px;
-}
 .gd-team-final {
 	text-align: center;
 	font-size: 15px;

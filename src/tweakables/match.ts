@@ -130,3 +130,14 @@ export const ROUND_RESET_DELAY_MS = 5000;
  * quietly hand the match to the timer.
  */
 export const ROUND_FREEZE_MS = 4000;
+
+/**
+ * The next-match ballot. A vote needs two answers; past six rows it stops being
+ * a glance on a podium that is only up for a few seconds. Four is what a host
+ * gets before touching anything.
+ */
+export const BALLOT_MIN = 2;
+
+export const BALLOT_MAX = 6;
+
+export const BALLOT_DEFAULT = 4;

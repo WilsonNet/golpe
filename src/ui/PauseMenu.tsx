@@ -31,6 +31,7 @@ import { HeroSelect } from "./HeroSelect";
 import { HUD_CSS } from "./hudStyles";
 import { MoveList } from "./MoveList";
 import { MENU_CSS } from "./menuStyles";
+import { NextMatchView, nextMatchSummary, useNextMatch } from "./NextMatch";
 import { SoundMixer } from "./SoundMixer";
 import {
 	copyText,
@@ -47,6 +48,8 @@ type View =
 	| "heroes"
 	| "room"
 	| "moves"
+	| "next"
+	| "settings"
 	| "sound";
 
 export function PauseMenu({
@@ -74,6 +77,7 @@ export function PauseMenu({
 	// the 20Hz snapshot stream just to draw one name.
 	const [storedHero] = useState(() => readStoredHero());
 	const liveHero = useLocalHero(storedHero);
+	const roster = useRoster();
 	const wasOpen = useRef(false);
 
 	// A dialog that does not take focus leaves a keyboard player tabbing into the
@@ -192,9 +196,8 @@ export function PauseMenu({
 						onResume={() => setOpen(false)}
 						onHeroes={() => setView("heroes")}
 						onMoves={() => setView("moves")}
-						onControls={() => setView("controls")}
-						onGraphics={() => setView("graphics")}
-						onSound={() => setView("sound")}
+						onSettings={() => setView("settings")}
+						onNext={() => setView("next")}
 						onRoom={() => setView("room")}
 						onExit={onExitToMenu}
 						confirmExit={confirmExit}
@@ -203,6 +206,42 @@ export function PauseMenu({
 					/>
 				) : view === "moves" ? (
 					<MoveList hero={liveHero} onClose={() => setView("menu")} />
+				) : view === "next" ? (
+					<NextMatchView roster={roster} onBack={() => setView("menu")} />
+				) : view === "settings" ? (
+					<>
+						<h2 className="gd-title">Settings</h2>
+						<div className="gd-menu-list gd-menu-sublist">
+							<button
+								className="gd-btn"
+								type="button"
+								onClick={() => setView("controls")}
+							>
+								Controls
+							</button>
+							<button
+								className="gd-btn"
+								type="button"
+								onClick={() => setView("graphics")}
+							>
+								Graphics
+							</button>
+							<button
+								className="gd-btn"
+								type="button"
+								onClick={() => setView("sound")}
+							>
+								Sound
+							</button>
+						</div>
+						<button
+							className="gd-btn"
+							type="button"
+							onClick={() => setView("menu")}
+						>
+							Back
+						</button>
+					</>
 				) : view === "sound" ? (
 					<>
 						<h2 className="gd-title">Sound</h2>
@@ -213,7 +252,7 @@ export function PauseMenu({
 						<button
 							className="gd-btn"
 							type="button"
-							onClick={() => setView("menu")}
+							onClick={() => setView("settings")}
 						>
 							Back
 						</button>
@@ -225,7 +264,7 @@ export function PauseMenu({
 							Visual comfort. Sky and platform choices apply immediately in a
 							match.
 						</p>
-						<GraphicsSettings onClose={() => setView("menu")} />
+						<GraphicsSettings onClose={() => setView("settings")} />
 					</>
 				) : view === "heroes" ? (
 					<>
@@ -257,7 +296,7 @@ export function PauseMenu({
 				) : (
 					<>
 						<h2 className="gd-title">Controls</h2>
-						<ControlsDialog onClose={() => setView("menu")} />
+						<ControlsDialog onClose={() => setView("settings")} />
 					</>
 				)}
 			</div>
@@ -269,9 +308,8 @@ function MainMenuView({
 	onResume,
 	onHeroes,
 	onMoves,
-	onControls,
-	onGraphics,
-	onSound,
+	onSettings,
+	onNext,
 	onRoom,
 	onExit,
 	confirmExit,
@@ -281,9 +319,8 @@ function MainMenuView({
 	onResume: () => void;
 	onHeroes: () => void;
 	onMoves: () => void;
-	onControls: () => void;
-	onGraphics: () => void;
-	onSound: () => void;
+	onSettings: () => void;
+	onNext: () => void;
 	onRoom: () => void;
 	onExit: () => void;
 	confirmExit: boolean;
@@ -294,6 +331,8 @@ function MainMenuView({
 	const isTdm = match !== null && match.status.mode !== "ffa";
 	const roomId = useRoomId();
 	const [inviteNote, setInviteNote] = useState("");
+	// Null in the rooms that have no next match: practice, the course, offline.
+	const next = useNextMatch();
 
 	const copyInvite = async () => {
 		const ok = await copyText(roomLink(roomId));
@@ -343,14 +382,18 @@ function MainMenuView({
 				<button className="gd-btn" type="button" onClick={onRoom}>
 					{isTdm ? "Teams & Bots" : "Room & Bots"}
 				</button>
-				<button className="gd-btn" type="button" onClick={onControls}>
-					Controls
-				</button>
-				<button className="gd-btn" type="button" onClick={onGraphics}>
-					Graphics
-				</button>
-				<button className="gd-btn" type="button" onClick={onSound}>
-					Sound
+				{next ? (
+					<button
+						className="gd-btn gd-btn-valued"
+						type="button"
+						onClick={onNext}
+					>
+						Next match
+						<span className="gd-btn-value">{nextMatchSummary(next)}</span>
+					</button>
+				) : null}
+				<button className="gd-btn" type="button" onClick={onSettings}>
+					Settings
 				</button>
 				{confirmExit ? (
 					<>
@@ -680,7 +723,7 @@ function RoomView({ onBack }: { onBack: () => void }) {
 					style={{ borderBottom: "none", paddingBottom: 0 }}
 				>
 					<div className="gd-setting-head">
-						<span>Admins — bots &amp; auto-balance</span>
+						<span>Admins — bots, auto-balance &amp; next match</span>
 						<span className="gd-team-alive">creator can promote/demote</span>
 					</div>
 					<div

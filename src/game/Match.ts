@@ -66,6 +66,7 @@ import { Input } from "./input/Input";
 import { inputSettings } from "./input/Scheme";
 import { resolveMap } from "./maps/library";
 import { parseLaunchParams } from "./online/launch";
+import type { NextMatchRequest } from "./online/nextMatch";
 import { OnlineSession } from "./online/OnlineSession";
 import { consumePendingPassword } from "./online/passwordStore";
 import {
@@ -74,7 +75,7 @@ import {
 	resolveGameEndpoint,
 	signallingUrlFor,
 } from "./online/regions";
-import { requestedRoomId, showRoomInUrl } from "./online/room";
+import { requestedRoomId, showMatchInUrl, showRoomInUrl } from "./online/room";
 import {
 	GAME_SERVER_PORT,
 	type KillCause,
@@ -328,6 +329,8 @@ export class Match {
 	 * authored map — so the seat correction keys on this.
 	 */
 	private arenaKey = "classic";
+	/** The server has seated this client at least once. */
+	private seated = false;
 	/**
 	 * The authored map this client asked for (`?map=`), resolved to a spec.
 	 * Sent in the join; the server's sanitised copy is what is then played.
@@ -877,8 +880,7 @@ export class Match {
 			if (entity.fighter.local) continue;
 			const hp = entity.fighter.hp;
 			if (hp <= 0) continue;
-			const fraction =
-				entity.fighter.maxHp > 0 ? hp / entity.fighter.maxHp : 0;
+			const fraction = entity.fighter.maxHp > 0 ? hp / entity.fighter.maxHp : 0;
 			if (fraction > BERSERK_FRACTION) continue;
 			if (!hostile(this.local.fighter.team, entity.fighter.team)) continue;
 			const at = entity.renderPos ?? entity.body;
@@ -1097,6 +1099,9 @@ export class Match {
 			if (team !== 0 && team !== 1 && team !== null && team !== undefined)
 				return;
 			this.online?.requestBotRemove((team as TeamId | null) ?? null);
+		}) as never);
+		EventBus.on("next-match-request", ((request: NextMatchRequest) => {
+			this.online?.requestNextMatch(request);
 		}) as never);
 		EventBus.on("admin-toggle", ((data: unknown) => {
 			const m = data as { targetId?: unknown; admin?: unknown } | null;
@@ -1591,6 +1596,10 @@ export class Match {
 					if (this.victoryWindowOver) this.beginPendingPotg();
 				},
 				onSeated: (roomId, screens, mode, map) => {
+					// The same message again means the room moved on to a different
+					// match with everybody still in it.
+					const moved = this.seated;
+					this.seated = true;
 					// The room decides the mode as it decides the id and the size. A
 					// client that joined a team room by link learns it here.
 					this.mode = mode;
@@ -1598,6 +1607,10 @@ export class Match {
 					// than the proposal. They agree unless the proposal was malformed.
 					this.roomId = roomId;
 					this.applyRoomGeometry(mode, screens, map);
+					if (moved) {
+						this.onMatchChanged(mode, map);
+						return;
+					}
 					if (!this.trainingMode) {
 						showRoomInUrl(roomId);
 						EventBus.emit("room-id", roomId);
@@ -1731,6 +1744,18 @@ export class Match {
 			this.localBrain = new EnemyBrain(fightConfig(), this.arena, this.hero);
 			console.log("[AI-ONLINE] AI brain created for local player");
 		}
+	}
+
+	/** The room kept its players and changed what they are playing. */
+	private onMatchChanged(mode: MatchMode, map: TilemapSpec | null) {
+		this.online?.arenaChanged();
+		this.diagnostics.markRoundReset();
+		// The brain reads the arena it was built for.
+		if (this.aiMode && this.localBrain) {
+			this.localBrain = new EnemyBrain(fightConfig(), this.arena, this.hero);
+		}
+		const id = map?.meta?.id ?? null;
+		showMatchInUrl(mode, resolveMap(id) ? id : null);
 	}
 
 	/** A fighter appeared in a snapshot. Give it something to be drawn with. */
