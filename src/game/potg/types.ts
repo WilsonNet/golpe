@@ -200,6 +200,7 @@ export const POTG_EVENT_KEYS = [
 	"blockedBullets",
 	"axeHits",
 	"ammoPickups",
+	"kills",
 ] as const;
 
 export type PotgEvents = Partial<

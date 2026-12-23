@@ -337,6 +337,9 @@ and the way out.
   Effects from the live room are not drawn while the reel runs.
 - **The arena is seen from the protagonist's side**: their traps are faded and
   their smoke is a haze. Nobody is concealed by smoke in a replay.
+- **The kill feed runs on the footage's frags**, top right, with the names, sides
+  and heroes of that moment. It opens empty: the match's own rows are not
+  carried in, and the rest of the fight HUD stays hidden.
 - **One effects path.** `Match.drawEvents` plays the live match's one-shots and
   the footage's, so a spark cannot exist in only one of them.
 - **The podium waits.** `match-over` and the announcement arrive in the same

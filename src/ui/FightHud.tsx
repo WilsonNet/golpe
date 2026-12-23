@@ -481,10 +481,21 @@ export function FightHud({ training = false }: { training?: boolean }) {
 	// footage from a minute ago is not a HUD, it is a second fight the player
 	// cannot tell from the one being replayed — and the local fighter it
 	// describes is one of the people in the clip.
-	if (ceremony) return null;
+	//
+	// The kill feed stays: during the reel it carries the *footage's* frags. The
+	// keys differ, so it mounts empty on the way in and on the way out, and
+	// neither fight's rows are left standing over the other.
+	if (ceremony) {
+		return (
+			<div key="ceremony" className="vdh-hud vdh-hud-ceremony">
+				<style>{FIGHT_HUD_CSS}</style>
+				<KillFeed />
+			</div>
+		);
+	}
 
 	return (
-		<div className="vdh-hud">
+		<div key="fight" className="vdh-hud">
 			<style>{FIGHT_HUD_CSS}</style>
 			{hud ? <FighterPanel hud={hud} foe={false} training={training} /> : null}
 			{hud && duel ? <FighterPanel hud={hud} foe training={training} /> : null}

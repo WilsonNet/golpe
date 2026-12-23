@@ -136,6 +136,16 @@ export const TRAP_COLLIDE_R = 6;
 export const TRAP_RADIUS = 40;
 
 /**
+ * How long a planted mine takes to arm. Drawn, blinking, and harmless.
+ *
+ * Seeing the mine is the whole of its counterplay, and a canister that landed
+ * at somebody's feet used to root them on the next tick — before a 20Hz
+ * snapshot could draw a mine at all. Half a second is a reaction plus the link,
+ * and still far too short to stroll through a fight with a mine underfoot.
+ */
+export const TRAP_ARM_MS = 500;
+
+/**
  * How long a caught fighter is **rooted**. Three seconds: longer than a stun,
  * deliberately — the trap is a *delay* that attacks cannot shorten, and its
  * whole value is buying the trapper a window. A rooted fighter can still

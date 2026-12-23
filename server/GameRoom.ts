@@ -270,6 +270,7 @@ import {
 	singularityGrip,
 	smokeGrenadeEnd,
 	sweptThrustBox,
+	TRAP_ARM_MS,
 	TRAP_COLLIDE_R,
 	TRAP_DAMAGE,
 	type Trap,
@@ -280,6 +281,7 @@ import {
 	tickPlayer,
 	tickReload,
 	tickSmokeGrenade,
+	tickTrapArming,
 	tickTrapCanister,
 	trapCatches,
 	trapFor,
@@ -5452,7 +5454,7 @@ export class GameRoom {
 		// destruction) follows it — never the other way around, which would
 		// destroy a trap on the same tick it planted without ever locking
 		// anybody.
-		this.tickTraps();
+		this.tickTraps(dt);
 		this.tickTrapCanisters(dt);
 	}
 
@@ -5634,7 +5636,7 @@ export class GameRoom {
 	 * destroyed, the little bit of damage is dealt, and the caption is sent.
 	 * A trap is single-use, so springing removes it from the world.
 	 */
-	private tickTraps() {
+	private tickTraps(dt: number) {
 		if (this.traps.length === 0) return;
 		// Compact in place: a sprung trap is destroyed by not being kept.
 		let kept = 0;
@@ -5662,6 +5664,7 @@ export class GameRoom {
 				console.log(`[ITEM] trap ${trap.id} springs and is spent`);
 				continue;
 			}
+			tickTrapArming(trap, dt);
 			this.traps[kept++] = trap;
 		}
 		this.traps.length = kept;
@@ -5669,7 +5672,7 @@ export class GameRoom {
 
 	/**
 	 * Advance the trap canisters in flight. A canister that touches the floor
-	 * **plants**: it becomes an armed trap at its landing spot, carrying the
+	 * **plants**: it becomes a trap, arming at its landing spot, carrying the
 	 * thrower's side, and the flight is over. Compact in place, like the
 	 * grenades.
 	 */
@@ -5687,6 +5690,7 @@ export class GameRoom {
 					ownerTeam: c.ownerTeam,
 					x: c.x,
 					y: c.y + TRAP_COLLIDE_R,
+					armMs: TRAP_ARM_MS,
 				});
 				continue;
 			}

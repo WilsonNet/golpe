@@ -136,6 +136,22 @@ async function main() {
 	const page = await (await browser.newContext()).newPage();
 	const errors: string[] = [];
 	page.on("pageerror", (e) => errors.push(e.message));
+	// Every kill card the ceremony puts up, as the DOM saw it: "id" is the row.
+	await page.addInitScript(() => {
+		const cards: string[] = [];
+		Object.assign(window, { __killCards: cards });
+		new MutationObserver((records) => {
+			for (const node of records.flatMap((r) => [...r.addedNodes])) {
+				if (!(node instanceof HTMLElement)) continue;
+				if (!node.closest(".vdh-hud-ceremony")) continue;
+				const rows = node.matches(".vdh-kill-row")
+					? [node]
+					: [...node.querySelectorAll<HTMLElement>(".vdh-kill-row")];
+				if (!window.__potgState?.().active) continue;
+				for (const row of rows) cards.push(row.innerText.replace(/\s+/g, " "));
+			}
+		}).observe(document, { childList: true, subtree: true });
+	});
 	const room = randomUUID();
 	await page.goto(
 		`${BASE_URL}/?ai=true&room=${room}&bots=${FIGHTERS - 1}&mute=1&hero=${HEROES[0]}${probeQuery()}` +
@@ -170,6 +186,9 @@ async function main() {
 		if (seen && !live?.active) break;
 	}
 
+	const cards = await page.evaluate(
+		() => (window as unknown as { __killCards: string[] }).__killCards,
+	);
 	const failures: string[] = [];
 	const res = await fetch(`${SERVER_URL}/potg/${room}`).catch(() => null);
 	const packed: PackedClip | null = res?.ok ? await res.json() : null;
@@ -199,6 +218,13 @@ async function main() {
 		}
 		if (fidelity.recorded === 0) failures.push("a play with no effects in it");
 	}
+	const shownTo = trace.at(-1)?.clipMs ?? 0;
+	const frags = (clip?.frames.slice(1) ?? [])
+		.filter((f) => f.t <= shownTo)
+		.flatMap((f) => f.e?.kills ?? []).length;
+	if (cards.length !== frags) {
+		failures.push(`${cards.length} kill cards for ${frags} frags in the reel`);
+	}
 	if (errors.length > 0) failures.push(`page errors: ${errors[0]}`);
 
 	console.log(
@@ -221,6 +247,8 @@ async function main() {
 				cameraJudder: Number(judder.toFixed(2)),
 				worstPans: worstPans(trace),
 				fidelity,
+				frags,
+				cards,
 			},
 			null,
 			2,

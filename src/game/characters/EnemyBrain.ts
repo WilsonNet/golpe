@@ -772,7 +772,7 @@ export class EnemyBrain {
 			) {
 				output.aimAngle = Math.atan2(
 					input.playerY + PLAYER_HEIGHT - (input.selfY + PLAYER_HEIGHT / 2),
-					Math.max(1, input.playerX - input.selfX),
+					input.playerX - input.selfX,
 				);
 				output.item = true;
 				this.itemCooldownMs = TRAP_COOLDOWN_MS;

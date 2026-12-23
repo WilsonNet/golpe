@@ -33,6 +33,7 @@ function snapshot(hero: HeroId, melee: object[] = []): GameSnapshot {
 		blockedBullets: [],
 		axeHits: [],
 		ammoPickups: [],
+		kills: [],
 		melee,
 	} as unknown as GameSnapshot;
 }

@@ -80,6 +80,7 @@ import { requestedRoomId, showMatchInUrl, showRoomInUrl } from "./online/room";
 import {
 	GAME_SERVER_PORT,
 	type KillCause,
+	type KillEventMsg,
 	type MatchOverMsg,
 	type RoomConfigMsg,
 	type RoomConfigPatch,
@@ -1374,28 +1375,13 @@ export class Match {
 						// kills carry their own hit sounds and need no more.
 						sound.play("kill");
 					}
-					EventBus.emit(HUD_EVENTS.kill, {
-						killerId,
-						killer:
-							killerId === null
-								? "the arena"
-								: (this.online?.nameOf(killerId) ?? killerId),
-						victimId: event.victimId,
-						victim: this.online?.nameOf(event.victimId) ?? event.victimId,
-						cause: event.cause,
-						hero:
-							killerId === null
-								? null
-								: (this.online?.heroOf(killerId) ?? null),
-						killerTeam:
-							killerId === null
-								? null
-								: (this.online?.teamOf(killerId) ?? null),
-						victimTeam: this.online?.teamOf(event.victimId) ?? null,
-						mine:
-							killerId === this.online?.manager.myId ||
-							event.victimId === this.online?.manager.myId,
-					});
+					if (this.replaying) return;
+					const session = this.online;
+					this.showKill(event, (id) => ({
+						name: session?.nameOf(id) ?? id,
+						team: session?.teamOf(id) ?? null,
+						hero: session?.heroOf(id) ?? null,
+					}));
 				},
 				onExplosion: (event) => {
 					// The blast, and nothing else: the damage already travelled in
@@ -1867,6 +1853,15 @@ export class Match {
 				hidden: e.fighter.smokeHidden === true,
 				x: (e.renderPos ?? e.body).x,
 				y: (e.renderPos ?? e.body).y,
+			})),
+		});
+		window.__trapDebug = () => ({
+			...this.items.debugTraps(),
+			fighters: [...this.queries.drawnFighters].map((e) => ({
+				id: e.fighter.id,
+				rootMs: e.body.rootTimer,
+				x: e.body.x + PLAYER_WIDTH / 2,
+				y: e.body.y + PLAYER_HEIGHT,
 			})),
 		});
 		window.__gameState = () => ({
@@ -3117,6 +3112,31 @@ export class Match {
 		for (const p of e.ammoPickups ?? []) this.ammoPackFx.burst(p.x, p.y);
 	}
 
+	/** One row of the kill feed. `who` answers for the match or for the footage. */
+	private showKill(
+		{ killerId, victimId, cause }: KillEventMsg,
+		who: (id: string) => {
+			name: string;
+			team: TeamId | null;
+			hero: HeroId | null;
+		},
+	) {
+		const killer = killerId === null ? null : who(killerId);
+		const victim = who(victimId);
+		const myId = this.online?.manager.myId;
+		EventBus.emit(HUD_EVENTS.kill, {
+			killerId,
+			killer: killer?.name ?? "the arena",
+			victimId,
+			victim: victim.name,
+			cause,
+			hero: killer?.hero ?? null,
+			killerTeam: killer?.team ?? null,
+			victimTeam: victim.team,
+			mine: killerId === myId || victimId === myId,
+		});
+	}
+
 	/** The fighter entity the server knows as `serverId`, if this client draws one. */
 	private entityByServerId(serverId: string) {
 		for (const e of this.queries.fighters) {
@@ -3614,6 +3634,17 @@ export class Match {
 		}
 		for (const events of sample.events) {
 			this.drawEvents(events);
+			for (const kill of events.kills ?? []) {
+				// Named off the footage: the killer may have left, or changed hero.
+				this.showKill(kill, (id) => {
+					const f = sample.fighters.find((x) => x.member.id === id);
+					return {
+						name: f?.member.name ?? id,
+						team: f?.member.team ?? null,
+						hero: f?.hero ?? null,
+					};
+				});
+			}
 			this.potgFidelity.fired += countEvents(events);
 		}
 		if (sample.cast) this.showReplayCast(sample);

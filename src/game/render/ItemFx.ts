@@ -18,7 +18,7 @@
  * and the burst that accompanies the caption is the trap going off.
  */
 
-import { type Container, Graphics, Sprite } from "pixi.js";
+import { Container, Graphics, Sprite } from "pixi.js";
 import { PLAYER_HEIGHT, PLAYER_WIDTH, type World } from "../simulation/Arena";
 import {
 	HE_GRENADE_FUSE_MS,
@@ -45,6 +45,8 @@ const COLOR = {
 	ring: 0xffe0b3,
 	/** The trap's burst: its own teal, so a spring reads as *that* trap going. */
 	trap: 0x7ff0f4,
+	/** A hostile mine's light: its own pressure plate, lit. */
+	trapLamp: 0xff3b3b,
 	/**
 	 * The smoke's dark grey — the cloud's one tint, lightened for the ally
 	 * haze. Dark enough that a wall reads as a wall rather than a light fog,
@@ -140,23 +142,77 @@ interface CloudPuffs {
 	ring: Graphics | null;
 }
 
+/** A drawn mine: the body, and the light a hostile one carries. */
+type TrapSprite = Container & { lamp: Sprite; armMs: number };
+
+/** The lamp sits on the pressure plate, this far above the floor. */
+const TRAP_LAMP_HEIGHT = 12;
+const TRAP_ARMING_BLINK_MS = 125;
+const TRAP_LIVE_PULSE_MS = 900;
+
+/** Is `a` painted after `b`? Both live somewhere under one common layer. */
+function drawnOver(a: Container, b: Container): boolean {
+	const path = (node: Container) => {
+		const steps: number[] = [];
+		for (let n = node; n.parent; n = n.parent) {
+			steps.unshift(n.parent.getChildIndex(n));
+		}
+		return steps;
+	};
+	const [pa, pb] = [path(a), path(b)];
+	const fork = pa.findIndex((step, i) => step !== pb[i]);
+	return (pa[fork] ?? 0) > (pb[fork] ?? 0);
+}
+
 export class ItemFx {
 	private readonly particles: ParticleSystem;
 	private readonly heGrenades = new Map<number, HeFlight>();
 	private readonly trapFlights = new Map<number, TrapFlight>();
-	private readonly trapSprites = new Map<number, Sprite>();
+	private readonly trapSprites = new Map<number, TrapSprite>();
+	/** Smoke below, mines above: a cloud may hide a fighter, never a hazard. */
+	private readonly smokeLayer = new Container();
+	private readonly trapLayer = new Container();
+	private trapPulseMs = 0;
 	private readonly smokeFlights = new Map<number, SmokeFlight>();
 	private readonly smokeClouds = new Map<number, CloudPuffs>();
 	private readonly rings: BlastRing[] = [];
 
 	constructor(
 		/** Traps sit on the floor, under the fighters — see `Stage.field`. */
-		private readonly fieldLayer: Container,
+		fieldLayer: Container,
 		private readonly effectsLayer: Container,
 		private readonly world: World,
 		private readonly stage: Stage,
 	) {
 		this.particles = new ParticleSystem(effectsLayer);
+		fieldLayer.addChild(this.smokeLayer, this.trapLayer);
+	}
+
+	/**
+	 * What of the traps can be seen. `smothered` is a trap with a hostile
+	 * cloud's puffs drawn over it: on the floor, armed, and not on screen.
+	 */
+	debugTraps() {
+		return {
+			flights: [...this.trapFlights].map(([id, f]) => ({
+				id,
+				x: f.sprite.x,
+				y: f.sprite.y,
+			})),
+			traps: [...this.trapSprites].map(([id, s]) => ({
+				id,
+				x: s.x,
+				y: s.y,
+				alpha: s.alpha,
+				armMs: s.armMs,
+				smothered: [...this.smokeClouds.values()].some(
+					(c) =>
+						!c.friendly &&
+						Math.hypot(c.x - s.x, c.y - s.y) < SMOKE_RADIUS &&
+						c.sprites.some((puff) => drawnOver(puff, s)),
+				),
+			})),
+		};
 	}
 
 	/**
@@ -337,6 +393,7 @@ export class ItemFx {
 			y: number;
 			ownerId: string;
 			ownerTeam: TeamId | null;
+			armMs: number;
 		}[],
 		myId: string,
 		myTeam: TeamId | null,
@@ -346,17 +403,30 @@ export class ItemFx {
 			seen.add(trap.id);
 			let sprite = this.trapSprites.get(trap.id);
 			if (!sprite) {
-				sprite = new Sprite(tex(TEX.trap));
+				const mine = new Sprite(tex(TEX.trap));
 				// Bottom-anchored: the mine's flat base sits on the floor the trap
 				// was placed on, which is where the trigger test is.
-				sprite.anchor.set(0.5, 1);
-				this.fieldLayer.addChild(sprite);
+				mine.anchor.set(0.5, 1);
+				const lamp = new Sprite(tex(TEX.halo));
+				lamp.anchor.set(0.5);
+				lamp.position.y = -TRAP_LAMP_HEIGHT;
+				lamp.tint = COLOR.trapLamp;
+				lamp.blendMode = "add";
+				sprite = Object.assign(new Container(), { lamp, armMs: 0 });
+				sprite.addChild(lamp, mine);
+				this.trapLayer.addChild(sprite);
 				this.trapSprites.set(trap.id, sprite);
 			}
 			sprite.position.set(trap.x, trap.y);
 			const friendly =
 				trap.ownerId === myId || sameTeam(trap.ownerTeam, myTeam);
-			sprite.tint = 0xffffff;
+			// The mine is a dark thing on a dark deck, so a hostile one carries a
+			// light: a fast blink while it arms, a slow red breath once it is live.
+			sprite.armMs = trap.armMs;
+			sprite.lamp.visible = !friendly;
+			const period = trap.armMs > 0 ? TRAP_ARMING_BLINK_MS : TRAP_LIVE_PULSE_MS;
+			const wave = Math.sin((this.trapPulseMs / period) * Math.PI * 2);
+			sprite.lamp.alpha = 0.65 + 0.35 * wave;
 			// Friendly traps fade to a hint — your own and your team's are a
 			// "noted, no danger" rather than a live hazard. Enemy traps are
 			// full-strength; a sprung trap no longer exists to be drawn.
@@ -364,7 +434,7 @@ export class ItemFx {
 		}
 		for (const [id, sprite] of this.trapSprites) {
 			if (seen.has(id)) continue;
-			sprite.destroy();
+			sprite.destroy({ children: true });
 			this.trapSprites.delete(id);
 		}
 	}
@@ -568,7 +638,7 @@ export class ItemFx {
 			sprite.tint = COLOR.smoke;
 			// The puffs sit under the fighters — the concealment is drawn by
 			// hiding the fighters, not by painting over them.
-			this.fieldLayer.addChild(sprite);
+			this.smokeLayer.addChild(sprite);
 			sprite.position.set(x, y);
 			sprites.push(sprite);
 			// Seeded per puff and per cloud, so no two clouds jiggle the same
@@ -583,7 +653,7 @@ export class ItemFx {
 			.stroke({ width: 2, color: FRIENDLY_SMOKE_TINT, alpha: 1 });
 		ring.visible = false;
 		ring.position.set(x, y);
-		this.fieldLayer.addChild(ring);
+		this.smokeLayer.addChild(ring);
 		return {
 			sprites,
 			phases,
@@ -633,6 +703,7 @@ export class ItemFx {
 	}
 
 	update(dtMs: number) {
+		this.trapPulseMs += dtMs;
 		for (let i = this.rings.length - 1; i >= 0; i--) {
 			const r = this.rings[i];
 			if (!r) continue;
@@ -698,7 +769,9 @@ export class ItemFx {
 		this.trapFlights.clear();
 		for (const flight of this.smokeFlights.values()) flight.sprite.destroy();
 		this.smokeFlights.clear();
-		for (const sprite of this.trapSprites.values()) sprite.destroy();
+		for (const sprite of this.trapSprites.values()) {
+			sprite.destroy({ children: true });
+		}
 		this.trapSprites.clear();
 		for (const puffs of this.smokeClouds.values()) {
 			for (const sprite of puffs.sprites) sprite.destroy();

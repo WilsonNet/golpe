@@ -35,6 +35,7 @@ import {
 	smokeGrenadeEnd,
 	smokeHidesFrom,
 	smokeLobAngle,
+	TRAP_ARM_MS,
 	TRAP_COLLIDE_R,
 	TRAP_RADIUS,
 	TRAP_THROW_GRAVITY,
@@ -43,6 +44,7 @@ import {
 	type TrapCanisterState,
 	tickHeGrenade,
 	tickSmokeGrenade,
+	tickTrapArming,
 	tickTrapCanister,
 	trapCatches,
 	trapFor,
@@ -144,7 +146,7 @@ describe("the trap", () => {
 		y: number,
 		owner = "someone-else",
 		ownerTeam: TeamId | null = null,
-	): Trap => ({ id, ownerId: owner, ownerTeam, x, y });
+	): Trap => ({ id, ownerId: owner, ownerTeam, x, y, armMs: 0 });
 
 	/** The old placement: one step in front of a fighter standing at `x`. */
 	const inFrontOf = (
@@ -168,6 +170,18 @@ describe("the trap", () => {
 		// A jump-throw's upward fall carries too.
 		const falling = launchTrapCanister(3, "me", 400, 300, 0, 0, 250, null);
 		expect(falling.vy).toBeCloseTo(250);
+	});
+
+	it("catches nobody until it has armed, then does", () => {
+		const t = { ...trap(), armMs: TRAP_ARM_MS };
+		const caught = () => trapCatches(t, t.x - 16, t.y - 48);
+		for (let ms = 0; ms < TRAP_ARM_MS - 20; ms += 1000 / 60) {
+			expect(caught()).toBe(false);
+			tickTrapArming(t, 1 / 60);
+		}
+		for (let i = 0; i < 3; i++) tickTrapArming(t, 1 / 60);
+		expect(t.armMs).toBe(0);
+		expect(caught()).toBe(true);
 	});
 
 	it("arcs under gravity and plants an armed trap where it lands", () => {

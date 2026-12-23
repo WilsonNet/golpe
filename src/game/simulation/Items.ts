@@ -44,6 +44,7 @@ import {
 	SMOKE_RADIUS,
 	SMOKE_REST_VY,
 	SMOKE_RESTITUTION,
+	TRAP_ARM_MS,
 	TRAP_COLLIDE_R,
 	TRAP_DAMAGE,
 	TRAP_RADIUS,
@@ -81,6 +82,7 @@ export {
 	SMOKE_GRENADE_SPEED,
 	SMOKE_PUFF_SCALE,
 	SMOKE_RADIUS,
+	TRAP_ARM_MS,
 	TRAP_COLLIDE_R,
 	TRAP_DAMAGE,
 	TRAP_RADIUS,
@@ -214,7 +216,7 @@ export function heBlastDamage(distPx: number): number {
  * snapshot, the client predicts its effect through `tickPlayer`, and it is
  * **single-use** — nothing can destroy it before it springs, but the moment it
  * catches somebody it bursts into particles and is gone, exactly like a Dota
- * mine. A trap is either on the floor and armed or it no longer exists; there
+ * mine. A trap is on the floor, arming or armed, or it no longer exists; there
  * is no spent state to draw.
  *
  * The armed trap is the *second* act of the item: the first is the thrown
@@ -228,6 +230,16 @@ export interface Trap {
 	/** Centre, in world coordinates — not a body's top-left. */
 	x: number;
 	y: number;
+	/** ms until it can catch anybody. 0 is armed. See `TRAP_ARM_MS`. */
+	armMs: number;
+}
+
+/**
+ * Run a mine's fuse down. Called **after** the tick's catches on both sides, so
+ * the lock and its consequence always judge the same mine by the same number.
+ */
+export function tickTrapArming(t: { armMs: number }, dt: number) {
+	t.armMs = Math.max(0, t.armMs - dt * MS_PER_SECOND);
 }
 
 /**
@@ -370,12 +382,13 @@ function slideTrapOffEdge(
 }
 
 /**
- * Is this fighter's feet-centre inside the trap's trigger?
+ * Is this fighter's feet-centre inside the trigger of an armed trap?
  *
  * The same body-space conversion the singularity's grip does, so no caller has
  * to remember which space the trap centre lives in.
  */
 export function trapCatches(t: Trap, bodyX: number, bodyY: number): boolean {
+	if (t.armMs > 0) return false;
 	const dx = t.x - (bodyX + PLAYER_WIDTH / 2);
 	const dy = t.y - (bodyY + PLAYER_HEIGHT);
 	return dx * dx + dy * dy <= TRAP_RADIUS * TRAP_RADIUS;

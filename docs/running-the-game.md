@@ -496,6 +496,7 @@ node scripts/cp-probe.ts                        # five control points: captures,
 tsx scripts/menu-probe.ts                       # the root menu: every click a URL, boots a match
 node scripts/potg-probe.ts                      # play of the game — the only probe that reads past the final whistle
 node scripts/potg-fidelity-probe.ts             # ...and the reel is loyal: right heroes, every effect, no stutter
+node scripts/trap-probe.ts                      # no root ever comes from a mine that was not on screen first
 pnpm run diagnose                                  # offline + online, 8s each
 node scripts/verify-modes.ts                     # smoke-check every launch mode
 node scripts/probe-online.ts                     # raw console from one online client

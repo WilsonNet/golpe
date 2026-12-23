@@ -420,6 +420,23 @@ export interface SmokeDebugSnapshot {
 	fighters: { id: string; hidden: boolean; x: number; y: number }[];
 }
 
+/** What of the traps is on screen: a mine nobody can see is not counterplay. */
+export interface TrapDebugSnapshot {
+	flights: { id: number; x: number; y: number }[];
+	traps: {
+		id: number;
+		x: number;
+		y: number;
+		alpha: number;
+		/** 0 is armed. */
+		armMs: number;
+		/** Under a hostile cloud's puffs: there, and not visible. */
+		smothered: boolean;
+	}[];
+	/** Feet, in world pixels. */
+	fighters: { id: string; rootMs: number; x: number; y: number }[];
+}
+
 declare global {
 	interface Window {
 		/** Flip AI vs AI, same as pressing P. */
@@ -609,6 +626,8 @@ declare global {
 		 * `scripts/smoke-probe.ts` reads exactly this.
 		 */
 		__smokeDebug?: () => SmokeDebugSnapshot;
+		/** The traps as drawn, and who is rooted. `scripts/trap-probe.ts` reads it. */
+		__trapDebug?: () => TrapDebugSnapshot;
 		/**
 		 * The platform layer's last draw: Art/Flat, the map's object counts,
 		 * and whether the Waterfront tileset actually loaded.

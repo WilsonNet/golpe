@@ -574,7 +574,7 @@ async function main() {
 					overlay: !!document.querySelector(".gp-root"),
 					stats: !!document.querySelector(".gp-stats"),
 					podium: !!document.querySelector(".gd-veil"),
-					hud: !!document.querySelector(".vdh-hud"),
+					hud: !!document.querySelector(".vdh-hud:not(.vdh-hud-ceremony)"),
 				}))
 				.catch(() => null);
 			if (!seen) break;

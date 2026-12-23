@@ -281,7 +281,7 @@ pass.
 
 - Objectives other than control points: no flags, no bomb (see
   [control-points.md](control-points.md)).
-- Kill feed, assists, streaks, or damage attribution shown to players.
+- Assists, streaks, or damage attribution shown to players.
 - Persistence: scores, names and rankings live only as long as the room.
 - Reconnection to a match in progress, and spectators.
 - Automatic map rotation. A room repeats its match until the host or a vote says

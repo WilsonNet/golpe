@@ -227,6 +227,25 @@ describe("PotgReplay", () => {
 		expect(xs).toEqual([1, 2, 3]);
 	});
 
+	it("hands the footage's frags out once, for the kill feed", () => {
+		const kill = {
+			killerId: "a",
+			victimId: "b",
+			cause: "slash" as const,
+		};
+		const replay = new PotgReplay(
+			clip([
+				frame(0, player(100, 300)),
+				frame(50, player(100, 300), [], [], { e: { kills: [kill] } }),
+				frame(100, player(100, 300)),
+			]),
+		);
+		const kills = run(replay, Number.POSITIVE_INFINITY).flatMap((s) =>
+			s.events.flatMap((e) => e.kills ?? []),
+		);
+		expect(kills).toEqual([kill]);
+	});
+
 	it("plays an ultimate's freeze in real time, under one card", () => {
 		const frozen = {
 			w: { cinematic: { casterId: "a", remainingMs: 1000, totalMs: 1100 } },

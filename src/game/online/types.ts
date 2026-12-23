@@ -523,8 +523,7 @@ export interface AxeHitMsg {
  * it into `tickPlayer` for every fighter it predicts: a lost datagram must not
  * leave a client walking a fighter through a trap the server is locking it in.
  * A trap is single-use — the server removes it from the world the tick it
- * springs, so a trap that is in the list is armed, and one that is gone caught
- * somebody.
+ * springs, so one that is gone caught somebody.
  */
 export interface SnapshotTrap {
 	id: number;
@@ -534,6 +533,8 @@ export interface SnapshotTrap {
 	/** Centre, in world coordinates. */
 	x: number;
 	y: number;
+	/** ms until it arms, run down locally between snapshots. 0 is armed. */
+	armMs: number;
 }
 
 /** A trap canister in flight. Server-owned, like a bullet. */

@@ -40,6 +40,12 @@ export const FIGHT_HUD_CSS = `
 	box-sizing: border-box;
 }
 
+/* The feed over the reel: above the footage, under the ceremony's own cards, so
+   the curtain and the title cover it like the rest of the arena. */
+.vdh-hud-ceremony {
+	z-index: 43;
+}
+
 /* ---- the interrupt frame: the gold codex ----
    Only the message window wears this. A dark inked window, a gold frame, an
    inner hairline, L-shaped corner ornaments. */

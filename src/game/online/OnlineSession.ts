@@ -20,7 +20,7 @@ import {
 	type Standing,
 } from "../simulation/Deathmatch";
 import { type HeroId, kitFor } from "../simulation/Heroes";
-import { type Trap, trapFor } from "../simulation/Items";
+import { type Trap, tickTrapArming, trapFor } from "../simulation/Items";
 import {
 	type Blossom,
 	fieldFor,
@@ -1054,6 +1054,9 @@ export class OnlineSession {
 		for (const [id, fighter] of this.fighters) {
 			fighter.predict(dt, this.fieldOn(id), this.trapsOn(id));
 		}
+		// After everybody has moved, as on the server. The per-fighter lists hold
+		// these same objects, so arming one arms it in all of them.
+		for (const trap of this.latestTraps) tickTrapArming(trap, dt);
 	}
 
 	/**

@@ -118,10 +118,12 @@ import {
 	type SmokeCloud,
 	type SmokeGrenadeState,
 	smokeGrenadeEnd,
+	TRAP_ARM_MS,
 	type Trap,
 	type TrapCanisterState,
 	tickHeGrenade,
 	tickSmokeGrenade,
+	tickTrapArming,
 	tickTrapCanister,
 	trapCatches,
 	trapFor,
@@ -923,6 +925,7 @@ export class FighterStage {
 				ownerTeam: c.ownerTeam,
 				x: c.x,
 				y: c.y + TRAP_COLLIDE_R,
+				armMs: TRAP_ARM_MS,
 			});
 			return false;
 		});
@@ -1395,7 +1398,9 @@ export class FighterStage {
 				this.score.trapsSprung++;
 				this.hurt(d, TRAP_DAMAGE, trap.x, trap.y, 0x7ff0f4);
 			}
-			if (!sprung) this.traps[kept++] = trap;
+			if (sprung) continue;
+			tickTrapArming(trap, DT);
+			this.traps[kept++] = trap;
 		}
 		this.traps.length = kept;
 	}

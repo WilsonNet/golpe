@@ -16,7 +16,8 @@
  * fighters' teams already resolved — the feed owns only presentation: how long
  * a row lives, which icon the cause draws, which label it wears. Kills
  * one-shot through the snapshot like melee events, so a row can never claim a
- * frag the server did not award.
+ * frag the server did not award. During the Play of the Game the same event
+ * carries the footage's frags, as the clip recorded them.
  *
  * **The names wear their side.** In a team match each fighter's name is the
  * colour of *their* team — the same `teamCss` the scoreboard and the
@@ -58,6 +59,12 @@ function useKillFeed(): [KillEntry[], (id: number) => void] {
 				};
 				setEntries((prev) => [entry, ...prev].slice(0, KILL_FEED_KEEP));
 			}) as never),
+		[],
+	);
+	// The reel opens on an empty feed: the frag that ended the match is about to
+	// be announced again, by the footage of it.
+	useEffect(
+		() => EventBus.on("potg-begin", (() => setEntries([])) as never),
 		[],
 	);
 	const remove = (id: number) =>

@@ -68,8 +68,17 @@ seeing it is the whole of the counterplay, and an arc everyone can watch come
 down is a louder warning than a mine already sitting there — and
 **single-use**: nothing can destroy it before it springs, but the moment an
 enemy's feet cross its patch it **bursts into particles and is destroyed**,
-exactly like a Dota mine. A trap is either on the floor and armed or it no
+exactly like a Dota mine. A trap is on the floor, arming or armed, or it no
 longer exists.
+
+- **Nobody is ever rooted by a mine they could not have seen.** A planted mine
+  takes **500ms to arm** (`TRAP_ARM_MS`): on the floor, blinking, harmless to
+  walk over. Without it a canister thrown at somebody's feet rooted them on the
+  next tick, before any snapshot could draw a mine. `scripts/trap-probe.ts`
+  measures the warning behind every root in a full room.
+- **A hostile mine carries a red light**, a fast blink while it arms and a slow
+  pulse once it is live, because the body is a dark thing on a dark deck. Mines
+  are drawn **over** smoke: a cloud may hide a fighter, never a hazard.
 
 - **The throw takes the thrower's momentum.** The canister's launch velocity
   is the throw plus the fighter's own velocity at the press, so a dash-throw
@@ -189,8 +198,9 @@ costs a caption, never the consequence, which is already in the victim's state.
 
 Traps travel in the snapshot **in full, every snapshot** — like the singularity,
 because the client feeds them into `tickPlayer` for every fighter it predicts.
-A trap in the list is armed; the server removes one the tick it springs, so
-there is no spent state on the wire. Trap canisters in flight travel like HE
+Each carries `armMs`, run down by both sides between snapshots; at 0 it is armed.
+The server removes a trap the tick it springs, so there is no spent state on the
+wire. Trap canisters in flight travel like HE
 grenades — position + velocity, dead-reckoned by the client through the same
 `tickTrapCanister` the server runs, so the arc plants in exactly the place the
 server's does (the snapshot then shows the canister gone and an armed trap at
@@ -212,9 +222,6 @@ in one exchange.
 
 - More than three items. The registry (`ITEMS` in `simulation/Items.ts`) is the
   single place a fourth is added.
-- Items in the Play of the Game replay. The recorded frames do not carry the item
-  world state, so a replay draws no traps, grenades or smoke — the same scope
-  boundary the black hole's replay used to have.
 - Items in the `?offline=true` escape hatch. There is no server to own the
   charges, so there are no items.
 
