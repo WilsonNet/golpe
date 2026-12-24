@@ -536,6 +536,36 @@ function bake(renderer: Renderer, key: string, node: Container) {
 }
 
 /**
+ * Undo the alpha that `extract.canvas` leaves multiplied into the colour.
+ *
+ * The extracted pixels are premultiplied, and a `CanvasSource` multiplies them
+ * by alpha again on upload: white at 16% comes back as near-black at 16%. An
+ * opaque shape does not notice; a texture that is *all* soft alpha turns into
+ * soot, and no tint can make it pale again.
+ */
+export function unpremultiply(data: Uint8ClampedArray): void {
+	for (let p = 0; p < data.length; p += 4) {
+		const alpha = data[p + 3] ?? 0;
+		if (alpha === 0) continue;
+		for (let c = p; c < p + 3; c++) {
+			data[c] = Math.round(((data[c] ?? 0) * 255) / alpha);
+		}
+	}
+}
+
+/** `bake`, for a texture made of soft alpha whose colour has to survive it. */
+function bakeSoft(renderer: Renderer, key: string, node: Container) {
+	bake(renderer, key, node);
+	const canvas = tex(key).source.resource as HTMLCanvasElement;
+	const ctx = canvas.getContext("2d");
+	if (!ctx) return;
+	const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+	unpremultiply(image.data);
+	ctx.putImageData(image, 0, 0);
+	tex(key).source.update();
+}
+
+/**
  * Placeholder combat art, drawn in code.
  *
  * Deliberately crude: flat white primitives that read clearly at speed and are
@@ -926,7 +956,7 @@ function createItemTextures(renderer: Renderer): void {
 	// The cloud's building block: a soft radial haze, white so one tint
 	// controls it. Layers of this puff — scaled, rotated, drifting — are what
 	// make a cloud read as a cloud rather than a disc.
-	bake(renderer, TEX.smoke, createSmokePuffTexture());
+	bakeSoft(renderer, TEX.smoke, createSmokePuffTexture());
 }
 
 /**

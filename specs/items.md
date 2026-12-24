@@ -163,9 +163,11 @@ full kit; the rules here are the wire and the general item rules.
   nothing for the client to predict into `tickPlayer` — the cloud changes no
   simulation state — so this is pure world state for the renderer.
 - **Per-side drawing is the whole feature.** Your own and your teammates'
-  clouds are **pale, see-through mist** — a light haze with a thin ring on the
-  exact concealment radius, so you can fight out of your own cover and still
-  know where it ends. A hostile cloud is the full-strength dark wall, and draws
+  clouds are **pale, see-through mist** — a light haze with a thin two-tone
+  ring (white on a dark casing) on the concealment radius, so you can fight out
+  of your own cover and still know where it ends. **The ring must stand out on
+  every map's backdrop**, bright sky and snow included, where a pale haze alone
+  is faint; `scripts/smoke-probe.ts` measures both in pixels on all of them. A hostile cloud is the full-strength dark wall, and draws
   no ring. The side test is the one `sameTeam` predicate the trap's friendly-fade
   uses.
 - **Ally smoke hides the people inside.** A fighter in a cloud belonging to

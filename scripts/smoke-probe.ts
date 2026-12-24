@@ -15,12 +15,15 @@
  *      full-strength wall with no ring,
  *   4. the cloud conceals the fighter standing in it (owner self-ghost, enemy
  *      hidden from the viewer),
- *   5. the cloud expires on its 6.5s clock.
+ *   5. the cloud expires on its 6.5s clock,
+ *   6. **the owner's cloud shows in pixels on every map's backdrop**: the same
+ *      frame with and without the smoke, compared (`__smokeSnapshot`).
  *
  *   tsx scripts/smoke-probe.ts
  */
 import { randomUUID } from "node:crypto";
-import type { Page } from "playwright";
+import { mkdir, writeFile } from "node:fs/promises";
+import type { Browser, Page } from "playwright";
 import { SMOKE_RADIUS } from "../src/tweakables/items";
 import { gameServerUrl, launchBrowser } from "./browser";
 
@@ -111,6 +114,65 @@ async function throwItem(page: Page) {
 	});
 }
 
+/**
+ * Every backdrop a cloud is thrown in front of. Alpha and tint cannot say
+ * whether a pale haze shows: over a bright sky the same numbers draw nothing.
+ */
+const BACKDROPS = ["classic", "castle-keep", "frostpeak", "meadow-run"];
+const SHOTS = ".playwright-mcp/smoke";
+/** ΔE 20 is a clear colour step on a line; a see-through haze is held to less. */
+const MIN_RIM_P25 = 20;
+const MIN_HAZE_MEDIAN = 10;
+const MIN_WALL_MEDIAN = 25;
+
+/** Throw a smoke on one map and measure the owner's cloud in pixels. */
+async function checkBackdrop(browser: Browser, map: string) {
+	const page = await browser.newPage({
+		viewport: { width: 1280, height: 720 },
+	});
+	// A real room, not the training one: training ignores `map` and would
+	// measure the classic arena four times.
+	const arena = map === "classic" ? "screen=1" : `map=${map}`;
+	await page.goto(
+		`${BASE_URL}/?online=true&private=true&hero=jeffs&mute=1&${arena}&room=${randomUUID()}`,
+	);
+	await page.waitForFunction(() => !!window.__smokeSnapshot, {
+		timeout: 20000,
+	});
+	await page.evaluate(() => window.__setPlayerName?.("Smoke"));
+	await page.waitForFunction(() => window.__gameState?.().itemCharges === 2, {
+		timeout: 20000,
+	});
+	await page.waitForTimeout(1200);
+	const theme = await page.evaluate(() => window.__skyboxDebug?.()?.variant);
+	// Straight up, so it blooms over the fighter and stays on screen.
+	await page.mouse.move(640, 60);
+	await page.keyboard.down("KeyF");
+	await page.waitForTimeout(120);
+	await page.keyboard.up("KeyF");
+	await waitFor(page, (d) => d.clouds[0] ?? null, 2500);
+	// Past the bloom's burst: the standing cloud is what is measured.
+	await page.waitForTimeout(1800);
+	const snap = await page.evaluate(() => window.__smokeSnapshot!());
+	const c = snap?.contrast;
+	if (snap)
+		await writeFile(
+			`${SHOTS}/${map}.png`,
+			Buffer.from(snap.image.split(",")[1] ?? "", "base64"),
+		);
+	check(
+		!!c && !!snap?.friendly && c.rimP25 >= MIN_RIM_P25,
+		`${map} (${theme}): the owner's footprint line stands out`,
+		c ? `ΔE p25 ${c.rimP25.toFixed(1)} median ${c.rim.toFixed(1)}` : "none",
+	);
+	check(
+		!!c && c.haze >= MIN_HAZE_MEDIAN,
+		`${map} (${theme}): the owner's haze is on screen`,
+		c ? `ΔE median ${c.haze.toFixed(1)} p25 ${c.hazeP25.toFixed(1)}` : "none",
+	);
+	await page.close();
+}
+
 async function main() {
 	await assertServerUp();
 	const room = randomUUID();
@@ -197,7 +259,8 @@ async function main() {
 				own.ring ? `alpha ${own.ring.alpha.toFixed(2)}` : "no ring",
 			);
 			check(
-				!!own.ring && Math.abs(own.ring.radius - SMOKE_RADIUS) <= 2,
+				// The bounds include half the line's 5px casing.
+				!!own.ring && Math.abs(own.ring.radius - SMOKE_RADIUS) <= 3,
 				"the ring is the concealment radius",
 				`${own.ring?.radius} vs ${SMOKE_RADIUS}`,
 			);
@@ -268,6 +331,13 @@ async function main() {
 				hostile.ring ? `${hostile.ring.visible}` : "none",
 			);
 		}
+		await page.waitForTimeout(500);
+		const wall = await page.evaluate(() => window.__smokeSnapshot!());
+		check(
+			!!wall && !wall.friendly && (wall.contrast?.haze ?? 0) >= MIN_WALL_MEDIAN,
+			"the enemy's wall is heavy on screen",
+			`ΔE median ${wall?.contrast?.haze.toFixed(1) ?? "none"}`,
+		);
 		const dummyHidden = await waitFor(
 			page,
 			(d) =>
@@ -281,6 +351,10 @@ async function main() {
 			"no page errors",
 			errors.slice(0, 2).join(" | "),
 		);
+
+		await page.close();
+		await mkdir(SHOTS, { recursive: true });
+		await Promise.all(BACKDROPS.map((map) => checkBackdrop(browser, map)));
 	} finally {
 		await browser.close();
 	}

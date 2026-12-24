@@ -69,7 +69,7 @@ tsx scripts/potg-probe.ts                        # play of the game: reel, camer
 tsx scripts/potg-fidelity-probe.ts               # ...and is the footage loyal: heroes, effects, stutter
 tsx scripts/trap-probe.ts                        # every root came from a mine that was visible first
 tsx scripts/audio-probe.ts                       # sound loop: music latches, combat sfx fire, mixer persists
-tsx scripts/smoke-probe.ts                       # owner's smoke is readable: bloom, pale haze, footprint ring, enemy wall
+tsx scripts/smoke-probe.ts                       # owner's smoke is readable: bloom, pale haze, footprint ring, enemy wall, pixel contrast on every map
 tsx scripts/sky-probe.ts                         # Waterfront: loaded, animated, parallax, movers and loops
 tsx scripts/readability-probe.ts                 # fighter vs background: value, silhouette and detail
 tsx scripts/logo-probe.ts                        # wordmark badge: contrast, five letters, stroke, crispness

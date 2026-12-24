@@ -287,6 +287,69 @@ export function measureReadability(
 	};
 }
 
+/** How visible one smoke cloud is against the exact frame behind it. */
+export interface SmokeContrast {
+	/** Median and worst-quarter ΔE (CIE76) of the haze inside the radius. */
+	haze: number;
+	hazeP25: number;
+	/** The same, on the footprint line that marks the concealment radius. */
+	rim: number;
+	rimP25: number;
+}
+
+/** How far off the exact radius the rim is searched: the cloud breathes ±6%. */
+const RIM_SEARCH_PX = 16;
+const RIM_SAMPLES = 360;
+const HAZE_STEP_PX = 6;
+
+/**
+ * Compare a frame with its smoke to the same frame without it, for the cloud
+ * centred on `cx, cy` (buffer pixels). Null when none of it is on screen.
+ */
+export function measureSmoke(
+	withSmoke: PixelBuffer,
+	background: PixelBuffer,
+	cx: number,
+	cy: number,
+	radius: number,
+): SmokeContrast | null {
+	const { width: w, height: h } = withSmoke;
+	if (w !== background.width || h !== background.height) return null;
+	const stepAt = (x: number, y: number): number | null => {
+		const px = Math.round(x);
+		const py = Math.round(y);
+		if (px < 0 || py < 0 || px >= w || py >= h) return null;
+		const p = (py * w + px) * 4;
+		return deltaE(labAt(withSmoke.data, p), labAt(background.data, p));
+	};
+	const haze: number[] = [];
+	const inner = radius * 0.8;
+	for (let y = -inner; y <= inner; y += HAZE_STEP_PX) {
+		for (let x = -inner; x <= inner; x += HAZE_STEP_PX) {
+			if (Math.hypot(x, y) > inner) continue;
+			const d = stepAt(cx + x, cy + y);
+			if (d !== null) haze.push(d);
+		}
+	}
+	const rim: number[] = [];
+	for (let i = 0; i < RIM_SAMPLES; i++) {
+		const angle = (i / RIM_SAMPLES) * Math.PI * 2;
+		let best: number | null = null;
+		for (let r = radius - RIM_SEARCH_PX; r <= radius + RIM_SEARCH_PX; r++) {
+			const d = stepAt(cx + Math.cos(angle) * r, cy + Math.sin(angle) * r);
+			if (d !== null) best = Math.max(best ?? 0, d);
+		}
+		if (best !== null) rim.push(best);
+	}
+	if (!haze.length || !rim.length) return null;
+	return {
+		haze: median(haze),
+		hazeP25: quantile(haze, 0.25),
+		rim: median(rim),
+		rimP25: quantile(rim, 0.25),
+	};
+}
+
 interface Component {
 	pixels: number[];
 	x0: number;

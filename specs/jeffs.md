@@ -104,7 +104,8 @@ side that is looking at it.
   light fog — scaled so the visible smoke matches the zone it conceals.
 - **Allies see through it.** Your own smoke and every teammate's is drawn at a
   fraction of full opacity — a near-transparent haze that reads as "your
-  smoke" without hiding the fight behind it. The side a cloud belongs to is
+  smoke" without hiding the fight behind it, edged by a two-tone line that
+  shows on any backdrop. The side a cloud belongs to is
   the same `sameTeam` predicate the friendly-fade of traps uses.
 - **Enemies see a wall.** A hostile cloud is full-strength: layered, drifting
   puffs of dark grey that read as *something is in there* and hide exactly

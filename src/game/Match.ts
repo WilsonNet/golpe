@@ -17,11 +17,11 @@ const SPRITE_ANCHOR_CENTRE = 0.5;
  * code path.
  */
 
-import { Container, type Renderer, Sprite } from "pixi.js";
-import { SMOKE_REVEAL_MS } from "../tweakables/items.js";
+import { Container, Rectangle, type Renderer, Sprite } from "pixi.js";
+import { SMOKE_RADIUS, SMOKE_REVEAL_MS } from "../tweakables/items.js";
 import { BERSERK_FRACTION } from "../tweakables/passive.js";
 import { AXE_CHARGE_MS, pelletDamageAt } from "../tweakables/ranged.js";
-import type { PotgTraceRow } from "../types/global";
+import type { PotgTraceRow, SmokeSnapshot } from "../types/global";
 import { TutorialDirector, tutorialFor } from "./campaign";
 import { type AIConfig, randomBotConfig } from "./characters/AIConfig";
 import { EnemyBrain } from "./characters/EnemyBrain";
@@ -41,6 +41,7 @@ import {
 } from "./diagnostics/PhysicsDiagnostics";
 import {
 	measureReadability,
+	measureSmoke,
 	type ReadabilitySnapshot,
 } from "./diagnostics/Readability";
 import { EventBus } from "./EventBus";
@@ -3330,6 +3331,44 @@ export class Match {
 					},
 				];
 			}),
+		};
+	}
+
+	/**
+	 * The same frame with and without the smoke, and how far apart they are on
+	 * screen. The drawn alpha and tint cannot answer that: a pale haze is
+	 * readable over a dark deck and gone against a bright sky.
+	 * `scripts/smoke-probe.ts` is the caller.
+	 */
+	smokeSnapshot(renderer: Renderer): SmokeSnapshot | null {
+		const cloud = this.items.debugSmoke().clouds[0];
+		if (!cloud) return null;
+		const root = this.stage.root;
+		// A fixed frame, so both extracts share the screen's own coordinates.
+		const frame = new Rectangle(0, 0, this.view.width, this.view.height);
+		const capture = () =>
+			renderer.extract.canvas({
+				target: root,
+				frame,
+				resolution: 1,
+			}) as HTMLCanvasElement;
+		const shown = capture();
+		const hidden = this.items.withoutSmoke(capture);
+		const pixels = (c: HTMLCanvasElement) =>
+			c.getContext("2d")?.getImageData(0, 0, c.width, c.height);
+		const a = pixels(shown);
+		const b = pixels(hidden);
+		if (!a || !b) return null;
+		return {
+			friendly: cloud.friendly,
+			contrast: measureSmoke(
+				a,
+				b,
+				cloud.x - this.stage.cameraX,
+				cloud.y - this.stage.cameraY,
+				SMOKE_RADIUS,
+			),
+			image: shown.toDataURL("image/png"),
 		};
 	}
 

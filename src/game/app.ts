@@ -58,6 +58,7 @@ export async function startGame(parent: HTMLElement): Promise<GameHandle> {
 	// The readability probe's pair of renders. Installed with the game rather
 	// than reached through private state, like the physics diagnostic.
 	window.__readabilitySnapshot = () => match.readabilitySnapshot(app.renderer);
+	window.__smokeSnapshot = () => match.smokeSnapshot(app.renderer);
 
 	// The ticker hands over a Ticker, not a delta — `deltaMS` is real elapsed
 	// milliseconds, which is what the fixed-timestep accumulator needs. Using
@@ -72,6 +73,7 @@ export async function startGame(parent: HTMLElement): Promise<GameHandle> {
 		destroy: () => {
 			app.ticker.remove(tick);
 			delete window.__readabilitySnapshot;
+			delete window.__smokeSnapshot;
 			match.destroy();
 			app.destroy(true, { children: true });
 		},

@@ -14,7 +14,10 @@
 
 import type { TutorialApi } from "../game/campaign";
 import type { AIState } from "../game/characters/EnemyBrain";
-import type { ReadabilitySnapshot } from "../game/diagnostics/Readability";
+import type {
+	ReadabilitySnapshot,
+	SmokeContrast,
+} from "../game/diagnostics/Readability";
 import type { AimReport } from "../game/input/Aim";
 import type { AimScheme, DeckAssist, DeckSetting } from "../game/input/Scheme";
 import type { MapIssue } from "../game/maps/checks";
@@ -420,6 +423,13 @@ export interface SmokeDebugSnapshot {
 	fighters: { id: string; hidden: boolean; x: number; y: number }[];
 }
 
+/** One cloud, measured in pixels against the frame behind it. */
+export interface SmokeSnapshot {
+	friendly: boolean;
+	contrast: SmokeContrast | null;
+	image: string;
+}
+
 /** What of the traps is on screen: a mine nobody can see is not counterplay. */
 export interface TrapDebugSnapshot {
 	flights: { id: number; x: number; y: number }[];
@@ -626,6 +636,8 @@ declare global {
 		 * `scripts/smoke-probe.ts` reads exactly this.
 		 */
 		__smokeDebug?: () => SmokeDebugSnapshot;
+		/** The first cloud's on-screen contrast, from a with/without pair. */
+		__smokeSnapshot?: () => SmokeSnapshot | null;
 		/** The traps as drawn, and who is rooted. `scripts/trap-probe.ts` reads it. */
 		__trapDebug?: () => TrapDebugSnapshot;
 		/**

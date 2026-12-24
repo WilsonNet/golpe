@@ -66,7 +66,13 @@ const COLOR = {
  */
 const FRIENDLY_SMOKE_TINT = 0xdfe7ec;
 const FRIENDLY_SMOKE_ALPHA = 0.55;
-const FRIENDLY_RING_ALPHA = 0.22;
+/**
+ * The footprint line is two-tone, light on a dark casing: one of the two
+ * contrasts with any backdrop, where a pale line alone is gone against a
+ * bright sky or snow.
+ */
+const FRIENDLY_RING_ALPHA = 0.7;
+const FRIENDLY_RING_CASING = 0x1b2430;
 
 /** A grenade the client is running off its own clock, bounced like the server's. */
 interface HeFlight {
@@ -213,6 +219,16 @@ export class ItemFx {
 				),
 			})),
 		};
+	}
+
+	/** Run `draw` with the smoke clouds hidden — the "before" of a measured pair. */
+	withoutSmoke<T>(draw: () => T): T {
+		this.smokeLayer.visible = false;
+		try {
+			return draw();
+		} finally {
+			this.smokeLayer.visible = true;
+		}
 	}
 
 	/**
@@ -650,7 +666,9 @@ export class ItemFx {
 		// stops; the haze inside it is pale enough to fight through.
 		const ring = new Graphics()
 			.circle(0, 0, SMOKE_RADIUS)
-			.stroke({ width: 2, color: FRIENDLY_SMOKE_TINT, alpha: 1 });
+			.stroke({ width: 5, color: FRIENDLY_RING_CASING, alpha: 0.6 })
+			.circle(0, 0, SMOKE_RADIUS)
+			.stroke({ width: 2, color: 0xffffff, alpha: 1 });
 		ring.visible = false;
 		ring.position.set(x, y);
 		this.smokeLayer.addChild(ring);
