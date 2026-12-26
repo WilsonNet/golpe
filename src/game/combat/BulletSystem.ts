@@ -1,10 +1,7 @@
 import type { Container, Sprite, Texture } from "pixi.js";
-import {
-	DEGREES_PER_PI_RADIANS,
-	PELLET_ALPHA,
-	PELLET_SCALE,
-} from "../../tweakables/ranged.js";
+import { DEGREES_PER_PI_RADIANS } from "../../tweakables/ranged.js";
 import type { BulletSample } from "../diagnostics/PhysicsDiagnostics";
+import { styleBullet } from "../render/bulletStyle";
 import { SpritePool } from "../render/SpritePool";
 import {
 	BULLET_SPEED,
@@ -103,6 +100,9 @@ export class BulletSystem {
 	fire(x: number, y: number, angle: number, owner: BulletOwner) {
 		const sprite = this.pool.acquire();
 		sprite.position.set(x, y);
+		const vx = Math.cos(angle) * BULLET_SPEED;
+		const vy = Math.sin(angle) * BULLET_SPEED;
+		styleBullet(sprite, null, false, { vx, vy });
 		this.bullets.push({
 			id: this.nextId++,
 			ownerId: owner,
@@ -110,8 +110,8 @@ export class BulletSystem {
 			y,
 			originX: x,
 			originY: y,
-			vx: Math.cos(angle) * BULLET_SPEED,
-			vy: Math.sin(angle) * BULLET_SPEED,
+			vx,
+			vy,
 			sprite,
 		});
 	}
@@ -138,8 +138,9 @@ export class BulletSystem {
 			const a = angle + (pellets > 1 ? -halfSpread + step * i : 0);
 			const sprite = this.pool.acquire();
 			sprite.position.set(x, y);
-			sprite.scale.set(pellets > 1 ? PELLET_SCALE : 1);
-			sprite.alpha = pellets > 1 ? PELLET_ALPHA : 1;
+			const vx = Math.cos(a) * BULLET_SPEED;
+			const vy = Math.sin(a) * BULLET_SPEED;
+			styleBullet(sprite, null, pellets > 1, { vx, vy });
 			this.bullets.push({
 				id: this.nextId++,
 				ownerId: owner,
@@ -147,8 +148,8 @@ export class BulletSystem {
 				y,
 				originX: x,
 				originY: y,
-				vx: Math.cos(a) * BULLET_SPEED,
-				vy: Math.sin(a) * BULLET_SPEED,
+				vx,
+				vy,
 				sprite,
 			});
 		}

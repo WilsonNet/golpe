@@ -1206,7 +1206,7 @@ export class OnlineSession {
 				sprite = this.bulletPool.acquire();
 				this.bulletSprites.set(b.id, sprite);
 			}
-			styleBullet(sprite, this.teamOf(b.ownerId), b.pellet === true);
+			styleBullet(sprite, this.teamOf(b.ownerId), b.pellet === true, flight);
 			sprite.position.set(x, y);
 			this.renderedBullets.push({ id: b.id, x, y });
 		}

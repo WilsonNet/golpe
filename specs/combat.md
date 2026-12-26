@@ -162,6 +162,8 @@ The rules, in the order a player meets them:
   simulates ammo.
 - Sprites come from a recycled pool; a bullet sprite is bound to a bullet **id**,
   never to a position in an array.
+- A bullet is drawn **pointing the way it flies**, its heavy end first, at every
+  angle: online, offline and in the replay.
 - `EventBus` emits `bullet-fired` per shot, for the React UI.
 
 ## Melee combat

@@ -3805,7 +3805,7 @@ export class Match {
 			const sprite = sprites[i];
 			if (!sprite) return;
 			const owner = sample.fighters.find((f) => f.member.id === b.ownerId);
-			styleBullet(sprite, owner?.member.team ?? null, b.pellet === true);
+			styleBullet(sprite, owner?.member.team ?? null, b.pellet === true, b);
 			sprite.position.set(b.x, b.y);
 		});
 	}
