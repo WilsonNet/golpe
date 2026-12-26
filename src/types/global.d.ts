@@ -646,6 +646,8 @@ declare global {
 		__smokeDebug?: () => SmokeDebugSnapshot;
 		/** The first cloud's on-screen contrast, from a with/without pair. */
 		__smokeSnapshot?: () => SmokeSnapshot | null;
+		/** Inked pixels per baked texture; 0 is an effect nobody can see. */
+		__bakedInk?: () => Record<string, number>;
 		/** The traps as drawn, and who is rooted. `scripts/trap-probe.ts` reads it. */
 		__trapDebug?: () => TrapDebugSnapshot;
 		/**

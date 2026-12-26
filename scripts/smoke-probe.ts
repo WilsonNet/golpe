@@ -119,6 +119,12 @@ async function throwItem(page: Page) {
  * whether a pale haze shows: over a bright sky the same numbers draw nothing.
  */
 const BACKDROPS = ["classic", "castle-keep", "frostpeak", "meadow-run"];
+/**
+ * Display scales, spread over the maps. 4/3 is a real one (a 1080p panel at
+ * 133%), and the one where the puff's texture was blank: whole numbers and
+ * halves divide exactly and can never show a rounding bug.
+ */
+const DISPLAY_SCALES = [4 / 3, 1, 1.1, 2];
 const SHOTS = ".playwright-mcp/smoke";
 /** ΔE 20 is a clear colour step on a line; a see-through haze is held to less. */
 const MIN_RIM_P25 = 20;
@@ -126,9 +132,10 @@ const MIN_HAZE_MEDIAN = 10;
 const MIN_WALL_MEDIAN = 25;
 
 /** Throw a smoke on one map and measure the owner's cloud in pixels. */
-async function checkBackdrop(browser: Browser, map: string) {
+async function checkBackdrop(browser: Browser, map: string, scale: number) {
 	const page = await browser.newPage({
 		viewport: { width: 1280, height: 720 },
+		deviceScaleFactor: scale,
 	});
 	// A real room, not the training one: training ignores `map` and would
 	// measure the classic arena four times.
@@ -162,12 +169,12 @@ async function checkBackdrop(browser: Browser, map: string) {
 		);
 	check(
 		!!c && !!snap?.friendly && c.rimP25 >= MIN_RIM_P25,
-		`${map} (${theme}): the owner's footprint line stands out`,
+		`${map} @${scale.toFixed(2)}x (${theme}): the owner's footprint line stands out`,
 		c ? `ΔE p25 ${c.rimP25.toFixed(1)} median ${c.rim.toFixed(1)}` : "none",
 	);
 	check(
 		!!c && c.haze >= MIN_HAZE_MEDIAN,
-		`${map} (${theme}): the owner's haze is on screen`,
+		`${map} @${scale.toFixed(2)}x (${theme}): the owner's haze is on screen`,
 		c ? `ΔE median ${c.haze.toFixed(1)} p25 ${c.hazeP25.toFixed(1)}` : "none",
 	);
 	await page.close();
@@ -354,7 +361,11 @@ async function main() {
 
 		await page.close();
 		await mkdir(SHOTS, { recursive: true });
-		await Promise.all(BACKDROPS.map((map) => checkBackdrop(browser, map)));
+		await Promise.all(
+			BACKDROPS.map((map, i) =>
+				checkBackdrop(browser, map, DISPLAY_SCALES[i] ?? 1),
+			),
+		);
 	} finally {
 		await browser.close();
 	}

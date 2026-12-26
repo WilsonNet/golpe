@@ -10,8 +10,9 @@
  * DPR > 1 could.
  */
 
+import { fc, it } from "@fast-check/vitest";
 import { Container, type Renderer } from "pixi.js";
-import { describe, expect, it } from "vitest";
+import { describe, expect } from "vitest";
 import { bakeShared } from "./assets";
 
 const PIXELS_AT_1X = 48;
@@ -39,6 +40,37 @@ function fakeRenderer(
 }
 
 describe("bakeShared", () => {
+	// Writing a canvas's width erases it, even with the value it already had.
+	it.prop([
+		fc.integer({ min: 4, max: 400 }),
+		fc.double({ min: 0.5, max: 4, noNaN: true }),
+	])("never resizes the canvas it was handed", (pixels, resolution) => {
+		let writes = 0;
+		const canvas = {
+			get width() {
+				return pixels;
+			},
+			set width(_: number) {
+				writes++;
+			},
+			get height() {
+				return pixels;
+			},
+			set height(_: number) {
+				writes++;
+			},
+		} as HTMLCanvasElement;
+		const texture = bakeShared(
+			{
+				generateTexture: () => ({ source: { resolution }, destroy: () => {} }),
+				extract: { canvas: () => canvas },
+			} as unknown as Renderer,
+			new Container(),
+		);
+		expect(writes).toBe(0);
+		expect(texture.source.pixelWidth).toBe(pixels);
+	});
+
 	it("keeps the same logical size at 1x and 3x", () => {
 		const standard = bakeShared(fakeRenderer(1), new Container());
 		const retina = bakeShared(fakeRenderer(3), new Container());

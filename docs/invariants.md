@@ -377,8 +377,18 @@ a `CanvasSource` defaults to resolution 1 — so on a 2x/3x display every
 generated effect was drawn `devicePixelRatio` times its world size. The HE
 grenade became a beach ball and the sword's arc a white slab on a phone, while
 the PNG sheets, which carry their own resolution, stayed correct. `bakeShared`
-passes `rendered.source.resolution` into the `CanvasSource`;
+passes `rendered.source.resolution` into the source;
 `render/bakedTexture.test.ts` pins the 1x and 3x bakes to one logical size.
+
+**Never give a baked canvas to a `CanvasSource`; use `bakeShared`.** Pixi's
+`CanvasSource` re-derives the canvas size as `width / resolution * resolution`.
+At a display scale of 4/3 that is 115.9999 for a 116px canvas, so it "corrects"
+the width, and writing a canvas's width erases it. Up to five effects at a time
+(the smoke, the blade, the shards) were blank at 8 of 20 common scales, with
+the right alpha and tint on every sprite, and nothing noticed: every probe ran at 1x or
+2x, where the division is exact. `scripts/scale-probe.ts` counts the ink at
+twenty scales. A player who says "invisible" may mean it literally: ask for
+their `devicePixelRatio` before touching a colour.
 
 **A theme-owned panorama must fall back to its procedural sky, not to a boot
 failure.** The Castle and Snow themes load

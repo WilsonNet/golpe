@@ -247,7 +247,7 @@ tsx scripts/next-match-probe.ts                  # a vote and a host pick change
 ```
 
 Full probe list (training, tutorial, ibiriki, aim, pad, deck, controls, menu,
-movelist, potg, potg-fidelity, trap, audio, smoke, sky, readability, tiles, logo, mapmaker, decor,
+movelist, potg, potg-fidelity, trap, audio, smoke, scale, sky, readability, tiles, logo, mapmaker, decor,
 art, ping, connection, dash, screens, LAN): [`docs/diagnostics.md`](docs/diagnostics.md).
 LAN pack (`pnpm run lan:package`), asset/audio/map generators, and URL flags:
 [`docs/running-the-game.md`](docs/running-the-game.md).

@@ -9,9 +9,9 @@
 
 import {
 	Assets,
-	CanvasSource,
 	Container,
 	Graphics,
+	ImageSource,
 	Rectangle,
 	type Renderer,
 	Sprite,
@@ -538,19 +538,23 @@ async function loadAtlasSheet(
  * the baking renderer's own context. A second Pixi application on the page —
  * the move list's preview stage — handed the same texture reads another
  * context's GPU memory and draws nothing, silently. Pulling the render back to
- * a 2D canvas makes it a `CanvasSource`, which every renderer uploads
+ * a 2D canvas makes it an `ImageSource`, which every renderer uploads
  * independently; the one-time copy buys a page that can run two apps.
  */
 export function bakeShared(renderer: Renderer, node: Container): Texture {
 	const rendered = renderer.generateTexture(node);
 	const canvas = renderer.extract.canvas(rendered);
 	// `extract.canvas` hands back **device** pixels — frame x the renderer's
-	// resolution — and a `CanvasSource` defaults to resolution 1. Without the
+	// resolution — and a source defaults to resolution 1. Without the
 	// resolution below, every baked effect is drawn `devicePixelRatio` times
 	// too large on a phone: the grenade, the swing arcs and every spark grew
 	// while the fighters (PNGs, which carry their own resolution) did not.
 	const texture = new Texture({
-		source: new CanvasSource({
+		// Not a `CanvasSource`: that one re-derives the canvas size as
+		// width / resolution * resolution, gets 115.9999 for 116 at a display
+		// scale of 1.3333, and "corrects" the canvas — which erases it. Every
+		// texture that hit the rounding was blank on that display alone.
+		source: new ImageSource({
 			resource: canvas,
 			resolution: rendered.source.resolution,
 		}),
@@ -573,10 +577,28 @@ function bake(renderer: Renderer, key: string, node: Container) {
 }
 
 /**
+ * How many pixels of each baked texture hold any ink. A blank one draws nothing
+ * and throws nothing, so `scripts/scale-probe.ts` counts them.
+ */
+export function bakedInk(): Record<string, number> {
+	const ink: Record<string, number> = {};
+	for (const [key, texture] of generated) {
+		const canvas = texture.source.resource as HTMLCanvasElement;
+		const data = canvas
+			.getContext("2d")
+			?.getImageData(0, 0, canvas.width, canvas.height).data;
+		let inked = 0;
+		for (let p = 3; data && p < data.length; p += 4) if (data[p]) inked++;
+		ink[key] = inked;
+	}
+	return ink;
+}
+
+/**
  * Undo the alpha that `extract.canvas` leaves multiplied into the colour.
  *
- * The extracted pixels are premultiplied, and a `CanvasSource` multiplies them
- * by alpha again on upload: white at 16% comes back as near-black at 16%. An
+ * The extracted pixels are premultiplied, and the upload multiplies them
+ * by alpha again: white at 16% comes back as near-black at 16%. An
  * opaque shape does not notice; a texture that is *all* soft alpha turns into
  * soot, and no tint can make it pale again.
  */

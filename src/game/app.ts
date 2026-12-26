@@ -10,7 +10,7 @@
 
 import { Application } from "pixi.js";
 import { Match } from "./Match";
-import { createFxTextures, loadAssets } from "./render/assets";
+import { bakedInk, createFxTextures, loadAssets } from "./render/assets";
 import { Stage } from "./render/Stage";
 
 const GAME_WIDTH = 800;
@@ -59,6 +59,7 @@ export async function startGame(parent: HTMLElement): Promise<GameHandle> {
 	// than reached through private state, like the physics diagnostic.
 	window.__readabilitySnapshot = () => match.readabilitySnapshot(app.renderer);
 	window.__smokeSnapshot = () => match.smokeSnapshot(app.renderer);
+	window.__bakedInk = bakedInk;
 
 	// The ticker hands over a Ticker, not a delta — `deltaMS` is real elapsed
 	// milliseconds, which is what the fixed-timestep accumulator needs. Using
@@ -74,6 +75,7 @@ export async function startGame(parent: HTMLElement): Promise<GameHandle> {
 			app.ticker.remove(tick);
 			delete window.__readabilitySnapshot;
 			delete window.__smokeSnapshot;
+			delete window.__bakedInk;
 			match.destroy();
 			app.destroy(true, { children: true });
 		},

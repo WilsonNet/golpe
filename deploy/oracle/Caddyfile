@@ -30,7 +30,11 @@
 		not query v=*
 	}
 	header @fixed Cache-Control "no-cache"
-	header /index.html Cache-Control "no-cache"
+	# The page itself, under every path that serves it: `/` is not
+	# `/index.html` to a matcher, and with no header at all a browser may keep
+	# an old page, and with it the old bundle, for days.
+	@page not path /assets/*
+	header @page Cache-Control "no-cache"
 }
 
 # The apex is the game. `www` is only ever a redirect, so a link a player
