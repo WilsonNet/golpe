@@ -15,12 +15,16 @@
  */
 
 import { type Container, Text } from "pixi.js";
-import { PLAYER_HEIGHT, PLAYER_WIDTH } from "../simulation/Arena";
+import { PLAYER_WIDTH } from "../simulation/Arena";
 
 /** How long the caption lives, ms. The lock lasts 3s; the shout is one beat. */
 const LIFETIME_MS = 1100;
 /** The overshoot of the scale punch: 0.5 -> 1.2 -> 1.0. */
 const PUNCH_SCALE = 1.25;
+/** Small enough to leave the jaws on the victim's legs in plain sight. */
+const CAPTION_SCALE = 0.55;
+/** The caption's centre over the head: clear of the name and the health bar. */
+const ABOVE_HEAD_PX = 54;
 /** How far the caption floats up over its life, px. */
 const RISE_PX = 30;
 /** Max off-angle, radians — a caption that is always level is a label. */
@@ -37,6 +41,10 @@ interface Caption {
 	tilt: number;
 }
 
+/** Jungle green for the room; gold for the one player whose trap it was. */
+const ROOTED_FILL = 0x2f7d3a;
+const GOTCHA_FILL = 0xffc53d;
+
 const mkText = (): Text => {
 	const text = new Text({
 		text: "ROOTED!",
@@ -50,7 +58,7 @@ const mkText = (): Text => {
 			// Jungle green, read against the teal sky and the dark ledges alike:
 			// a colour no combat effect uses, so the caption can never be
 			// mistaken for a damage number or a kill streak.
-			fill: 0x2f7d3a,
+			fill: ROOTED_FILL,
 			stroke: { color: 0x0c1a10, width: 12, join: "round" },
 		},
 	});
@@ -70,12 +78,17 @@ export class RootedFx {
 
 	constructor(private readonly layer: Container) {}
 
-	/** Play the splash at a world body position. */
-	rooted(x: number, y: number) {
+	/**
+	 * Play the splash at a world body position. `mine` is the trapper's own
+	 * view: everybody else reads what happened, they read what *they did*.
+	 */
+	rooted(x: number, y: number, mine: boolean) {
 		const text =
 			this.pool.pop() ?? (this.active.length < POOL_SIZE ? mkText() : null);
 		if (!text) return;
 
+		text.text = mine ? "GOTCHA!" : "ROOTED!";
+		text.style.fill = mine ? GOTCHA_FILL : ROOTED_FILL;
 		if (!text.parent) this.layer.addChild(text);
 		this.active.push({
 			text,
@@ -98,14 +111,11 @@ export class RootedFx {
 			// popup; a punch reads as impact.
 			const overshoot = 1.06 * (1 - p) * (1 - p);
 			const scale = PUNCH_SCALE * overshoot + p * 0.9 + 0.1;
-			c.text.scale.set(scale);
+			c.text.scale.set(scale * CAPTION_SCALE);
 
 			// Rise fast, settle slow.
 			const rise = RISE_PX * (1 - (1 - p) * (1 - p));
-			c.text.position.set(
-				c.x + PLAYER_WIDTH / 2,
-				c.y + PLAYER_HEIGHT / 2 - 16 - rise,
-			);
+			c.text.position.set(c.x + PLAYER_WIDTH / 2, c.y - ABOVE_HEAD_PX - rise);
 			c.text.rotation = c.tilt;
 
 			// In fast, hold, out over the last third.

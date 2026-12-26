@@ -534,6 +534,7 @@ pnpm run bench:party                               # benchmark a 32-fighter serv
 python3 scripts/make-anands-art.py                 # cut Anands' dragon ride from boards (--legacy for old strips)
 python3 scripts/make-hero-art.py <hero>            # render hero from art/<hero>/<hero>.blend (lia|jeffs|anands|ibiriki, needs Blender)
 python3 scripts/make-smoke-grenade-art.py          # render Jeffs' smoke canister -> tumble strip smoke-grenade.png
+python3 scripts/make-trap-art.py                   # render Anands' jaw trap -> trap.png (tumble, opening, bite)
 python3 scripts/cut-turnaround.py <board> <out>    # split Gemini T-pose turnaround into Tripo multi-view inputs
 tsx scripts/record-gameplay.ts                     # record busiest 30s of AI deathmatch -> media/ (MP4 + WebP)
 ```

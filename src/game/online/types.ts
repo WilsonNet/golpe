@@ -652,6 +652,8 @@ export interface ExplosionMsg {
 export interface RootedMsg {
 	/** Who got rooted, so the caption pops over the right fighter. */
 	victimId: string;
+	/** Whose trap it was: they get the reward, not just the news. */
+	ownerId: string;
 	/** Where, in world body space, for the splash. */
 	x: number;
 	y: number;

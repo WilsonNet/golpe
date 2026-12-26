@@ -5655,6 +5655,7 @@ export class GameRoom {
 				sprung = true;
 				this.rootedEvents.push({
 					victimId: player.id,
+					ownerId: trap.ownerId,
 					x: player.state.x,
 					y: player.state.y,
 				});

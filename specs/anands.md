@@ -169,8 +169,7 @@ an obstacle or a hostile black hole.
 ## The trap (item)
 
 The item half of the kit: a floor hazard laid one step in front of the fighter
-on F — a **landmine seen from the side**, drawn as a squat dome sitting on the
-floor. Where Lia's HE grenade *kills*, the trap *delays* — the dagger already
+on F — a **steel jaw trap** that lands folded and opens its jaws as it arms. Where Lia's HE grenade *kills*, the trap *delays* — the dagger already
 hits first and runs the initiative, and a delay that roots a fleeing enemy in
 place for the follow-up is the exact tool a storm of stabs wants.
 
@@ -185,8 +184,7 @@ place for the follow-up is the exact tool a storm of stabs wants.
   leaves the floor — the jump is the trap's designed counter, and a bot that
   walked onto a patch would be a bot that taught the AI-vs-AI loop nothing
   about the item. The moment an enemy's feet
-  cross its patch it **bursts into particles and is destroyed**, like a Dota
-  mine: a trap is either on the floor and armed or it no longer exists.
+  cross its patch it **snaps shut on them and is spent**: a trap is either on the floor and armed or it no longer exists.
 - **Friendly traps are faded.** Your own and every teammate's are drawn at a
   fraction of full opacity, so the side a mine belongs to is answered at a
   glance.
@@ -203,9 +201,9 @@ place for the follow-up is the exact tool a storm of stabs wants.
   not start while rooted; the stab still works. The dragon-thrust ride is the
   one exception: the trap does not counter it, so a rooted Anands can still
   cast her ultimate and a rider caught mid-ride keeps riding.
-- **The burst and caption:** the trap pops in teal particles and a **ROOTED!**
-  splash appears over the victim — Jumanji green to the DENY splash's Frank
-  Miller black-and-white. See [items.md](items.md) for the wire and the full
+- **The catch:** the jaws snap shut on the victim's legs and stay there for the
+  whole root. The room reads a green **ROOTED!**; the trapper reads a gold
+  **GOTCHA!** and hears a chime. See [items.md](items.md) for the wire and the full
   rules.
 
 ## The AI

@@ -24,7 +24,7 @@ flat:
 | A new clip for a hero who is already rigged | pose it in Blender (`anands_clips.py`-style) — no new generation |
 | An ultimate's screen-filling effect (the dragon ride) | a **board**, cut flat (`make-anands-art.py`) |
 | Props, pickups, effects, UI, portraits-as-art | a board or code-drawn (`render/`) |
-| A thrown prop that tumbles (Jeffs' smoke canister) | a **small procedural model** rendered as a flip strip (`smoke_grenade.py`) — every frame of its flight is a new angle; no generator needed |
+| A thrown prop that tumbles (Jeffs' smoke canister, Anands' trap) | a **small procedural model** rendered as a flip strip (`smoke_grenade.py`, `trap.py`) — every frame of its flight is a new angle; no generator needed |
 | A one-off illustration (menu, ceremony) | a board or `make-potg-art.py`-style generation |
 
 When in doubt, ask whether the thing will ever be drawn from a second angle or

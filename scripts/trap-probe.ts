@@ -5,7 +5,8 @@
  * Being able to see a trap is the whole of its counterplay, and nothing in the
  * simulation can tell whether it was: a root is just as correct when the mine
  * was invisible. This plays a room full of trappers and smokers, and for every
- * root on every fighter asks how long the trap stood there in plain sight first.
+ * root on every fighter asks how long the trap stood there in plain sight first,
+ * and whether the jaws were then drawn on the fighter they caught.
  *
  *   tsx scripts/trap-probe.ts [--seconds=50] [--bots=10] [--shot=path.png]
  */
@@ -19,6 +20,8 @@ const arg = (name: string, fallback: string) =>
 
 /** Less than this in plain sight is a trap nobody could have reacted to. */
 const FAIR_WARNING_MS = 250;
+/** A rooted fighter in plain view this long without the jaws on them. */
+const CLAMP_GRACE_MS = 150;
 /** Fewer roots than this and the run proved nothing. */
 const MIN_ROOTS = 8;
 
@@ -46,9 +49,11 @@ async function main() {
 			() => (window.__trapDebug?.().fighters.length ?? 0) > 2,
 			{ timeout: 20000 },
 		);
-		const judged = await page.evaluate(
+		const { roots: judged, barestMs } = await page.evaluate(
 			(ms) =>
-				new Promise<(Root | null)[]>((done) => {
+				new Promise<{ roots: (Root | null)[]; barestMs: number }>((done) => {
+					const bareMs = new Map<string, number>();
+					let barestMs = 0;
 					const seen = new Map<
 						number,
 						{
@@ -96,6 +101,10 @@ async function main() {
 						}
 						for (const f of d.fighters) {
 							const rooted = f.rootMs > 0;
+							const bare =
+								rooted && !f.hidden && !d.clamps.some((c) => c.id === f.id);
+							bareMs.set(f.id, bare ? (bareMs.get(f.id) ?? 0) + dt : 0);
+							barestMs = Math.max(barestMs, bareMs.get(f.id) ?? 0);
 							if (rooted && wasRooted.get(f.id) === false) {
 								pending.push({ at: now, x: f.x, y: f.y });
 							}
@@ -131,7 +140,7 @@ async function main() {
 							);
 						}
 						if (now - start < ms) requestAnimationFrame(step);
-						else done(out);
+						else done({ roots: out, barestMs });
 					};
 					requestAnimationFrame(step);
 				}),
@@ -149,6 +158,8 @@ async function main() {
 			unseen.length > 0 &&
 				`${unseen.length} of ${roots.length} roots came from a trap seen for under ${FAIR_WARNING_MS}ms`,
 			unexplained > 0 && `${unexplained} roots with no mine near them`,
+			barestMs > CLAMP_GRACE_MS &&
+				`a rooted fighter stood ${Math.round(barestMs)}ms with no jaws on them`,
 			errors.length > 0 && `page errors: ${errors[0]}`,
 		].filter(Boolean);
 		console.log(
@@ -157,6 +168,7 @@ async function main() {
 					verdict: faults.length > 0 ? `FAIL: ${faults.join("; ")}` : "PASS",
 					roots: roots.length,
 					unexplained,
+					barestMs: Math.round(barestMs),
 					unseen: unseen.length,
 					neverDrawn: roots.filter((r) => r.sightMs === 0).length,
 					underSmoke: roots.filter((r) => r.smothered).length,

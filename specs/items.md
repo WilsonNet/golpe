@@ -60,15 +60,15 @@ damage that **falls off linearly from the epicentre**.
 
 ## Anands: the trap
 
-A **landmine seen from the side** — a squat dome sitting on the floor. It is
-**thrown**, not laid: the press hurls a canister out of the hand along the aim
+A **steel jaw trap** — two toothed jaws on a round base, with a red pan in the
+middle. It is
+**thrown**, not laid: the press hurls it, jaws folded, out of the hand along the aim
 angle, under its own gravity, and the moment it touches the floor it plants
 into an armed mine at its landing spot. It is **visible to anyone** — the
 seeing it is the whole of the counterplay, and an arc everyone can watch come
 down is a louder warning than a mine already sitting there — and
 **single-use**: nothing can destroy it before it springs, but the moment an
-enemy's feet cross its patch it **bursts into particles and is destroyed**,
-exactly like a Dota mine. A trap is on the floor, arming or armed, or it no
+enemy's feet cross its patch it **snaps shut on them and is spent**. A trap is on the floor, arming or armed, or it no
 longer exists.
 
 - **Nobody is ever rooted by a mine they could not have seen.** A planted mine
@@ -76,8 +76,11 @@ longer exists.
   walk over. Without it a canister thrown at somebody's feet rooted them on the
   next tick, before any snapshot could draw a mine. `scripts/trap-probe.ts`
   measures the warning behind every root in a full room.
+- **The jaws tell the time.** It tumbles through depth with its jaws folded
+  (the strip is rendered from a 3D model, `scripts/blender/trap.py`), and they
+  spread over the arming time: folded is harmless, wide open is live.
 - **A hostile mine carries a red light**, a fast blink while it arms and a slow
-  pulse once it is live, because the body is a dark thing on a dark deck. Mines
+  pulse once it is live, because a trap has to be found on any deck. Mines
   are drawn **over** smoke: a cloud may hide a fighter, never a hazard.
 
 - **The throw takes the thrower's momentum.** The canister's launch velocity
@@ -188,13 +191,27 @@ full kit; the rules here are the wire and the general item rules.
   removed at respawn and at a round reset.
 - The cloud affects vision only. No damage, no collision, no bullet block.
 
-## The ROOTED! caption and burst
+## The catch: jaws, caption and reward
 
-When a trap springs, the trap **bursts** (a teal particle pop at the victim's
-feet) and a **ROOTED!** caption pops over the victim — the Jumanji register to
-the DENY splash's Frank Miller: heavy, beveled, jungle-green. Both are events
-(effect only), carried in the snapshot beside the denies; a dropped datagram
-costs a caption, never the consequence, which is already in the victim's state.
+Catching somebody is the trapper's moment, so it must *feel* like one.
+
+- **The jaws stay.** The trap snaps shut on the victim's legs and holds them
+  there for the whole root, straining now and then, rattling as the hold is
+  about to give, and breaking apart when the feet come back. It is drawn from
+  the victim's own `rootTimer`, not from an event: "that one is held" is a state
+  the whole room reads, and a dropped datagram cannot lose it. The legs stand
+  between the far jaw and the near one. A victim hidden by smoke shows no jaws.
+- **The snap** is a spray of sparks, a teal ring and a steel clack. The screen
+  jolts for the trapper and the victim only.
+- **The trapper is told it was theirs.** Everybody reads a jungle-green
+  **ROOTED!** over the victim (the Jumanji register to the DENY splash's Frank
+  Miller); the trap's owner reads a gold **GOTCHA!** and hears their own chime at
+  full volume wherever they are, because a trap usually pays off after its owner
+  has walked away.
+
+Snap, caption and chime are events (effect only), carried in the snapshot beside
+the denies with the victim's and the owner's ids; a dropped datagram costs a
+caption, never the consequence, which is already in the victim's state.
 
 ## The trap on the wire
 

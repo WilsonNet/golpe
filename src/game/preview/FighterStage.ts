@@ -86,6 +86,7 @@ import { type ImpactEvent, MeleeFx } from "../render/MeleeFx";
 import { Nameplates } from "../render/Nameplates";
 import { Skybox } from "../render/Skybox";
 import { Stage } from "../render/Stage";
+import { TrapClampFx } from "../render/TrapClampFx";
 import {
 	buildWorld,
 	GROUND,
@@ -321,6 +322,7 @@ export class FighterStage {
 
 	private fx: MeleeFx | undefined;
 	private items: ItemFx | undefined;
+	private trapClampFx: TrapClampFx | undefined;
 	private blackHole: BlackHoleFx | undefined;
 	private blossomFx: BlossomFx | undefined;
 	private ibirikiFx: IbirikiFx | undefined;
@@ -432,6 +434,7 @@ export class FighterStage {
 
 		this.fx = new MeleeFx(stage.effects, stage);
 		this.items = new ItemFx(stage.field, stage.effects, this.world, stage);
+		this.trapClampFx = new TrapClampFx(stage.field, stage.effects);
 		this.blackHole = new BlackHoleFx(stage.field, stage.effects, stage);
 		this.blossomFx = new BlossomFx(stage.field, stage.effects, stage);
 		this.ibirikiFx = new IbirikiFx(
@@ -664,6 +667,17 @@ export class FighterStage {
 			// Viewer "" is nobody the trap belongs to, so the mine draws vivid —
 			// the read a victim needs, which is the read a preview teaches.
 			items.syncTraps(this.traps, "", null);
+			this.trapClampFx?.update(
+				this.targets
+					.filter((d) => d.entity.fighter.hp > 0)
+					.map((d) => ({
+						id: d.entity.fighter.id,
+						x: (d.entity.renderPos ?? d.entity.body).x,
+						y: (d.entity.renderPos ?? d.entity.body).y,
+						rootMs: d.entity.body.rootTimer,
+					})),
+				dtMs,
+			);
 			items.syncSmokeGrenades(this.smokeGrenades, this.clockMs);
 			items.syncSmokeClouds(this.clouds, "", null);
 		}
@@ -1388,7 +1402,7 @@ export class FighterStage {
 				}
 				if (!trapCatches(trap, victim.body.x, victim.body.y)) continue;
 				sprung = true;
-				this.items?.trapBurst(victim.body.x, victim.body.y);
+				this.items?.trapBurst(victim.body.x, victim.body.y, false);
 				this.numbers?.pop(
 					victim.body.x + PLAYER_WIDTH / 2,
 					victim.body.y,
@@ -1738,6 +1752,7 @@ export class FighterStage {
 
 		this.fx?.reset();
 		this.items?.reset();
+		this.trapClampFx?.reset();
 		this.blackHole?.reset();
 		this.blossomFx?.reset();
 		this.dragonFx?.reset();

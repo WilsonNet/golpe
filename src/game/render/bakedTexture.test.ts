@@ -15,7 +15,7 @@ import { describe, expect, it } from "vitest";
 import { bakeShared } from "./assets";
 
 const PIXELS_AT_1X = 48;
-/** The trap pad's authored rectangle (see `createItemTextures`). */
+/** A wide, flat rectangle: the shape the old drawn trap pad was baked at. */
 const TRAP_W = 40;
 const TRAP_H = 16;
 

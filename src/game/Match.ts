@@ -122,6 +122,7 @@ import { Shadows } from "./render/Shadows";
 import { SpritePool } from "./render/SpritePool";
 import type { Stage } from "./render/Stage";
 import { type Backdrop, createBackdrop } from "./render/ThemeSky";
+import { type ClampedFighter, TrapClampFx } from "./render/TrapClampFx";
 import { tileStyleChoice } from "./render/tileStyle";
 import { UltAimLine } from "./render/UltAimLine";
 import {
@@ -375,6 +376,7 @@ export class Match {
 	private readonly ultAim: UltAimLine;
 	private readonly denyFx: DenyFx;
 	private readonly rootedFx: RootedFx;
+	private readonly trapClampFx: TrapClampFx;
 	private readonly controlFx: ControlPointFx;
 	private readonly ammoPackFx: AmmoPackFx;
 	private readonly items: ItemFx;
@@ -635,6 +637,7 @@ export class Match {
 		// And the ROOTED caption, the Jumanji half of the same register — a trap
 		// springing is a moment worth shouting over the fighter it just caught.
 		this.rootedFx = new RootedFx(stage.nameplates);
+		this.trapClampFx = new TrapClampFx(stage.field, stage.effects);
 		// The items: HE grenades fly in the projectile layer, their blasts in the
 		// effects layer, and the traps sit on the floor under the fighters — a
 		// pad you can see is the whole of the counterplay.
@@ -1400,6 +1403,11 @@ export class Match {
 					if (!this.replaying) this.drawEvents({ rooted: [event] });
 					this.training?.recordRooted();
 					this.playAt("root", event.x, event.y);
+					// The trapper hears their catch wherever they are: a trap
+					// usually pays off after its owner has walked away.
+					if (event.ownerId === this.online?.manager.myId) {
+						sound.play("trap-catch");
+					}
 				},
 				onBlockedBullet: (event) => {
 					// The purple sparks are the reward's tell, and nothing else: the
@@ -1858,9 +1866,11 @@ export class Match {
 		});
 		window.__trapDebug = () => ({
 			...this.items.debugTraps(),
+			clamps: this.trapClampFx.debug(),
 			fighters: [...this.queries.drawnFighters].map((e) => ({
 				id: e.fighter.id,
 				rootMs: e.body.rootTimer,
+				hidden: e.fighter.smokeHidden === true || e.fighter.hp <= 0,
 				x: e.body.x + PLAYER_WIDTH / 2,
 				y: e.body.y + PLAYER_HEIGHT,
 			})),
@@ -2348,6 +2358,7 @@ export class Match {
 			viewer.team,
 		);
 		this.items.update(dtMs);
+		this.trapClampFx.update(this.clampedFighters(), dtMs);
 		if (!session || replay) return;
 
 		// The deck's item button carries the charge count, so it is told on the
@@ -2356,6 +2367,23 @@ export class Match {
 		if (charges !== this.lastItemCharges) {
 			this.lastItemCharges = charges;
 			EventBus.emit("item-charge", charges);
+		}
+	}
+
+	/**
+	 * Everybody held by a trap who may be seen. A fighter the smoke hides keeps
+	 * their secret: jaws standing in an empty cloud would give them away.
+	 */
+	private *clampedFighters(): Generator<ClampedFighter> {
+		for (const e of this.queries.drawnFighters) {
+			if (e.fighter.hp <= 0 || e.fighter.smokeHidden) continue;
+			const at = e.renderPos ?? e.body;
+			yield {
+				id: e.fighter.id,
+				x: at.x,
+				y: at.y,
+				rootMs: e.body.rootTimer,
+			};
 		}
 	}
 
@@ -3101,10 +3129,12 @@ export class Match {
 		for (const deny of e.denies ?? []) this.denyFx.deny(deny.x, deny.y);
 		for (const b of e.explosions ?? []) this.items.explode(b.x, b.y, b.radius);
 		for (const root of e.rooted ?? []) {
-			this.rootedFx.rooted(root.x, root.y);
+			const me = this.viewer().id;
+			const mine = root.ownerId === me;
+			this.rootedFx.rooted(root.x, root.y, mine);
 			// The burst is the trap going off: it is single-use, and the server has
 			// already taken it out of the world.
-			this.items.trapBurst(root.x, root.y);
+			this.items.trapBurst(root.x, root.y, mine || root.victimId === me);
 		}
 		for (const b of e.blockedBullets ?? []) {
 			this.fx.blockBullet(b.x, b.y, this.drawnIdOf(b.victimId));
@@ -3760,6 +3790,7 @@ export class Match {
 		this.dragonFx.reset();
 		this.denyFx.reset();
 		this.rootedFx.reset();
+		this.trapClampFx.reset();
 		this.items.reset();
 		EventBus.emit("ultimate-clear");
 	}
@@ -4932,6 +4963,7 @@ export class Match {
 		this.ibirikiFx.reset();
 		this.denyFx.reset();
 		this.rootedFx.reset();
+		this.trapClampFx.reset();
 		this.items.reset();
 		this.aimLine.reset();
 		this.ultAim.reset();
@@ -4971,6 +5003,7 @@ export class Match {
 		this.ultAim.destroy();
 		this.denyFx.destroy();
 		this.rootedFx.destroy();
+		this.trapClampFx.reset();
 		this.items.destroy();
 		this.tutorial?.destroy();
 		this.training?.destroy();

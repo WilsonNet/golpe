@@ -86,7 +86,10 @@ export const TEX = {
 	accretion: "fx_accretion",
 	grenade: "fx_grenade",
 	halo: "fx_halo",
-	/** Anands' floor trap — see `createItemTextures`. */
+	/**
+	 * Anands' jaw trap: a strip rendered from its 3D model
+	 * (`scripts/make-trap-art.py`). See `trapFrames`.
+	 */
 	trap: "fx_trap",
 	/** Lia's HE grenade — see `createItemTextures`. */
 	heGrenade: "fx_he_grenade",
@@ -140,6 +143,14 @@ const FRAME_SETS: Record<string, Texture[]> = {};
 const SMOKE_GRENADE_FRAMES = 16;
 const SMOKE_GRENADE_CELL = 32;
 
+/** The trap's strip: `make-trap-art.py`'s flip, opening, and the bite's two halves. */
+const TRAP_FLIP_FRAMES = 16;
+const TRAP_OPEN_FRAMES = 6;
+const TRAP_BITE_FRAMES = 4;
+const TRAP_CELL = 84;
+/** Rendered at twice the drawn size, like the fighters' sheets. */
+export const TRAP_DRAW_SCALE = 0.5;
+
 /** Every hero's roll strip. */
 const ROLL_SETS: Record<string, Texture[]> = {};
 
@@ -154,6 +165,7 @@ const ROLL_SETS: Record<string, Texture[]> = {};
 const SHEET_CELLS: Record<string, SheetCell> = {
 	[TEX["anands-dragon"]]: { w: 352, h: 176 },
 	[TEX.smokeGrenade]: { w: SMOKE_GRENADE_CELL, h: SMOKE_GRENADE_CELL },
+	[TEX.trap]: { w: TRAP_CELL, h: TRAP_CELL },
 };
 
 /**
@@ -277,6 +289,26 @@ export function smokeGrenadeFrames(): Texture[] {
 	return FRAME_SETS[TEX.smokeGrenade] ?? [];
 }
 
+/**
+ * The trap's poses: `flip` is one end-over-end turn with the jaws folded, and
+ * `open` is the jaws spreading, whose last frame is the live trap. The bite is
+ * the jaws snapping shut on legs that stand between its two halves.
+ */
+export function trapFrames(): {
+	flip: Texture[];
+	open: Texture[];
+	biteBehind: Texture[];
+	biteFront: Texture[];
+} {
+	const strip = FRAME_SETS[TEX.trap] ?? [];
+	return {
+		flip: strip.slice(0, TRAP_FLIP_FRAMES),
+		open: strip.slice(TRAP_FLIP_FRAMES, TRAP_FLIP_FRAMES + TRAP_OPEN_FRAMES),
+		biteBehind: strip.slice(-2 * TRAP_BITE_FRAMES, -TRAP_BITE_FRAMES),
+		biteFront: strip.slice(-TRAP_BITE_FRAMES),
+	};
+}
+
 /** A hero's roll strip. */
 export function heroRollFrames(sheet: string): Texture[] {
 	return ROLL_SETS[sheet] ?? [];
@@ -361,6 +393,7 @@ export async function loadAssets(): Promise<void> {
 	const sources: Record<string, string> = {
 		[TEX["anands-dragon"]]: "assets/anands-dragon.png",
 		[TEX.smokeGrenade]: "assets/smoke-grenade.png",
+		[TEX.trap]: "assets/trap.png",
 		// Ibiriki's throwing axe, rendered from his Tripo model's own axe
 		// (`art/ibiriki/ibiriki.blend`, the `Gun` object) in his toon look.
 		[TEX.axe]: "assets/ibiriki-axe.png",
@@ -392,6 +425,10 @@ export async function loadAssets(): Promise<void> {
 	FRAME_SETS[TEX.smokeGrenade] = sliceStrip(
 		TEX.smokeGrenade,
 		SMOKE_GRENADE_FRAMES,
+	);
+	FRAME_SETS[TEX.trap] = sliceStrip(
+		TEX.trap,
+		TRAP_FLIP_FRAMES + TRAP_OPEN_FRAMES + 2 * TRAP_BITE_FRAMES,
 	);
 
 	// Sheets shipped from the sprite workshop: one strip, sliced by its own
@@ -894,39 +931,11 @@ function createUltimateTextures(renderer: Renderer): void {
 }
 
 /**
- * The items' own art: Anands' trap pad and Lia's HE grenade.
- *
- * The trap is a floor pad — a jagged ring on a dark base, so it reads as
- * *something you should not stand on* — drawn with its centre where the
- * trigger test is (see `Items.ts`). The HE grenade is an olive military read:
+ * The items' own drawn art: Lia's HE grenade, an olive military read:
  * a rounded body with a fused top, deliberately nothing like the black hole's
  * violet ball, because an item is not an ultimate.
  */
 function createItemTextures(renderer: Renderer): void {
-	// ---- the trap ----
-	//
-	// A landmine, seen from the side: a squat disc sitting on the floor with a
-	// raised pressure-plate button on top. It is a *profile*, not a top-down
-	// pad — a mine drawn as a plan view reads as a floor decal, and this one
-	// has to read as a thing you could step on. The teal rim keeps the game's
-	// hazard language. Drawn bottom-anchored
-	// so the flat base sits exactly on the floor the trap was placed on.
-	const trap = new Graphics();
-	// The mine body: a shallow dome resting on its flat base.
-	trap.ellipse(20, 11, 18, 8).fill({ color: 0x0a1412, alpha: 0.92 });
-	trap.ellipse(20, 11, 18, 8).stroke({ width: 2, color: 0x2b3d38, alpha: 0.9 });
-	// The hazard rim, teal so it says "do not stand here" in the game's own voice.
-	trap
-		.ellipse(20, 11, 18, 8)
-		.stroke({ width: 1.5, color: 0x7ff0f4, alpha: 0.6 });
-	// The upper highlight, so the dome reads as round rather than flat.
-	trap.ellipse(20, 8.5, 14, 3).fill({ color: 0x3a5a4f, alpha: 0.7 });
-	// The pressure plate: the red button you do not want to stand on.
-	trap.ellipse(20, 8, 7, 3.5).fill({ color: 0xff5d5d, alpha: 0.95 });
-	// The flat base, where the mine meets the floor.
-	trap.rect(1, 18, 38, 2).fill({ color: 0x7ff0f4, alpha: 0.4 });
-	bake(renderer, TEX.trap, trap);
-
 	// ---- the HE grenade ----
 	//
 	// A dark olive sphere with a bright fuse cap, white so the body can be

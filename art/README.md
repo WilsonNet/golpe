@@ -166,6 +166,11 @@ rendered by `python3 scripts/make-smoke-grenade-art.py [--save]` to
 an axis leaning toward the camera, with a roll about its length, so the
 tumble goes through depth. `--save` writes `art/props/smoke-grenade.blend`.
 
+Anands' trap works the same way: `scripts/blender/trap.py`, rendered by
+`python3 scripts/make-trap-art.py [--save]` to `public/assets/trap.png` — 16
+cells of the flip with the jaws folded, 6 of them spreading, then the 4-frame
+bite in two halves (behind and in front of the legs), at twice the drawn size. `--save` writes `art/props/trap.blend`.
+
 ## Ibiriki — a ball with a painted face
 
 Built 2026-10-03 (the `ai-art-pipeline` skill). `art/ibiriki/ibiriki.blend`:

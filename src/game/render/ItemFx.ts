@@ -12,7 +12,7 @@
  * bounces — so a throw does not stutter at snapshot cadence and it bounces in
  * exactly the places the server's does.
  *
- * A trap is world state (like the singularity): a stationary landmine the whole
+ * A trap is world state (like the singularity): a stationary jaw trap the whole
  * room can see, since the *being able to see it* is the whole of the
  * counterplay. It is single-use — the server removes it the tick it springs,
  * and the burst that accompanies the caption is the trap going off.
@@ -27,13 +27,21 @@ import {
 	SMOKE_GRENADE_SPEED,
 	SMOKE_PUFF_SCALE,
 	SMOKE_RADIUS,
+	TRAP_ARM_MS,
+	TRAP_RADIUS,
 	type TrapCanisterState,
 	tickHeGrenade,
 	tickSmokeGrenade,
 	tickTrapCanister,
 } from "../simulation/Items";
 import { sameTeam, type TeamId } from "../simulation/Teams";
-import { smokeGrenadeFrames, TEX, tex } from "./assets";
+import {
+	smokeGrenadeFrames,
+	TEX,
+	TRAP_DRAW_SCALE,
+	tex,
+	trapFrames,
+} from "./assets";
 import { ParticleSystem } from "./Particles";
 import type { Stage } from "./Stage";
 
@@ -45,6 +53,7 @@ const COLOR = {
 	ring: 0xffe0b3,
 	/** The trap's burst: its own teal, so a spring reads as *that* trap going. */
 	trap: 0x7ff0f4,
+	trapSpark: 0xffe9a8,
 	/** A hostile mine's light: its own pressure plate, lit. */
 	trapLamp: 0xff3b3b,
 	/**
@@ -98,11 +107,16 @@ interface SmokeFlight extends HeFlight {
  */
 const SMOKE_FLIPS_PER_S = 2.2;
 
+/** A steady tumble: the trap is heavy and never bounces, so it never slows. */
+const TRAP_FLIPS_PER_S = 1.3;
+
 /** A trap canister the client is running off its own clock, like a grenade. */
 interface TrapFlight {
 	state: TrapCanisterState;
 	lastMs: number;
 	sprite: Sprite;
+	/** Turns of the flip so far, like `SmokeFlight.flip`. */
+	flip: number;
 }
 
 /** One expanding blast ring. */
@@ -149,10 +163,14 @@ interface CloudPuffs {
 }
 
 /** A drawn mine: the body, and the light a hostile one carries. */
-type TrapSprite = Container & { lamp: Sprite; armMs: number };
+type TrapSprite = Container & { lamp: Sprite; mine: Sprite; armMs: number };
 
-/** The lamp sits on the pressure plate, this far above the floor. */
-const TRAP_LAMP_HEIGHT = 12;
+/** Faded, never washed out: its owner still has to find it. */
+const FRIENDLY_TRAP_ALPHA = 0.7;
+
+/** The lamp sits on the red pan, this far above the floor. */
+const TRAP_LAMP_HEIGHT = 9;
+const TRAP_LAMP_SCALE = 0.34;
 const TRAP_ARMING_BLINK_MS = 125;
 const TRAP_LIVE_PULSE_MS = 900;
 
@@ -359,8 +377,13 @@ export class ItemFx {
 			seen.add(c.id);
 			let flight = this.trapFlights.get(c.id);
 			if (!flight) {
-				const sprite = new Sprite(tex(TEX.trap));
+				const sprite = new Sprite(trapFrames().flip[0]);
 				sprite.anchor.set(0.5);
+				// The strip is a throw to the right.
+				sprite.scale.set(
+					c.vx < 0 ? -TRAP_DRAW_SCALE : TRAP_DRAW_SCALE,
+					TRAP_DRAW_SCALE,
+				);
 				this.effectsLayer.addChild(sprite);
 				flight = {
 					state: {
@@ -374,6 +397,7 @@ export class ItemFx {
 					},
 					lastMs: nowMs,
 					sprite,
+					flip: 0,
 				};
 				this.trapFlights.set(c.id, flight);
 			}
@@ -382,9 +406,10 @@ export class ItemFx {
 			if (recorded) Object.assign(flight.state, c);
 			else if (dtSec > 0) tickTrapCanister(flight.state, dtSec, this.world);
 			flight.sprite.position.set(flight.state.x, flight.state.y);
-			// A fast tumble — heavier than the grenades', because it is going to
-			// be planted, not lobbed.
-			flight.sprite.rotation += dtSec * 8;
+			flight.flip += dtSec * TRAP_FLIPS_PER_S;
+			const { flip } = trapFrames();
+			const frame = flip[Math.floor(flight.flip * flip.length) % flip.length];
+			if (frame) flight.sprite.texture = frame;
 		}
 
 		for (const [id, flight] of this.trapFlights) {
@@ -419,17 +444,24 @@ export class ItemFx {
 			seen.add(trap.id);
 			let sprite = this.trapSprites.get(trap.id);
 			if (!sprite) {
-				const mine = new Sprite(tex(TEX.trap));
+				const mine = new Sprite(trapFrames().open[0]);
+				mine.scale.set(TRAP_DRAW_SCALE);
 				// Bottom-anchored: the mine's flat base sits on the floor the trap
 				// was placed on, which is where the trigger test is.
 				mine.anchor.set(0.5, 1);
-				const lamp = new Sprite(tex(TEX.halo));
+				// The puff, not the halo: a halo's baked colour is too dim to glow.
+				const lamp = new Sprite(tex(TEX.smoke));
 				lamp.anchor.set(0.5);
+				lamp.scale.set(TRAP_LAMP_SCALE);
 				lamp.position.y = -TRAP_LAMP_HEIGHT;
 				lamp.tint = COLOR.trapLamp;
 				lamp.blendMode = "add";
-				sprite = Object.assign(new Container(), { lamp, armMs: 0 });
-				sprite.addChild(lamp, mine);
+				sprite = Object.assign(new Container(), {
+					lamp,
+					mine,
+					armMs: 0,
+				});
+				sprite.addChild(mine, lamp);
 				this.trapLayer.addChild(sprite);
 				this.trapSprites.set(trap.id, sprite);
 			}
@@ -439,6 +471,11 @@ export class ItemFx {
 			// The mine is a dark thing on a dark deck, so a hostile one carries a
 			// light: a fast blink while it arms, a slow red breath once it is live.
 			sprite.armMs = trap.armMs;
+			// The jaws spread as it arms: wide open is live.
+			const { open } = trapFrames();
+			const armed = 1 - Math.min(1, Math.max(0, trap.armMs) / TRAP_ARM_MS);
+			const pose = open[Math.floor(armed * (open.length - 1))];
+			if (pose) sprite.mine.texture = pose;
 			sprite.lamp.visible = !friendly;
 			const period = trap.armMs > 0 ? TRAP_ARMING_BLINK_MS : TRAP_LIVE_PULSE_MS;
 			const wave = Math.sin((this.trapPulseMs / period) * Math.PI * 2);
@@ -446,7 +483,7 @@ export class ItemFx {
 			// Friendly traps fade to a hint — your own and your team's are a
 			// "noted, no danger" rather than a live hazard. Enemy traps are
 			// full-strength; a sprung trap no longer exists to be drawn.
-			sprite.alpha = friendly ? 0.45 : 1;
+			sprite.alpha = friendly ? FRIENDLY_TRAP_ALPHA : 1;
 		}
 		for (const [id, sprite] of this.trapSprites) {
 			if (seen.has(id)) continue;
@@ -457,9 +494,11 @@ export class ItemFx {
 
 	/**
 	 * A trap just sprang. One-shot, from the server's rooted event — the burst
-	 * *is* the trap going off, at the victim's feet.
+	 * *is* the trap going off, at the victim's feet. `TrapClampFx` draws the jaws
+	 * that stay. `felt` is whether this screen is the trapper's or the victim's:
+	 * a full room springs traps all the time, and only those two get the jolt.
 	 */
-	trapBurst(x: number, y: number) {
+	trapBurst(x: number, y: number, felt: boolean) {
 		const atX = x + PLAYER_WIDTH / 2;
 		const atY = y + PLAYER_HEIGHT;
 		this.particles.burst({
@@ -485,6 +524,26 @@ export class ItemFx {
 			scale: [0.7, 1.5],
 			alpha: [0.8, 0],
 		});
+		// Steel on steel: a hard spray of sparks where the jaws met.
+		this.particles.burst({
+			texture: TEX.spark,
+			count: 16,
+			x: atX,
+			y: atY - 14,
+			tint: COLOR.trapSpark,
+			speed: [120, 380],
+			lifeMs: 320,
+			scale: [1.1, 0],
+			alpha: [1, 0],
+			gravity: 700,
+		});
+		const ring = new Graphics();
+		// The ring grows by scale, and its line with it: a hair here is ~5px there.
+		ring.circle(0, 0, 1).stroke({ width: 0.08, color: COLOR.trap, alpha: 0.9 });
+		ring.position.set(atX, atY - 10);
+		this.effectsLayer.addChild(ring);
+		this.rings.push({ ring, radius: TRAP_RADIUS * 1.5, lifeMs: 240, t: 0 });
+		if (felt) this.stage.startShake(240, 7);
 	}
 
 	/**

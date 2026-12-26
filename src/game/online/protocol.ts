@@ -14,7 +14,7 @@
  * be different without changing the wire, and two builds can share a protocol
  * without being safe to mix. The LAN gate checks both.
  */
-export const PROTOCOL_VERSION = 5;
+export const PROTOCOL_VERSION = 6;
 
 /**
  * Whether a remote side is the same world.

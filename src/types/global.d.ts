@@ -432,6 +432,8 @@ export interface SmokeSnapshot {
 
 /** What of the traps is on screen: a mine nobody can see is not counterplay. */
 export interface TrapDebugSnapshot {
+	/** Jaws drawn shut on a rooted fighter's legs. */
+	clamps: { id: string; x: number; y: number }[];
 	flights: { id: number; x: number; y: number }[];
 	traps: {
 		id: number;
@@ -444,7 +446,13 @@ export interface TrapDebugSnapshot {
 		smothered: boolean;
 	}[];
 	/** Feet, in world pixels. */
-	fighters: { id: string; rootMs: number; x: number; y: number }[];
+	fighters: {
+		id: string;
+		hidden: boolean;
+		rootMs: number;
+		x: number;
+		y: number;
+	}[];
 }
 
 declare global {

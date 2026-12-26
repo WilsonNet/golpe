@@ -52,7 +52,8 @@ key press anywhere, and the context resumes on any subsequent one.
   exactly like the smoke-reveal logic that reads the same edges.
 - **Server-judged moments** use the server's own events: a landed melee hit
   (`hit`/`backstab`/`blast`/`bomb` — the outcome names the thump), a guard
-  that breaks the attacker, an explosion, a root, a deny, an ultimate cast
+  that breaks the attacker, an explosion, a root (whose trapper also hears
+  `trap-catch`, undimmed by distance), a deny, an ultimate cast
   (the boom; and the music ducks for the whole cinematic freeze), the hole
   opening, a round won/lost/drawn ("FIGHT!" on round-live), a frag you made,
   a match over, and the play-of-the-game sting and fanfare.

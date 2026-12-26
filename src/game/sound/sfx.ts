@@ -473,22 +473,42 @@ const patches: Record<string, Patch> = {
 		});
 	},
 	root: (k, o) => {
-		osc(k, {
-			type: "sawtooth",
-			f0: 700,
-			f1: 260,
-			durMs: 200,
-			peak: 0.5,
-			pan: o.pan,
-		});
+		// Steel jaws: the clack of the bite, its ring, and the weight under it.
 		noise(k, {
 			filter: "highpass",
-			f0: 3000,
+			f0: 2600,
 			q: 1.0,
-			durMs: 170,
-			peak: 0.3,
+			durMs: 60,
+			peak: 0.55,
 			pan: o.pan,
 		});
+		for (const f0 of [1180, 1770, 2630]) {
+			osc(k, {
+				type: "triangle",
+				f0,
+				f1: f0 * 0.94,
+				durMs: 260,
+				peak: 0.13,
+				pan: o.pan,
+				whenMs: 8,
+			});
+		}
+		osc(k, {
+			type: "sine",
+			f0: 170,
+			f1: 60,
+			durMs: 180,
+			peak: 0.8,
+			pan: o.pan,
+		});
+	},
+	"trap-catch": (k) => {
+		// The trapper's own reward, after the snap has been heard: three quick
+		// rising notes, and a shimmer on the last.
+		osc(k, { type: "triangle", f0: 659, durMs: 90, peak: 0.26, whenMs: 90 });
+		osc(k, { type: "triangle", f0: 988, durMs: 90, peak: 0.26, whenMs: 160 });
+		osc(k, { type: "triangle", f0: 1319, durMs: 300, peak: 0.3, whenMs: 230 });
+		osc(k, { type: "sine", f0: 2637, durMs: 260, peak: 0.08, whenMs: 240 });
 	},
 	"ult-ready": (k) => {
 		osc(k, { type: "sine", f0: 523, durMs: 90, peak: 0.22 });
