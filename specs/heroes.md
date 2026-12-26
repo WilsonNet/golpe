@@ -126,7 +126,7 @@ Each hero's art has one source, and the game only ever loads what it made:
 
 | Hero | Source | Made by | Ships |
 |---|---|---|---|
-| Lia | `art/lia/lia.blend` — an SNES-shaded 3D model, rig and one Action per clip | `scripts/make-hero-art.py lia` (see `art/README.md`) | `lia.png` + `lia.json` (packed, trimmed, every clip incl. both facings), `lia-portrait.png` |
+| Lia | `art/lia/lia.blend` — an SNES-shaded 3D model in round tinted sunglasses, rig and one Action per clip | `scripts/make-hero-art.py lia` (see `art/README.md`) | `lia.png` + `lia.json` (packed, trimmed, every clip incl. both facings), `lia-portrait.png` |
 | Anands | `art/anands/anands.blend` — her Tripo mesh (from her Gemini boards) on the same rig, her own clips | `scripts/make-hero-art.py anands` (with her boards' palette snapped back) | `anands.png` + `anands.json`, `anands-portrait.png`; the dragon ride `anands-dragon.png` is still cut from her boards |
 | Jeffs | `art/jeffs/jeffs.blend` — his Tripo mesh (from his Gemini turnaround) on the same rig, every sword clip plus the item throw | `scripts/make-hero-art.py jeffs` | `jeffs.png` + `jeffs.json`, `jeffs-portrait.png`; his smoke canister's tumble `smoke-grenade.png` (from its model, `scripts/make-smoke-grenade-art.py`) |
 | Ibiriki | `art/ibiriki/ibiriki.blend` — a Tripo mesh of his T-pose turnaround on the shared rig (the ball rigid on the chest), his sword and axe cut from his first model by Tripo's segmentation, his own clips (hews, Sunder, frenzy, dual wield, axe wind-up, stomp) and the heavy cartoon outline | `scripts/make-hero-art.py ibiriki` | `ibiriki.png` + `ibiriki.json`, `ibiriki-portrait.png`; the flying axe `ibiriki-axe.png` (rendered from his model's axe) |

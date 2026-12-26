@@ -21,7 +21,7 @@ python3 scripts/make-hero-art.py lia    # render + pack → public/assets/lia.{p
 
 | Hero | Source | Look module | Notes |
 |---|---|---|---|
-| Lia | `art/lia/lia.blend` | `scripts/blender/lia_build.py` | Toriyama chibi swordswoman: teal ponytail, circlet, crimson tunic, sword and rifle |
+| Lia | `art/lia/lia.blend` | `scripts/blender/lia_build.py`, then `lia_detail.py` | Toriyama chibi swordswoman: teal ponytail, circlet, crimson tunic, sword and rifle |
 | Jeffs | `art/jeffs/jeffs.blend` | `scripts/blender/jeffs_rig.py` · `jeffs_look.py` · `jeffs_clips.py` | the executioner, from his Gemini boards: a Tripo mesh of his T-pose turnaround, salt-and-pepper hair, charcoal trench coat, katana and pump shotgun. See *Jeffs* below. |
 | Ibiriki | `art/ibiriki/ibiriki.blend` | `scripts/blender/ibiriki_rig.py` · `ibiriki_look.py` · `ibiriki_weapons.py` · `ibiriki_clips.py` | the bloodthirsty goblin-viking: a Tripo mesh of his T-pose turnaround, a rigid ball body with a painted face, the heavy cartoon outline, a viking sword and throwing axes cut from his first model. See *Ibiriki* below. |
 | Anands | `art/anands/anands.blend` | `scripts/blender/anands_rig.py` (rig) · `scripts/blender/anands_clips.py` (weapons, clips) | **the flagship** — her Tripo mesh from her Gemini boards, rendered unlit and snapped back to her boards' palette (`art/anands/palette.json`). See *Anands* below and [`docs/anands-art.md`](../docs/anands-art.md). |
@@ -165,6 +165,33 @@ rendered by `python3 scripts/make-smoke-grenade-art.py [--save]` to
 `public/assets/smoke-grenade.png` — 16 cells of one end-over-end flip about
 an axis leaning toward the camera, with a roll about its length, so the
 tumble goes through depth. `--save` writes `art/props/smoke-grenade.blend`.
+
+Lia's meshes come from `scripts/blender/lia_detail.py`
+(`blender -b art/lia/lia.blend -P scripts/blender/lia_detail.py -- --save`,
+then `make-hero-art.py lia`). It replaces the mesh of each part by name and
+leaves the rig, weights and clips alone, so it can be edited and re-run; mesh
+edits made by hand in the .blend are overwritten by it. What to know:
+
+- **Her face follows Toriyama's rules**: a sharp little wedge of a nose with one
+  tick of ink, inked jaw and ear, one flat skin tone with a single hard shadow
+  under the fringe (`face_shadows`), and a contour that is one clean sweep from
+  temple to a small chin. Soft painted shading made her look like jelly; corners
+  in the contour made her cheek jagged. A slim jaw, slim arched brows, a touch
+  of lip and the `LOCK` of hair across the cheek keep her a woman: widen the jaw
+  or thicken the brows and she reads as a man.
+- **Her head is a stack of slices, not a ball** (`SKULL`: height, front, back,
+  half-width, squareness). Reshape the face there; everything drawn on it is
+  placed by a raycast (`on_face`) and follows. A wide painted strip
+  needs a high `cross`, or the curve swallows its middle.
+- **Swept shapes get 40% of the ink hull** (`SWEPT_INK`), rings and stitches
+  none, through the `ink` vertex group. At full weight every sprite grew a
+  pixel all round.
+- **She wears round sunglasses, tinted only in the portrait** (`shades`, `eye`).
+  The sprites get solid dark lenses: a light pixel in a dark circle there is a
+  staring eye, and without a visible bridge and arms (`ARM_R`) the lenses are
+  eye sockets. `PortraitGlass` adds the lighter tint, her eyes behind it and the
+  glints. An object's `lia_only` property (`"portrait"` or `"sprite"`) tells
+  `hero_render.py` which density draws it.
 
 Lia's HE grenade and its fireball are models: `scripts/blender/he_grenade.py`,
 rendered by `python3 scripts/make-he-grenade-art.py [--save]` to

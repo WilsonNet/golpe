@@ -190,7 +190,7 @@ def portrait(manifest):
     im = harden(Image.open(os.path.join(RAW, clip["files"][0])).convert("RGBA"))
     if BOARD_LOOK:
         im = board_look(im)
-    im = ink_outline(im, 2 * OUTLINE_PX)
+    im = ink_outline(clean_orphans(im), 2 * OUTLINE_PX)
     x0, y0, x1, y1 = im.getbbox()
     # The frame is 2:3, fitted to whichever axis binds: a tall figure fills
     # the height, a wide one (Ibiriki's back and axe hand) fills the width

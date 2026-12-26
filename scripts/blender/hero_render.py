@@ -70,6 +70,9 @@ def render_to(path, scale=1):
     # The ink hull is ~1px at sprite scale; keep it ~1px-per-scale at the
     # portrait's density too (thicker in metres would swallow the face).
     for ob in bpy.data.objects:
+        # Detail drawn once for each density: "portrait" or "sprite".
+        if "lia_only" in ob:
+            ob.hide_render = ob["lia_only"] != ("sprite" if scale == 1 else "portrait")
         mod = ob.modifiers.get("Outline")
         if mod:
             if "lia_outline_m" not in ob:
