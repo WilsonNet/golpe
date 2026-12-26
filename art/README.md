@@ -166,6 +166,11 @@ rendered by `python3 scripts/make-smoke-grenade-art.py [--save]` to
 an axis leaning toward the camera, with a roll about its length, so the
 tumble goes through depth. `--save` writes `art/props/smoke-grenade.blend`.
 
+Lia's HE grenade and its fireball are models: `scripts/blender/he_grenade.py`,
+rendered by `python3 scripts/make-he-grenade-art.py [--save]` to
+`public/assets/he-grenade.png` and `he-blast.png`. One metre of the fireball is
+the damage radius.
+
 Anands' trap works the same way: `scripts/blender/trap.py`, rendered by
 `python3 scripts/make-trap-art.py [--save]` to `public/assets/trap.png` — 16
 cells of the flip with the jaws folded, 6 of them spreading, then the 4-frame

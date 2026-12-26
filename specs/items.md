@@ -52,6 +52,14 @@ damage that **falls off linearly from the epicentre**.
   the one exception this item deliberately does not have.
 - It feeds the ultimate meter like a bullet: it is an ordinary weapon, and the
   Overwatch economy pays for participation.
+- **It is a frag, and it looks like one.** An olive pineapple with a steel
+  spoon and a brass ring, tumbling end over end through depth and slowing as it
+  settles. The model is `scripts/blender/he_grenade.py`.
+- **The blast is a fireball, and its reach is honest.** White flash, rolling
+  fire, then smoke that breaks up, about 0.7 s in all. The shockwave line stops
+  on the damage radius; shrapnel and the shake are only decoration. The smoke
+  thins as it cools: it never hides anybody, because cover is Jeffs' item. A
+  blast near the floor leaves the surface glowing for a couple of seconds.
 - **It bounces.** A grenade that hits a wall or the floor reflects and keeps
   going, so a throw banked off a corner is a real play. A direct hit on a
   hostile fighter detonates on contact; geometry never does — the fuse is what a

@@ -461,16 +461,49 @@ const patches: Record<string, Patch> = {
 			pan: o.pan,
 		}),
 	explosion: (k, o) => {
-		osc(k, { type: "sine", f0: 90, f1: 38, durMs: 500, peak: 1.0, pan: o.pan });
+		// The crack of the case, the thump under it, the fire rolling out, and
+		// the debris coming back down.
 		noise(k, {
-			filter: "lowpass",
-			f0: 3000,
-			f1: 140,
-			q: 0.6,
-			durMs: 520,
-			peak: 0.85,
+			filter: "highpass",
+			f0: 1800,
+			q: 0.7,
+			durMs: 70,
+			peak: 0.7,
 			pan: o.pan,
 		});
+		osc(k, {
+			type: "sine",
+			f0: 130,
+			f1: 30,
+			durMs: 700,
+			peak: 1.0,
+			pan: o.pan,
+		});
+		noise(k, {
+			filter: "lowpass",
+			f0: 3400,
+			f1: 90,
+			q: 0.6,
+			durMs: 900,
+			peak: 0.9,
+			pan: o.pan,
+		});
+		for (const [whenMs, f0] of [
+			[320, 2100],
+			[430, 2900],
+			[520, 1700],
+			[660, 2500],
+		] as const) {
+			noise(k, {
+				filter: "bandpass",
+				f0,
+				q: 3,
+				durMs: 45,
+				peak: 0.12,
+				whenMs,
+				pan: o.pan,
+			});
+		}
 	},
 	root: (k, o) => {
 		// Steel jaws: the clack of the bite, its ring, and the weight under it.

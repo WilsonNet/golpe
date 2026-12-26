@@ -91,8 +91,12 @@ export const TEX = {
 	 * (`scripts/make-trap-art.py`). See `trapFrames`.
 	 */
 	trap: "fx_trap",
-	/** Lia's HE grenade — see `createItemTextures`. */
+	/**
+	 * Lia's HE grenade and its fireball, rendered from their 3D models
+	 * (`scripts/make-he-grenade-art.py`). See `heGrenadeFrames`, `heBlastFrames`.
+	 */
 	heGrenade: "fx_he_grenade",
+	heBlast: "fx_he_blast",
 	/**
 	 * Jeffs' smoke canister: a strip of one end-over-end flip, rendered from
 	 * its 3D model (`scripts/make-smoke-grenade-art.py`). See
@@ -143,6 +147,16 @@ const FRAME_SETS: Record<string, Texture[]> = {};
 const SMOKE_GRENADE_FRAMES = 16;
 const SMOKE_GRENADE_CELL = 32;
 
+/** `make-he-grenade-art.py`'s flip, and the grid of its fireball. */
+const HE_GRENADE_FRAMES = 16;
+const HE_GRENADE_CELL = 64;
+/** Rendered at twice the drawn size, like the fighters' sheets. */
+export const HE_GRENADE_DRAW_SCALE = 0.5;
+const HE_BLAST_FRAMES = 20;
+const HE_BLAST_CELL = 384;
+/** How many damage radii one fireball cell spans: `BLAST_SPAN_M` in the model. */
+export const HE_BLAST_SPAN = 2.5;
+
 /** The trap's strip: `make-trap-art.py`'s flip, opening, and the bite's two halves. */
 const TRAP_FLIP_FRAMES = 16;
 const TRAP_OPEN_FRAMES = 6;
@@ -166,6 +180,8 @@ const SHEET_CELLS: Record<string, SheetCell> = {
 	[TEX["anands-dragon"]]: { w: 352, h: 176 },
 	[TEX.smokeGrenade]: { w: SMOKE_GRENADE_CELL, h: SMOKE_GRENADE_CELL },
 	[TEX.trap]: { w: TRAP_CELL, h: TRAP_CELL },
+	[TEX.heGrenade]: { w: HE_GRENADE_CELL, h: HE_GRENADE_CELL },
+	[TEX.heBlast]: { w: HE_BLAST_CELL, h: HE_BLAST_CELL },
 };
 
 /**
@@ -289,6 +305,16 @@ export function smokeGrenadeFrames(): Texture[] {
 	return FRAME_SETS[TEX.smokeGrenade] ?? [];
 }
 
+/** The HE grenade's tumble: one flip, thrown to the right like the canister's. */
+export function heGrenadeFrames(): Texture[] {
+	return FRAME_SETS[TEX.heGrenade] ?? [];
+}
+
+/** The HE's fireball, from the flash to the last of its smoke. */
+export function heBlastFrames(): Texture[] {
+	return FRAME_SETS[TEX.heBlast] ?? [];
+}
+
 /**
  * The trap's poses: `flip` is one end-over-end turn with the jaws folded, and
  * `open` is the jaws spreading, whose last frame is the live trap. The bite is
@@ -368,12 +394,19 @@ export function sheetDrawsBlade(sheet: string): boolean {
 function sliceStrip(key: string, count: number): Texture[] {
 	const sheet = Assets.get(key) as Texture;
 	const cell = SHEET_CELLS[key] ?? { w: PLAYER_WIDTH, h: PLAYER_HEIGHT };
+	// A set of big cells wraps onto rows, to stay under a phone's texture limit.
+	const columns = Math.max(1, Math.floor(sheet.width / cell.w));
 	const frames: Texture[] = [];
 	for (let i = 0; i < count; i++) {
 		frames.push(
 			new Texture({
 				source: sheet.source,
-				frame: new Rectangle(i * cell.w, 0, cell.w, cell.h),
+				frame: new Rectangle(
+					(i % columns) * cell.w,
+					Math.floor(i / columns) * cell.h,
+					cell.w,
+					cell.h,
+				),
 			}),
 		);
 	}
@@ -394,6 +427,8 @@ export async function loadAssets(): Promise<void> {
 		[TEX["anands-dragon"]]: "assets/anands-dragon.png",
 		[TEX.smokeGrenade]: "assets/smoke-grenade.png",
 		[TEX.trap]: "assets/trap.png",
+		[TEX.heGrenade]: "assets/he-grenade.png",
+		[TEX.heBlast]: "assets/he-blast.png",
 		// Ibiriki's throwing axe, rendered from his Tripo model's own axe
 		// (`art/ibiriki/ibiriki.blend`, the `Gun` object) in his toon look.
 		[TEX.axe]: "assets/ibiriki-axe.png",
@@ -426,6 +461,8 @@ export async function loadAssets(): Promise<void> {
 		TEX.smokeGrenade,
 		SMOKE_GRENADE_FRAMES,
 	);
+	FRAME_SETS[TEX.heGrenade] = sliceStrip(TEX.heGrenade, HE_GRENADE_FRAMES);
+	FRAME_SETS[TEX.heBlast] = sliceStrip(TEX.heBlast, HE_BLAST_FRAMES);
 	FRAME_SETS[TEX.trap] = sliceStrip(
 		TEX.trap,
 		TRAP_FLIP_FRAMES + TRAP_OPEN_FRAMES + 2 * TRAP_BITE_FRAMES,
@@ -952,23 +989,8 @@ function createUltimateTextures(renderer: Renderer): void {
 	bake(renderer, TEX.halo, halo);
 }
 
-/**
- * The items' own drawn art: Lia's HE grenade, an olive military read:
- * a rounded body with a fused top, deliberately nothing like the black hole's
- * violet ball, because an item is not an ultimate.
- */
+/** The effects' own drawn art that is not rendered from a model. */
 function createItemTextures(renderer: Renderer): void {
-	// ---- the HE grenade ----
-	//
-	// A dark olive sphere with a bright fuse cap, white so the body can be
-	// team-tinted in flight.
-	const he = new Graphics();
-	he.circle(16, 18, 13).fill({ color: 0xffffff, alpha: 0.25 });
-	he.circle(16, 18, 11).fill({ color: 0x7d8a4f, alpha: 0.9 });
-	he.circle(16, 18, 11).stroke({ width: 1.5, color: 0x2a2f1a, alpha: 0.9 });
-	he.rect(14, 2, 4, 5).fill(0xd9b86a);
-	bake(renderer, TEX.heGrenade, he);
-
 	// ---- the berserk flame ----
 	//
 	// A soft teardrop, wide at the base and pointed at the top, built from

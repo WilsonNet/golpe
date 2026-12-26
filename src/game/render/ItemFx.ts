@@ -22,6 +22,7 @@ import { Container, Graphics, Sprite } from "pixi.js";
 import { PLAYER_HEIGHT, PLAYER_WIDTH, type World } from "../simulation/Arena";
 import {
 	HE_GRENADE_FUSE_MS,
+	HE_GRENADE_SPEED,
 	type HeGrenadeState,
 	SMOKE_GRENADE_FUSE_MS,
 	SMOKE_GRENADE_SPEED,
@@ -36,21 +37,20 @@ import {
 } from "../simulation/Items";
 import { sameTeam, type TeamId } from "../simulation/Teams";
 import {
+	HE_GRENADE_DRAW_SCALE,
+	heGrenadeFrames,
 	smokeGrenadeFrames,
 	TEX,
 	TRAP_DRAW_SCALE,
 	tex,
 	trapFrames,
 } from "./assets";
+import { HeBlastFx } from "./HeBlastFx";
 import { ParticleSystem } from "./Particles";
 import type { Stage } from "./Stage";
 
-/** The HE blast's palette. Hot white flash, orange shards, an olive body. */
 const COLOR = {
 	body: 0x7d8a4f,
-	flash: 0xffffff,
-	shard: 0xff9a4d,
-	ring: 0xffe0b3,
 	/** The trap's burst: its own teal, so a spring reads as *that* trap going. */
 	trap: 0x7ff0f4,
 	trapSpark: 0xffe9a8,
@@ -89,23 +89,25 @@ interface HeFlight {
 	/** Local render clock at the last step, ms. */
 	lastMs: number;
 	sprite: Sprite;
-}
-
-/**
- * A smoke canister in flight: a grenade, plus where it is in its flip. The
- * strip is one end-over-end turn rendered from the canister's model, so the
- * tumble goes through depth instead of spinning a sticker in the plane.
- */
-interface SmokeFlight extends HeFlight {
-	/** Turns of the flip so far; the strip frame is its fractional part. */
+	/**
+	 * Turns of the flip so far; the strip frame is its fractional part. The
+	 * strip is one end-over-end turn rendered from a model, so the tumble goes
+	 * through depth instead of spinning a sticker in the plane.
+	 */
 	flip: number;
 }
+
+/** A smoke canister in flight. */
+type SmokeFlight = HeFlight;
 
 /**
  * Flips per second at throw speed. The flip slows with the canister, so one
  * that has come to rest on the floor lies still instead of spinning in place.
  */
 const SMOKE_FLIPS_PER_S = 2.2;
+
+/** The HE is lighter in the hand and thrown harder: it whirls. */
+const HE_FLIPS_PER_S = 3;
 
 /** A steady tumble: the trap is heavy and never bounces, so it never slows. */
 const TRAP_FLIPS_PER_S = 1.3;
@@ -119,7 +121,7 @@ interface TrapFlight {
 	flip: number;
 }
 
-/** One expanding blast ring. */
+/** One expanding ring. */
 interface BlastRing {
 	ring: Graphics;
 	radius: number;
@@ -200,6 +202,7 @@ export class ItemFx {
 	private readonly smokeFlights = new Map<number, SmokeFlight>();
 	private readonly smokeClouds = new Map<number, CloudPuffs>();
 	private readonly rings: BlastRing[] = [];
+	private readonly blasts: HeBlastFx;
 
 	constructor(
 		/** Traps sit on the floor, under the fighters — see `Stage.field`. */
@@ -210,6 +213,7 @@ export class ItemFx {
 	) {
 		this.particles = new ParticleSystem(effectsLayer);
 		fieldLayer.addChild(this.smokeLayer, this.trapLayer);
+		this.blasts = new HeBlastFx(fieldLayer, effectsLayer, world, stage);
 	}
 
 	/**
@@ -305,8 +309,13 @@ export class ItemFx {
 			seen.add(g.id);
 			let flight = this.heGrenades.get(g.id);
 			if (!flight) {
-				const sprite = new Sprite(tex(TEX.heGrenade));
+				const sprite = new Sprite(heGrenadeFrames()[0]);
 				sprite.anchor.set(0.5);
+				// Mirrored for a throw to the left, like the canister.
+				sprite.scale.set(
+					g.vx < 0 ? -HE_GRENADE_DRAW_SCALE : HE_GRENADE_DRAW_SCALE,
+					HE_GRENADE_DRAW_SCALE,
+				);
 				this.effectsLayer.addChild(sprite);
 				flight = {
 					state: {
@@ -321,6 +330,7 @@ export class ItemFx {
 					},
 					lastMs: nowMs,
 					sprite,
+					flip: 0,
 				};
 				this.heGrenades.set(g.id, flight);
 				// A puff at the hand, so the throw reads as thrown rather than as a
@@ -348,8 +358,13 @@ export class ItemFx {
 			if (recorded) Object.assign(flight.state, g);
 			else if (dtSec > 0) tickHeGrenade(flight.state, dtSec, this.world);
 			flight.sprite.position.set(flight.state.x, flight.state.y);
-			// A slow tumble, so the throw reads as a physical object.
-			flight.sprite.rotation += dtSec * 4;
+			// It slows with the grenade, so one that has settled lies still.
+			const speed = Math.hypot(flight.state.vx, flight.state.vy);
+			flight.flip +=
+				dtSec * HE_FLIPS_PER_S * Math.min(1, speed / HE_GRENADE_SPEED);
+			const frames = heGrenadeFrames();
+			const frame = frames[Math.floor((flight.flip % 1) * frames.length)];
+			if (frame) flight.sprite.texture = frame;
 		}
 
 		for (const [id, flight] of this.heGrenades) {
@@ -745,42 +760,12 @@ export class ItemFx {
 
 	/** An HE grenade went off. One-shot, from the server's explosion event. */
 	explode(x: number, y: number, radius: number) {
-		this.particles.burst({
-			texture: TEX.shard,
-			count: 26,
-			x,
-			y,
-			tint: COLOR.shard,
-			speed: [50, 340],
-			lifeMs: 420,
-			scale: [1.2, 0],
-			alpha: [0.9, 0],
-			gravity: 420,
-		});
-		this.particles.burst({
-			texture: TEX.halo,
-			count: 2,
-			x,
-			y,
-			tint: COLOR.flash,
-			speed: [0, 10],
-			lifeMs: 150,
-			scale: [1.2, 2.4],
-			alpha: [0.9, 0],
-		});
-		const ring = new Graphics();
-		ring.circle(0, 0, 1).stroke({ width: 3, color: COLOR.ring, alpha: 0.9 });
-		ring.position.set(x, y);
-		this.effectsLayer.addChild(ring);
-		this.rings.push({ ring, radius, lifeMs: 260, t: 0 });
-		// The shake is the "that was an explosion" beat, midway between a sword
-		// impact and the ultimate — an item should be felt, never as much as a
-		// black hole.
-		this.stage.startShake(280, 8);
+		this.blasts.explode(x, y, radius);
 	}
 
 	update(dtMs: number) {
 		this.trapPulseMs += dtMs;
+		this.blasts.update(dtMs);
 		for (let i = this.rings.length - 1; i >= 0; i--) {
 			const r = this.rings[i];
 			if (!r) continue;
@@ -855,6 +840,7 @@ export class ItemFx {
 			puffs.ring?.destroy();
 		}
 		this.smokeClouds.clear();
+		this.blasts.reset();
 		for (const r of this.rings) r.ring.destroy();
 		this.rings.length = 0;
 		this.particles.clear();
