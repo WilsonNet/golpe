@@ -27,7 +27,6 @@
  */
 
 import { Application, Sprite } from "pixi.js";
-import { MAX_HP } from "../../tweakables/combat";
 import {
 	HE_GRENADE_GRAVITY,
 	HE_GRENADE_RADIUS,
@@ -555,8 +554,8 @@ export class FighterStage {
 			fighter: {
 				id: "preview",
 				local: true,
-				hp: MAX_HP,
-				maxHp: MAX_HP,
+				hp: HEROES[hero].maxHp,
+				maxHp: HEROES[hero].maxHp,
 				name: "YOU",
 				team: null,
 				hero,
@@ -600,8 +599,8 @@ export class FighterStage {
 				fighter: {
 					id: `target-${i}`,
 					local: false,
-					hp: this.story.targetHp ?? MAX_HP,
-					maxHp: MAX_HP,
+					hp: this.story.targetHp ?? HEROES.lia.maxHp,
+					maxHp: HEROES.lia.maxHp,
 					name: "TARGET",
 					team: null,
 					hero: "lia",
@@ -834,7 +833,7 @@ export class FighterStage {
 				this.targets
 					.filter((d) => d.entity.fighter.hp > 0)
 					.map((d) => ({
-						fraction: d.entity.fighter.hp / MAX_HP,
+						fraction: d.entity.fighter.hp / d.entity.fighter.maxHp,
 						distancePx: Math.hypot(
 							d.entity.body.x + PLAYER_WIDTH / 2 - selfX,
 							d.entity.body.y + PLAYER_HEIGHT / 2 - selfY,
@@ -1794,6 +1793,8 @@ export class FighterStage {
 		const f = this.fighter;
 		if (f && options.hero && f.fighter.hero !== options.hero) {
 			f.fighter.hero = options.hero;
+			f.fighter.maxHp = HEROES[options.hero].maxHp;
+			f.fighter.hp = f.fighter.maxHp;
 			const tex = idleTexture(options.hero, 1);
 			if (tex) f.sprite.texture = tex;
 			f.sprite.scale.set(sheetScale(HEROES[options.hero].sheet));

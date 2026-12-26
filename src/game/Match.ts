@@ -843,8 +843,8 @@ export class Match {
 			fighter: {
 				id,
 				local,
-				hp: MAX_HP,
-				maxHp: MAX_HP,
+				hp: HEROES[hero].maxHp,
+				maxHp: HEROES[hero].maxHp,
 				name: "",
 				team: null,
 				hero,
@@ -864,6 +864,7 @@ export class Match {
 	/** Put a fighter in another hero's sheet: the texture, the scale, the clip. */
 	private wearHero(entity: FighterEntity, hero: HeroId) {
 		entity.fighter.hero = hero;
+		entity.fighter.maxHp = HEROES[hero].maxHp;
 		const idleTex = idleTexture(hero, entity.body.facing);
 		if (idleTex) entity.sprite.texture = idleTex;
 		entity.sprite.scale.set(sheetScale(HEROES[hero].sheet));
@@ -4931,7 +4932,7 @@ export class Match {
 		this.resetAt = -1;
 
 		this.local.body = createPlayerState(START_PLAYER_X, START_PLAYER_Y, 1);
-		this.local.fighter.hp = MAX_HP;
+		this.local.fighter.hp = this.local.fighter.maxHp;
 		this.localIntent = { ...NO_INTENT };
 		this.remoteIntent = { ...NO_INTENT };
 		// A new life is a new magazine and a fresh reserve, online or off.
@@ -4948,7 +4949,7 @@ export class Match {
 				START_ENEMY_Y,
 				-1,
 			);
-			this.offlineFoe.fighter.hp = MAX_HP;
+			this.offlineFoe.fighter.hp = this.offlineFoe.fighter.maxHp;
 		}
 
 		if (this.localBrain)

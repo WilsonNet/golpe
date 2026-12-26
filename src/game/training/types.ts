@@ -140,8 +140,11 @@ export interface TrainingConfig {
 	behaviour: DummyBehaviour;
 	/** Only meaningful for `behaviour: "script"`. */
 	script?: DummyScript;
-	/** Dummy HP, refilled every tick while `dummyInvincible`. */
-	dummyHp: number;
+	/**
+	 * Dummy HP, refilled every tick while `dummyInvincible`. Null is the
+	 * dummy's hero at full health.
+	 */
+	dummyHp: number | null;
 	dummyInvincible: boolean;
 	/** Refill the *player's* HP every tick, so a session never ends. */
 	playerInvincible: boolean;
@@ -283,7 +286,7 @@ export const DEFAULT_TRAINING_TIMING: TrainingTiming = {
 export function defaultTrainingConfig(): TrainingConfig {
 	return {
 		behaviour: "idle",
-		dummyHp: 100,
+		dummyHp: null,
 		dummyInvincible: true,
 		playerInvincible: true,
 		disableRoundReset: true,

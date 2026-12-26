@@ -25,6 +25,14 @@ at the player while he runs sideways. See [heroes.md](heroes.md#the-art).
 | **Item** | Trap (shared with Anands) — a hunter's snare |
 | **Passive** | **Bloodlust** — faster near bleeding prey; **Berserk** below 30% and in reach |
 
+## The body
+
+**120 HP**, where everybody else has 100. He is the biggest target in the game
+and has to walk through fire to reach anyone, so he takes two more rifle rounds
+than the others before he falls. Every rule about a *share* of health (his own
+bloodlust, the bars, the prey markers) reads the fraction of the fighter's own
+maximum, so an Ibiriki bleeds at 30% of 120.
+
 ## The passive: Bloodlust
 
 Ibiriki is always tracking every **living hostile**, anywhere in the room.

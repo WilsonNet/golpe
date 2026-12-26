@@ -25,7 +25,7 @@ import { EventBus } from "../game/EventBus";
 import { HUD_EVENTS, type HudState } from "../game/hud";
 import { bindings, codeLabel } from "../game/input/Bindings";
 import type { ControlStatus } from "../game/simulation/ControlPoints";
-import type { HeroId } from "../game/simulation/Heroes";
+import { HEROES, type HeroId } from "../game/simulation/Heroes";
 import { ULT_MAX_CHARGE } from "../game/simulation/Physics";
 import { TEAM_COUNT, TEAM_NAMES, type TeamId } from "../game/simulation/Teams";
 import { teamCss } from "../game/teamPalette";
@@ -100,7 +100,8 @@ function FighterPanel({
 	training: boolean;
 }) {
 	const hp = foe ? hud.foeHp : hud.hp;
-	const frac = hud.maxHp > 0 ? Math.max(0, hp) / hud.maxHp : 0;
+	const maxHp = foe ? HEROES[hud.foeHero].maxHp : hud.maxHp;
+	const frac = maxHp > 0 ? Math.max(0, hp) / maxHp : 0;
 	const flashing = useDamageFlash(hp);
 	const name = foe ? hud.foeName || "FOE" : hud.name || "YOU";
 
@@ -146,7 +147,7 @@ function FighterPanel({
 					<div className="vdh-hp-ticks" />
 				</div>
 				<span className="vdh-hp-num">
-					{Math.max(0, Math.ceil(hp))}/{hud.maxHp}
+					{Math.max(0, Math.ceil(hp))}/{maxHp}
 				</span>
 			</div>
 			{!foe && hud.bloodlust !== null ? (

@@ -17,7 +17,7 @@ axes + Rupture + trap, and the first hero with a **passive** (Bloodlust) — see
 
 ## What a hero is
 
-A hero is defined by four things, and nothing else:
+A hero is defined by these, and nothing else:
 
 | | Lia | Anands | Jeffs | Ibiriki |
 |---|---|---|---|---|
@@ -26,9 +26,10 @@ A hero is defined by four things, and nothing else:
 | **Ultimate** | Black Hole | Dragon Thrust | Death Blossom | Rupture |
 | **Item** | HE Grenade | Trap | Smoke Grenade | Trap |
 | **Passive** | — | — | — | Bloodlust |
+| **Health** | 100 | 100 | 100 | 120 |
 
 Everything else a fighter has — movement, jumps, dashes, the stance system,
-the meter economy, hitpoints — is shared code that a hero does not get to
+the meter economy — is shared code that a hero does not get to
 change. This is the whole point of the composition: a future hero is a new
 weapon table, a new ultimate entry and a new item, not a fork of the
 simulation.

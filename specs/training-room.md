@@ -126,7 +126,7 @@ time, so a zero-length beat is entered and left on the same tick, forever.
 interface TrainingConfig {
   behaviour: DummyBehaviour;
   script?: DummyScript;
-  dummyHp: number;            // 100
+  dummyHp: number | null;     // null: the dummy's hero at full health
   dummyInvincible: boolean;   // true
   playerInvincible: boolean;  // true
   disableRoundReset: boolean; // true — a session is not a round

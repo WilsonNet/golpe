@@ -4,8 +4,14 @@
  * data of the sword lives in `melee.ts`.
  */
 
-/** A fighter's full health. The bar's denominator, and every spawn's starting HP. */
+/**
+ * A fighter's full health, unless the hero says otherwise (`HeroDef.maxHp`).
+ * Damage numbers everywhere are tuned against it.
+ */
 export const MAX_HP = 100;
+
+/** Ibiriki's full health: a fifth more. He is big, slow to start and easy to hit. */
+export const IBIRIKI_MAX_HP = 120;
 
 export const ATTACK_COOLDOWN = 250;
 

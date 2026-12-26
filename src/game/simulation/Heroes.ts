@@ -15,6 +15,7 @@
  * is the hero's business, so the wire format never changes when a hero does.
  */
 
+import { IBIRIKI_MAX_HP, MAX_HP } from "../../tweakables/combat.js";
 import type { ItemDef } from "../../tweakables/items.js";
 import type { RangedWeaponDef } from "../../tweakables/ranged.js";
 import { RANGED_WEAPONS } from "../../tweakables/ranged.js";
@@ -52,6 +53,8 @@ export interface HeroDef {
 	item: ItemDef;
 	/** The passive this hero carries, or null. */
 	passive: PassiveId;
+	/** Full health: the bar's denominator, and what every life starts with. */
+	maxHp: number;
 	/** The sprite sheet this hero is drawn from. See `render/assets.ts`. */
 	sheet: "lia" | "anands" | "jeffs" | "ibiriki";
 }
@@ -67,6 +70,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
 		ultimate: "black-hole",
 		item: ITEMS["he-grenade"],
 		passive: null,
+		maxHp: MAX_HP,
 		sheet: "lia",
 	},
 	anands: {
@@ -79,6 +83,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
 		ultimate: "dragon-thrust",
 		item: ITEMS.trap,
 		passive: null,
+		maxHp: MAX_HP,
 		sheet: "anands",
 	},
 	jeffs: {
@@ -91,6 +96,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
 		ultimate: "death-blossom",
 		item: ITEMS["smoke-grenade"],
 		passive: null,
+		maxHp: MAX_HP,
 		sheet: "jeffs",
 	},
 	ibiriki: {
@@ -103,6 +109,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
 		ultimate: "rupture",
 		item: ITEMS.trap,
 		passive: "bloodlust",
+		maxHp: IBIRIKI_MAX_HP,
 		sheet: "ibiriki",
 	},
 };

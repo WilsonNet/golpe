@@ -108,6 +108,7 @@ import {
 	type ScoreEntry,
 	TIME_LIMIT_MS,
 } from "../src/game/simulation/Deathmatch.js";
+import { HEROES } from "../src/game/simulation/Heroes.js";
 import { smokeHidesFrom } from "../src/game/simulation/Items.js";
 import { applyGuardCrush, isBerserk } from "../src/game/simulation/Melee.js";
 import {
@@ -245,7 +246,6 @@ import {
 	MASSIVE_BLAST_KNOCKBACK_PX_S,
 	MASSIVE_BLAST_RADIUS_PX,
 	MASSIVE_BLAST_STUN_MS,
-	MAX_HP,
 	MELEE_IFRAME_MS,
 	MOVES,
 	MS_PER_SECOND,
@@ -1738,7 +1738,6 @@ export class GameRoom {
 			id,
 			botName(this.names),
 			this.spawnFor(spawnTeam),
-			MAX_HP,
 			{ brain: new EnemyBrain(botConfig(), this.world, hero) },
 			spawnTeam,
 			hero,
@@ -1820,7 +1819,6 @@ export class GameRoom {
 		id: string,
 		name: string,
 		spawn: SpawnPoint,
-		hp: number,
 		sources: {
 			channel?: ServerChannel | null;
 			brain?: EnemyBrain | null;
@@ -1846,7 +1844,7 @@ export class GameRoom {
 				ammo: kitFor(hero).ranged.magazine,
 				reserveRounds: reserveRoundsFor(kitFor(hero).ranged),
 			},
-			hp,
+			hp: HEROES[hero].maxHp,
 			kills: 0,
 			deaths: 0,
 			denies: 0,
@@ -1971,7 +1969,6 @@ export class GameRoom {
 			id,
 			name,
 			this.spawnFor(team),
-			MAX_HP,
 			{ channel },
 			team,
 			isHeroId(chosen) ? chosen : DEFAULT_HERO,
@@ -2297,7 +2294,6 @@ export class GameRoom {
 				id,
 				"Dummy",
 				{ x: 668, y: START_Y, facing: -1 },
-				dummy.config.dummyHp,
 				{ dummy },
 				null,
 				// The dummy plays whatever hero the training config asks for —
@@ -3061,6 +3057,8 @@ export class GameRoom {
 		}
 		player.hero = hero;
 		player.pendingHero = null;
+		// Only ever applied to a fresh life, so the new body arrives whole.
+		player.hp = HEROES[hero].maxHp;
 		// A different hero, a different ultimate: the meter is the old one's.
 		player.ult = Math.min(this.startUltCharge, ultCap(kitFor(hero).ultimate));
 		player.ultHeld = false;
@@ -3111,7 +3109,7 @@ export class GameRoom {
 				? pickSpawn(occupied, this.world)
 				: this.teamSpawn(player.team, occupied);
 		player.state = createPlayerState(spawn.x, spawn.y, spawn.facing);
-		player.hp = MAX_HP;
+		player.hp = HEROES[player.hero].maxHp;
 		player.alive = true;
 		player.respawnTimer = 0;
 		player.lastHurtBy = null;
@@ -4215,9 +4213,11 @@ export class GameRoom {
 		this.trainingElapsedMs += dt * MS_PER_SECOND;
 		for (const player of this.players.values()) {
 			if (player.dummy) {
-				if (cfg.dummyInvincible) player.hp = cfg.dummyHp;
+				if (cfg.dummyInvincible) {
+					player.hp = cfg.dummyHp ?? HEROES[player.hero].maxHp;
+				}
 			} else if (cfg.playerInvincible) {
-				player.hp = MAX_HP;
+				player.hp = HEROES[player.hero].maxHp;
 			}
 		}
 	}
@@ -5000,7 +5000,7 @@ export class GameRoom {
 				const dx = foe.state.x + PLAYER_WIDTH / 2 - selfX;
 				const dy = foe.state.y + PLAYER_HEIGHT / 2 - selfY;
 				prey.push({
-					fraction: foe.hp / MAX_HP,
+					fraction: foe.hp / HEROES[foe.hero].maxHp,
 					distancePx: Math.hypot(dx, dy),
 				});
 			}
@@ -5906,7 +5906,7 @@ export class GameRoom {
 			// Planted for the countdown. Zero outside team deathmatch, so every
 			// other reset in the game behaves exactly as it always has.
 			p.state.freezeTimer = this.mode === "ffa" ? 0 : this.freezeTimeMs;
-			p.hp = p.dummy ? (cfg?.dummyHp ?? MAX_HP) : MAX_HP;
+			p.hp = (p.dummy && cfg?.dummyHp) || HEROES[p.hero].maxHp;
 			p.alive = true;
 			p.respawnTimer = 0;
 			p.lastHurtBy = null;
