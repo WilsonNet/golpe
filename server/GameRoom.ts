@@ -4417,19 +4417,17 @@ export class GameRoom {
 						attacker,
 					);
 				}
-				// A thrust that lands through the normal melee path still cuts
-				// a blossom short the same way the sweep does — the sweep is
-				// the multi-target judge, this is the single-target one, and
-				// both end the channel via `applyKnockdown`.
-				const hadBlossom =
-					result.move === "thrust" && defender.state.blossomTimer > 0;
+				// Any blow that cuts a blossom short denies it: the shoryuken
+				// and the uppercut at the launch, the finisher at the slam.
+				// Which moves those are is `applyHitToDefender`'s to say.
+				const hadBlossom = defender.state.blossomTimer > 0;
 				const damage = applyMeleeResult(attacker.state, defender.state, result);
-				if (
-					hadBlossom &&
-					result.move === "thrust" &&
-					defender.state.blossomTimer <= 0
-				) {
-					this.creditDeny(attacker.id, defender.id, "thrust-denied-blossom");
+				if (hadBlossom && defender.state.blossomTimer <= 0) {
+					this.creditDeny(
+						attacker.id,
+						defender.id,
+						`${result.move}-denied-blossom`,
+					);
 				}
 
 				this.damage(defender, damage, attacker.id, true, "melee", result.move);
@@ -5262,7 +5260,7 @@ export class GameRoom {
 	 *
 	 * A deny is anytime one fighter's action ends another's ultimate early
 	 * with the meter already spent — a guard catching the grenade, a kill
-	 * mid-hold, a thrust or dragon cutting a blossom short, a hole swallowing
+	 * mid-hold, a knockdown or dragon cutting a blossom short, a hole swallowing
 	 * a dragon ride. The consequence (meter gone, channel over) already
 	 * travelled in state; this is the loud part, effects only like a melee
 	 * event. A dropped datagram costs a caption, never a fact.

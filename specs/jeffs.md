@@ -176,7 +176,12 @@ announcement** — the same 1100ms freeze and portrait card the black hole has.
   shoryuken, a Massive's blast. That is the counterplay, and it is why the storm reads as a
   threat rather than a win button: the answer is the same read the sword has
   been teaching since the first match — commit the knockdown, or die.
-- **A thrust or dragon that lands the interrupt denies the blossom.** The meter
+- **A launch ends it at the launch.** The shoryuken and the uppercut owe their
+  knockdown to the floor, but the storm stops the tick they connect: its hover
+  would otherwise hold the caster in the air and the floor would never collect.
+  Jeffs can still safe-fall the knockdown; the storm is gone either way.
+- **A blade or dragon that lands the interrupt denies the blossom** — the
+  shoryuken, the thrust, the uppercut, the chain's finisher. The meter
   was spent at the release and the channel is over, so the fighter who cut it
   short gets the comic-book **DENY** splash, the scoreboard counter and the
   reel note — the same loud deny a guard or a mid-hold kill earns.

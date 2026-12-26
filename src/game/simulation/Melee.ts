@@ -1496,6 +1496,10 @@ export function applyHitToDefender(
 				defender.knockdownPendingTimer,
 				ms,
 			);
+			// The storm ends at the launch, not at the landing the debt waits
+			// for: its hover pins `vy`, so a caster still channelling would
+			// never rise, never land, and never pay.
+			if (defender.blossomTimer !== undefined) defender.blossomTimer = 0;
 		} else {
 			applyKnockdown(defender, ms);
 			defender.vy = Math.max(defender.vy, KNOCKDOWN_SLAM_VY);

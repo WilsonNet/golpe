@@ -217,6 +217,33 @@ describe("the Death Blossom", () => {
 		expect(s.blossomTimer).toBe(BLOSSOM_DURATION_MS);
 	});
 
+	it("a shoryuken launches the caster out of the storm and onto the floor", () => {
+		const kit = kitFor("jeffs");
+		let s = createPlayerState(400, 520);
+		s = tickPlayer(s, NEUTRAL_INTENT, DT, WORLD, null, kit);
+		s.blossomTimer = BLOSSOM_DURATION_MS;
+		const from = s.y;
+		applyHitToDefender(s, {
+			move: "shoryuken",
+			outcome: "hit",
+			damage: 8,
+			x: 400,
+			y: 520,
+			dir: 1,
+		});
+		expect(s.blossomTimer).toBe(0);
+
+		let top = s.y;
+		let downed = false;
+		for (let i = 0; i < 180 && !downed; i++) {
+			s = tickPlayer(s, NEUTRAL_INTENT, DT, WORLD, null, kit);
+			top = Math.min(top, s.y);
+			downed = s.knockdownTimer > 0;
+		}
+		expect(from - top).toBeGreaterThan(20);
+		expect(downed).toBe(true);
+	});
+
 	it("the channel decays on both sides and feeds no meter", () => {
 		const kit = kitFor("jeffs");
 		let s = createPlayerState(400, 480);

@@ -259,8 +259,9 @@ a defender camping the throw lane is the same as the answer to a guard
 anywhere: go around it, or make them use their sword on something else.
 
 **Cut a blossom short.** The knockdown is the Death Blossom's one interrupt,
-so a thrust or dragon thrust that lands it denies the storm: the channel ends
-in state via `applyKnockdown`, and the fighter who landed it gets the caption,
+so a melee knockdown (shoryuken, thrust, uppercut, the chain's finisher) or a
+dragon thrust that lands it denies the storm: the channel ends in state on the
+tick of the hit, a launch included, and the fighter who landed it gets the caption,
 the counter and the reel note.
 
 **Swallow a dragon.** A hostile black hole is the dragon ride's one counter:
